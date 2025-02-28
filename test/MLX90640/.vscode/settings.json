@@ -1,0 +1,15 @@
+{
+    "files.associations": {
+        "cstdint": "cpp",
+        "main.h": "c",
+        "stm32f4xx_hal.h": "c",
+        "stm32f4xx_hal_conf.h": "c",
+        "i2c.h": "c",
+        "soft_i2c.h": "c",
+        "mlx90640_api.h": "c",
+        "mlx90640_i2c_driver.h": "c",
+        "stdint.h": "c",
+        "bsp_usart.h": "c",
+        "colour.h": "c"
+    }
+}

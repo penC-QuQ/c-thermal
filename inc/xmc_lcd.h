@@ -27,6 +27,7 @@
 
 #include "at32f435_437_board.h"
 
+
 /** @addtogroup 435_XMC_lcd_8bit
   * @{
   */
@@ -48,8 +49,8 @@
   */
 
 /* the lcd reset line */
-#define LCD_RESET_HIGH                   gpio_bits_set(GPIOB,GPIO_PINS_9)
-#define LCD_RESET_LOW                    gpio_bits_reset(GPIOB,GPIO_PINS_9)
+#define LCD_RESET_HIGH                   gpio_bits_set(GPIOA,GPIO_PINS_7)
+#define LCD_RESET_LOW                    gpio_bits_reset(GPIOA,GPIO_PINS_7)
 
 /**
   * @}

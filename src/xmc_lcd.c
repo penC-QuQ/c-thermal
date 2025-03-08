@@ -26,6 +26,7 @@
 #include "xmc_lcd.h"
 #include "picture.h"
 
+
 /** @addtogroup AT32F435_periph_examples
   * @{
   */
@@ -79,13 +80,14 @@ void xmc_init(void)
   gpio_pin_mux_config(GPIOB,GPIO_PINS_SOURCE14,GPIO_MUX_14);
   gpio_pin_mux_config(GPIOC,GPIO_PINS_SOURCE6,GPIO_MUX_14);
   gpio_pin_mux_config(GPIOC,GPIO_PINS_SOURCE11,GPIO_MUX_14);
+  gpio_pin_mux_config(GPIOC,GPIO_PINS_SOURCE12,GPIO_MUX_14);
   gpio_pin_mux_config(GPIOA,GPIO_PINS_SOURCE2,GPIO_MUX_14);
   gpio_pin_mux_config(GPIOA,GPIO_PINS_SOURCE3,GPIO_MUX_14);
   gpio_pin_mux_config(GPIOA,GPIO_PINS_SOURCE4,GPIO_MUX_14);
   gpio_pin_mux_config(GPIOA,GPIO_PINS_SOURCE5,GPIO_MUX_14);
   
 
-  gpio_init_struct.gpio_pins = GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_7 | GPIO_PINS_15;
+  gpio_init_struct.gpio_pins = GPIO_PINS_2 | GPIO_PINS_3 | GPIO_PINS_4 | GPIO_PINS_5 | GPIO_PINS_15;
   gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
@@ -105,6 +107,13 @@ void xmc_init(void)
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
   gpio_init(GPIOC, &gpio_init_struct);
+
+  gpio_init_struct.gpio_pins = GPIO_PINS_7;
+  gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
+  gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
+  gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
+  gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+  gpio_init(GPIOA, &gpio_init_struct);
 
   /*-- xmc configuration ------------------------------------------------------*/
   xmc_norsram_default_para_init(&xmc_norsram_init_struct);
@@ -176,10 +185,10 @@ void lcd_init(void)
   /* read lcd id */
   lcd_read_id();
   
-  lcd_wr_command(0x36);
+  lcd_wr_command(0x36); //Memory Data Access Control
   lcd_wr_data(0x00);
-  lcd_wr_command(0x3a);
-  lcd_wr_data(0x55);
+  lcd_wr_command(0x3a); //Interface Pixel Format
+  lcd_wr_data(0x55); //16bit/pixel
 
   /* 320*240 */
   lcd_wr_command(0x2a);

@@ -1,0 +1,695 @@
+Dependencies for Project 'thermal_camera', Target 'thermal_camera': (DO NOT MODIFY !)
+CompilerVersion: 6220000::V6.22::ARMCLANG
+F (..\src\at32f435_437_clock.c)(0x67C40CEA)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_clock.o -MMD)
+I (..\inc\at32f435_437_clock.h)(0x678E1342)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (..\src\at32f435_437_int.c)(0x67C5C5CA)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_int.o -MMD)
+I (..\inc\at32f435_437_int.h)(0x678E1342)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (..\src\main.c)(0x67CC5A8B)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/main.o -MMD)
+I (..\inc\at32f435_437_board.h)(0x678E133D)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+I (..\inc\at32f435_437_clock.h)(0x678E1342)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+I (..\inc\xmc_lcd.h)(0x67CC5503)
+I (..\inc\i2c_application.h)(0x678E1300)
+I (..\inc\soft_i2c.h)(0x67CB1076)
+F (..\src\xmc_lcd.c)(0x67CC5920)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/xmc_lcd.o -MMD)
+I (..\inc\at32f435_437_board.h)(0x678E133D)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+I (..\inc\xmc_lcd.h)(0x67CC5503)
+I (..\inc\picture.h)(0x67CC54BB)
+F (..\src\timer.c)(0x61B9A0F3)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/timer.o -MMD)
+I (..\inc\timer.h)(0x67C5D09F)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+F (..\src\IP6303.c)(0x67CAE3C8)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/ip6303.o -MMD)
+I (..\inc\IP6303.h)(0x67CAE3B0)
+F (..\src\i2c_application.c)(0x67CB065B)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/i2c_application.o -MMD)
+I (..\inc\i2c_application.h)(0x678E1300)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (..\src\soft_i2c.c)(0x67CB15F0)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/soft_i2c.o -MMD)
+I (..\inc\soft_i2c.h)(0x67CB1076)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\src\at32f435_437_board.c)(0x678E133D)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_board.o -MMD)
+I (..\inc\at32f435_437_board.h)(0x678E133D)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\drivers\drivers\src\at32f435_437_crm.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_crm.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\drivers\drivers\src\at32f435_437_usart.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_usart.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\drivers\drivers\src\at32f435_437_gpio.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_gpio.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\drivers\drivers\src\at32f435_437_misc.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_misc.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\drivers\drivers\src\at32f435_437_xmc.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_xmc.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (..\drivers\drivers\src\at32f435_437_tmr.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_tmr.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (..\drivers\drivers\src\at32f435_437_i2c.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_i2c.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (..\drivers\drivers\src\at32f435_437_dma.c)(0x678E12F6)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_dma.o -MMD)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\drivers\cmsis\cm4\device_support\system_at32f435_437.c)(0x678E12F7)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/system_at32f435_437.o -MMD)
+I (D:\MyProgram\MCU\thermal_camera\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x678E12F7)
+I (D:\MyProgram\MCU\thermal_camera\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x678E12F7)
+I (..\drivers\drivers\inc\at32f435_437_def.h)(0x678E12F6)
+I (..\inc\at32f435_437_conf.h)(0x67C40CE2)
+I (..\drivers\drivers\inc\at32f435_437_crm.h)(0x678E12F6)
+I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x678E161B)
+I (..\drivers\drivers\inc\at32f435_437_tmr.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_ertc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_gpio.h)(0x67CB0B8C)
+I (..\drivers\drivers\inc\at32f435_437_i2c.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usart.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_pwc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_can.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_adc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_spi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_debug.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_flash.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_crc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wwdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_wdt.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_exint.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_sdio.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_xmc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_acc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_misc.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_edma.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_qspi.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x678E12F6)
+I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x678E12F6)
+F (D:\MyProgram\MCU\thermal_camera\drivers\cmsis\cm4\device_support\startup\mdk\startup_at32f435_437.s)(0x678E12F7)(--cpu Cortex-M4.fp.sp -g --diag_suppress=A1950W-I"D:\Program Files\Keil_v5_Arm\Arm_Packs\ArteryTek\AT32F435_437_DFP\2.2.3\Device\Include"-I"D:\Program Files\Keil_v5_Arm\Arm_Packs\ArteryTek\AT32F435_437_DFP\2.2.3"--pd "__UVISION_VERSION SETA 541"--pd "AT32F435ZMT7 SETA 1"--list .\listings\startup_at32f435_437.lst--xref -o .\objects\startup_at32f435_437.o--depend .\objects\startup_at32f435_437.d)
+F (..\freertos\event_groups.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/event_groups.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+I (..\freertos\include\timers.h)(0x66962B64)
+I (..\freertos\include\event_groups.h)(0x66962B64)
+F (..\freertos\heap_4.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/heap_4.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+F (..\freertos\list.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/list.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+F (..\freertos\port.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/port.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+F (..\freertos\queue.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/queue.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+I (..\freertos\include\queue.h)(0x66962B64)
+F (..\freertos\stream_buffer.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/stream_buffer.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+I (..\freertos\include\stream_buffer.h)(0x66962B64)
+F (..\freertos\tasks.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/tasks.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+I (..\freertos\include\timers.h)(0x66962B64)
+I (..\freertos\include\stack_macros.h)(0x66962B64)
+F (..\freertos\timers.c)(0x66962B64)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3"-D__UVISION_VERSION="541" -DAT32F435ZMT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/timers.o -MMD)
+I (..\freertos\include\FreeRTOS.h)(0x66962B64)
+I (..\freertos\include\FreeRTOSConfig.h)(0x67C5D073)
+I (..\freertos\include\projdefs.h)(0x66962B64)
+I (..\freertos\include\portable.h)(0x66962B64)
+I (..\freertos\include\deprecated_definitions.h)(0x66962B64)
+I (..\freertos\include\portmacro.h)(0x66962B64)
+I (..\freertos\include\mpu_wrappers.h)(0x66962B64)
+I (..\freertos\include\task.h)(0x66962B64)
+I (..\freertos\include\list.h)(0x66962B64)
+I (..\freertos\include\queue.h)(0x66962B64)
+I (..\freertos\include\timers.h)(0x66962B64)

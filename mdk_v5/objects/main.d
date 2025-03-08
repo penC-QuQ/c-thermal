@@ -35,4 +35,5 @@
   ..\freertos\include\projdefs.h ..\freertos\include\portable.h \
   ..\freertos\include\deprecated_definitions.h \
   ..\freertos\include\portmacro.h ..\freertos\include\mpu_wrappers.h \
-  ..\freertos\include\task.h ..\freertos\include\list.h ..\inc\xmc_lcd.h
+  ..\freertos\include\task.h ..\freertos\include\list.h ..\inc\xmc_lcd.h \
+  ..\inc\i2c_application.h ..\inc\soft_i2c.h

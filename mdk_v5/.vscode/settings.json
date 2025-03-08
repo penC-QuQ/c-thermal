@@ -4,6 +4,10 @@
         "at32f435_437_clock.h": "c",
         "at32f435_437.h": "c",
         "at32f435_437_board.h": "c",
-        "freertos.h": "c"
+        "freertos.h": "c",
+        "ip6303.h": "c",
+        "soft_i2c.h": "c",
+        "picture.h": "c",
+        "i2c_application.h": "c"
     }
 }

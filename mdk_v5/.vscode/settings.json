@@ -28,7 +28,11 @@
         "apps.h": "c",
         "main.h": "c",
         "lv_demo_keypad_encoder.h": "c",
+<<<<<<< HEAD
         "__locale": "c",
         "event_groups.h": "c"
+=======
+        "__locale": "c"
+>>>>>>> ab4f5b052743e00264bb204037716810c8459bef
     }
 }

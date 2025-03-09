@@ -75,6 +75,9 @@ void lv_port_disp_init(void)
     /* LV_ATTRIBUTE_MEM_ALIGN
     static uint8_t buf_1_1[MY_DISP_HOR_RES * 120 * BYTE_PER_PIXEL]; 
     lv_display_set_buffers(disp, buf_1_1, NULL, sizeof(buf_1_1), LV_DISPLAY_RENDER_MODE_PARTIAL); */
+    /* LV_ATTRIBUTE_MEM_ALIGN
+    static uint8_t buf_1_1[MY_DISP_HOR_RES * 120 * BYTE_PER_PIXEL]; 
+    lv_display_set_buffers(disp, buf_1_1, NULL, sizeof(buf_1_1), LV_DISPLAY_RENDER_MODE_PARTIAL); */
 
     /* Example 2
      * Two buffers for partial rendering

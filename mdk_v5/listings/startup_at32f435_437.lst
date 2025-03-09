@@ -737,10 +737,10 @@ ARM Macro Assembler    Page 12
               00000000 
 Command Line: --debug --xref --diag_suppress=9931,A1950W --cpu=Cortex-M4.fp.sp 
 --depend=.\objects\startup_at32f435_437.d -o.\objects\startup_at32f435_437.o -I
-D:\ProgramData\keil\Arm\Packs\ArteryTek\AT32F435_437_DFP\2.2.3\Device\Include -
--predefine="__UVISION_VERSION SETA 540" --predefine="AT32F435RGT7 SETA 1" --lis
-t=.\listings\startup_at32f435_437.lst ..\drivers\cmsis\cm4\device_support\start
-up\mdk\startup_at32f435_437.s
+"D:\Program Files\Keil_v5_Arm\Arm_Packs\ArteryTek\AT32F435_437_DFP\2.2.3\Device
+\Include" --predefine="__UVISION_VERSION SETA 541" --predefine="AT32F435RGT7 SE
+TA 1" --list=.\listings\startup_at32f435_437.lst ..\drivers\cmsis\cm4\device_su
+pport\startup\mdk\startup_at32f435_437.s
 
 
 

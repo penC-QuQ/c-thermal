@@ -32,16 +32,16 @@
   ..\drivers\drivers\inc\at32f435_437_emac.h \
   ..\drivers\drivers\inc\at32f435_437_dvp.h \
   ..\drivers\drivers\inc\at32f435_437_usb.h ..\inc\at32f435_437_clock.h \
-  ..\inc\log.h ..\inc\xmc_lcd.h ..\inc\i2c_application.h \
-  ..\inc\soft_i2c.h ..\freertos\include\FreeRTOS.h \
+  ..\inc\log.h ..\inc\xmc_lcd.h ..\freertos\include\FreeRTOS.h \
   ..\freertos\include\FreeRTOSConfig.h ..\freertos\include\projdefs.h \
   ..\freertos\include\portable.h \
   ..\freertos\include\deprecated_definitions.h \
   ..\freertos\include\portmacro.h ..\freertos\include\mpu_wrappers.h \
+  ..\freertos\include\event_groups.h ..\freertos\include\timers.h \
   ..\freertos\include\task.h ..\freertos\include\list.h \
-  ..\lvgl\demos\lv_demos.h ..\lvgl\demos\..\lvgl.h \
-  ..\lvgl\demos\..\lv_version.h ..\lvgl\demos\..\src\lv_init.h \
-  ..\lvgl\demos\..\src\lv_conf_internal.h \
+  ..\inc\i2c_application.h ..\inc\soft_i2c.h ..\lvgl\demos\lv_demos.h \
+  ..\lvgl\demos\..\lvgl.h ..\lvgl\demos\..\lv_version.h \
+  ..\lvgl\demos\..\src\lv_init.h ..\lvgl\demos\..\src\lv_conf_internal.h \
   ..\lvgl\demos\..\src\lv_conf_kconfig.h \
   ..\lvgl\src\core\..\..\lv_conf.h ..\lvgl\demos\..\src\misc\lv_types.h \
   ..\lvgl\demos\..\src\misc\..\lv_conf_internal.h \

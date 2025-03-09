@@ -24,6 +24,7 @@
 
 /* includes ------------------------------------------------------------------*/
 #include "at32f435_437_int.h"
+#include "xmc_lcd.h"
 
 /** @addtogroup AT32F435_periph_examples
   * @{
@@ -129,6 +130,17 @@ void DebugMon_Handler(void)
 /*void SysTick_Handler(void)
 {
 }*/
+
+
+void DMA1_Channel1_IRQHandler(void)
+{
+	static BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+  if(dma_interrupt_flag_get(DMA1_FDT1_FLAG) != RESET)
+  {
+    xEventGroupSetBitsFromISR(dma_int_event,DMA1_FDT1_EVENT_BIT,&xHigherPriorityTaskWoken);
+    dma_flag_clear(DMA1_FDT1_FLAG);
+  }
+}
 
 /**
   * @}

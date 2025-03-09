@@ -26,6 +26,8 @@
 #define __XMC_LCD_H
 
 #include "at32f435_437_board.h"
+#include "FreeRTOS.h"
+#include "event_groups.h"
 
 
 /** @addtogroup 435_XMC_lcd_8bit
@@ -70,6 +72,13 @@
 #define BROWN                            0xBC40
 #define BRRED                            0xFC07
 #define GRAY                             0x8430
+
+
+#define DMA1_FDT1_EVENT_BIT                 0x01
+
+extern dma_init_type dma_init_struct;
+extern EventGroupHandle_t dma_int_event;
+
 
 /** @defgroup XMC_lcd_exported_functions
   * @{

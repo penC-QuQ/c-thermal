@@ -21,22 +21,15 @@
   *
   **************************************************************************
   */
-
-#include "at32f435_437_board.h"
-#include "at32f435_437_clock.h"
-#include "FreeRTOS.h"
-#include "task.h"
-#include "xmc_lcd.h"
-#include "i2c_application.h"
-#include "soft_i2c.h"
+#include "main.h"
 
 
-uint16_t point_color;
 i2c_handle_type i2c = {.i2cx = I2C1};
 i2c_status_type i2c_status;
 uint8_t data;
 
-void task1();
+
+void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
 
 
 int main(void)
@@ -45,22 +38,20 @@ int main(void)
 
   at32_board_init();
 	uart_print_init(115200);
-  //i2c_config(&i2c);
   Soft_I2C_Init();
-  /* configures xmc&lcd */
-  lcd_init();
 
-  /* clear the lcd */
-  point_color = WHITE;
-  lcd_clear(point_color);
+
+  lv_init();
+  lv_port_disp_init(); 
 
 
 	printf("初始化成功\r\n");
 
+  lv_demo_benchmark();
+  xTaskCreate(task_print_sys_status,"print_sys_status",150,(void*)0,1,NULL);
+  xTaskCreate(task_lvgl,"lvgl",1500,(void*)0,1,NULL);
 
-/* xTaskCreate(task1,"task",200,(void*)0,2,NULL);
-
-  vTaskStartScheduler(); */
+  vTaskStartScheduler();
 
   while(1)
   {
@@ -87,18 +78,22 @@ int main(void)
 
 
     //*(uint8_t*)(0x64000001) = 0x55;
-    lcd_display_number();
-    /* lcd_setblock(0,0,240,320);
-    for(uint32_t i = 0; i < 76800; i++){
-      lcd_wr_data(0x00);
-      lcd_wr_data(0xF8); */
-    }
+    //lcd_display_number();
+    /* for(uint32_t i = 0; i < 76800; i++){
+      lcd_wr_data(0x07);//0000，0|000，000|0，0000
+      lcd_wr_data(0xFF); 
+    } */
   }
 }
 
-void task1(){
-  while(1){
-    printf("task1\r\n");
-    vTaskDelay(500);
-  }
+
+
+//堆栈溢出挂钩函数
+void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName ){
+  log_error("Stack Overflow   task:  %s,\r\n",pcTaskName);
+  while(1);
+}
+
+void vApplicationTickHook(){
+  lv_tick_inc(1);
 }

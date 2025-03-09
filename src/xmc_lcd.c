@@ -24,7 +24,6 @@
 
 #include "at32f435_437_board.h"
 #include "xmc_lcd.h"
-#include "picture.h"
 
 
 /** @addtogroup AT32F435_periph_examples
@@ -186,9 +185,10 @@ void lcd_init(void)
   lcd_read_id();
   
   lcd_wr_command(0x36); //Memory Data Access Control
-  lcd_wr_data(0x00);
+  lcd_wr_data(0x60);
   lcd_wr_command(0x3a); //Interface Pixel Format
   lcd_wr_data(0x55); //16bit/pixel
+  lcd_wr_command(0x21);
 
   /* 320*240 */
   lcd_wr_command(0x2a);
@@ -363,62 +363,5 @@ void lcd_clear(uint16_t color)
   }
 }
 
-/**
-  * @brief  this function is display number on the lcd.
-  * @param  none
-  * @retval none
-  */
-void lcd_display_number(void)
-{
-  int i;
 
-  lcd_setblock(50, 50, 199, 219);
-
-  for(i=0; i<sizeof(gimage_8); i++)
-  {
-    lcd_wr_data(gimage_8[i]);
-  }
-
-  delay_ms(1000);
-  lcd_setblock(50, 50, 199, 219);
-
-  for(i=0; i<sizeof(gimage_3); i++)
-  {
-    lcd_wr_data(gimage_3[i]);
-  }
-
-  delay_ms(1000);
-  lcd_setblock(50, 50, 199, 219);
-
-  for(i=0; i<sizeof(gimage_5); i++)
-  {
-    lcd_wr_data(gimage_5[i]);
-  }
-
-  delay_ms(1000);
-  lcd_setblock(50, 50, 199, 219);
-
-  for(i=0; i<sizeof(gimage_9); i++)
-  {
-    lcd_wr_data(gimage_9[i]);
-  }
-
-  delay_ms(1000);
-  lcd_setblock(50, 50, 199, 219);
-
-  for(i=0; i<sizeof(gimage_0); i++)
-  {
-    lcd_wr_data(gimage_0[i]);
-  }
-
-  delay_ms(1000);
-}
-
-/**
-  * @}
-  */
-
-/**
-  * @}
-  */
 

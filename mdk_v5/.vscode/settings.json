@@ -8,6 +8,25 @@
         "ip6303.h": "c",
         "soft_i2c.h": "c",
         "picture.h": "c",
-        "i2c_application.h": "c"
+        "i2c_application.h": "c",
+        "lv_demos.h": "c",
+        "lvgl.h": "c",
+        "lv_init.h": "c",
+        "lv_version.h": "c",
+        "lv_mem.h": "c",
+        "lv_log.h": "c",
+        "lv_utils.h": "c",
+        "lv_string.h": "c",
+        "lv_demo_benchmark.h": "c",
+        "lv_port_disp.h": "c",
+        "task.h": "c",
+        "freertosconfig.h": "c",
+        "array": "c",
+        "string": "c",
+        "string_view": "c",
+        "vector": "c",
+        "apps.h": "c",
+        "main.h": "c",
+        "lv_demo_keypad_encoder.h": "c"
     }
 }

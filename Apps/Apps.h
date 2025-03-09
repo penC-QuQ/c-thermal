@@ -1,0 +1,9 @@
+#ifndef _APPS_H_
+#define _APPS_H_
+
+#include "main.h"
+
+void task_print_sys_status();
+void task_lvgl();
+
+#endif

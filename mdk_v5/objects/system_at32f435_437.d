@@ -1,11 +1,10 @@
 ./objects/system_at32f435_437.o: \
-  D:\MyProgram\MCU\thermal_camera\drivers\cmsis\cm4\device_support\system_at32f435_437.c \
-  D:\MyProgram\MCU\thermal_camera\drivers\cmsis\cm4\device_support\at32f435_437.h \
+  ..\drivers\cmsis\cm4\device_support\system_at32f435_437.c \
+  ..\drivers\cmsis\cm4\device_support\at32f435_437.h \
   ..\drivers\cmsis\cm4\core_support\core_cm4.h \
-  D:\MyProgram\MCU\thermal_camera\drivers\cmsis\cm4\device_support\system_at32f435_437.h \
+  ..\drivers\cmsis\cm4\device_support\system_at32f435_437.h \
   ..\drivers\drivers\inc\at32f435_437_def.h ..\inc\at32f435_437_conf.h \
   ..\drivers\drivers\inc\at32f435_437_crm.h \
-  ..\drivers\cmsis\cm4\device_support\at32f435_437.h \
   ..\drivers\drivers\inc\at32f435_437_tmr.h \
   ..\drivers\drivers\inc\at32f435_437_ertc.h \
   ..\drivers\drivers\inc\at32f435_437_gpio.h \

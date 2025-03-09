@@ -1,5 +1,4 @@
-./objects/at32f435_437_xmc.o: \
-  D:\MyProgram\MCU\thermal_camera\drivers\drivers\src\at32f435_437_xmc.c \
+./objects/at32f435_437_xmc.o: ..\drivers\drivers\src\at32f435_437_xmc.c \
   ..\inc\at32f435_437_conf.h ..\drivers\drivers\inc\at32f435_437_crm.h \
   ..\drivers\cmsis\cm4\device_support\at32f435_437.h \
   ..\drivers\cmsis\cm4\core_support\core_cm4.h \

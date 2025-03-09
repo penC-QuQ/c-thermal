@@ -27,6 +27,7 @@
         "vector": "c",
         "apps.h": "c",
         "main.h": "c",
-        "lv_demo_keypad_encoder.h": "c"
+        "lv_demo_keypad_encoder.h": "c",
+        "__locale": "c"
     }
 }

@@ -46,6 +46,7 @@ void xmc_init(void)
   gpio_init_type  gpio_init_struct = {0};
   xmc_norsram_init_type  xmc_norsram_init_struct;
   xmc_norsram_timing_init_type rw_timing_struct, w_timing_struct;
+  
 
   /* enable the gpio clock */
   crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
@@ -158,6 +159,8 @@ void xmc_init(void)
 
   /* enable xmc_bank1_nor_sram4 */
   xmc_nor_sram_enable(XMC_BANK1_NOR_SRAM2, TRUE);
+
+  
 }
 
 /**

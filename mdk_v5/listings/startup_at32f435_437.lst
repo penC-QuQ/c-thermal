@@ -304,9 +304,9 @@ ARM Macro Assembler    Page 5
      [WEAK]
   183 00000000                 IMPORT           __main
   184 00000000                 IMPORT           SystemInit
-  185 00000000 4809            LDR              R0, =SystemInit
+  185 00000000 4806            LDR              R0, =SystemInit
   186 00000002 4780            BLX              R0
-  187 00000004 4809            LDR              R0, =__main
+  187 00000004 4806            LDR              R0, =__main
   188 00000006 4700            BX               R0
   189 00000008                 ENDP
   190 00000008         
@@ -706,41 +706,29 @@ ARM Macro Assembler    Page 11
   436 0000001C         ;*******************************************************
                        ************************
   437 0000001C                 IF               :DEF:__MICROLIB
-  444 0000001C         
-  445 0000001C                 IMPORT           __use_two_region_memory
-  446 0000001C                 EXPORT           __user_initial_stackheap
-  447 0000001C         
-  448 0000001C         __user_initial_stackheap
-  449 0000001C         
-  450 0000001C 4804            LDR              R0, = Heap_Mem
+  438 0000001C         
+  439 0000001C                 EXPORT           __initial_sp
+  440 0000001C                 EXPORT           __heap_base
+  441 0000001C                 EXPORT           __heap_limit
+  442 0000001C         
+  443 0000001C                 ELSE
+  458                          ENDIF
 
 
 
 ARM Macro Assembler    Page 12 
 
 
-  451 0000001E 4905            LDR              R1, = (Stack_Mem + Stack_Size)
-  452 00000020 4A05            LDR              R2, = (Heap_Mem +  Heap_Size)
-  453 00000022 4B06            LDR              R3, = Stack_Mem
-  454 00000024 4770            BX               LR
-  455 00000026         
-  456 00000026 00 00           ALIGN
-  457 00000028         
-  458 00000028                 ENDIF
-  459 00000028         
-  460 00000028                 END
+  459 0000001C         
+  460 0000001C                 END
               00000000 
-              00000000 
-              00000000 
-              00000800 
-              00000200 
               00000000 
 Command Line: --debug --xref --diag_suppress=9931,A1950W --cpu=Cortex-M4.fp.sp 
 --depend=.\objects\startup_at32f435_437.d -o.\objects\startup_at32f435_437.o -I
-"D:\Program Files\Keil_v5_Arm\Arm_Packs\ArteryTek\AT32F435_437_DFP\2.2.3\Device
-\Include" --predefine="__UVISION_VERSION SETA 541" --predefine="AT32F435RGT7 SE
-TA 1" --list=.\listings\startup_at32f435_437.lst ..\drivers\cmsis\cm4\device_su
-pport\startup\mdk\startup_at32f435_437.s
+D:\ProgramData\keil\Arm\Packs\ArteryTek\AT32F435_437_DFP\2.2.3\Device\Include -
+-predefine="__MICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 540" --prede
+fine="AT32F435RGT7 SETA 1" --list=.\listings\startup_at32f435_437.lst ..\driver
+s\cmsis\cm4\device_support\startup\mdk\startup_at32f435_437.s
 
 
 
@@ -763,11 +751,8 @@ Symbol: Stack_Mem
       At line 17 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
    Uses
-      At line 451 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-      At line 453 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-
+      None
+Comment: Stack_Mem unused
 __initial_sp 00000800
 
 Symbol: __initial_sp
@@ -777,7 +762,9 @@ p_at32f435_437.s
    Uses
       At line 41 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
-Comment: __initial_sp used once
+      At line 439 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
+up_at32f435_437.s
+
 3 symbols
 
 
@@ -801,11 +788,8 @@ Symbol: Heap_Mem
       At line 28 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
    Uses
-      At line 450 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-      At line 452 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-
+      None
+Comment: Heap_Mem unused
 __heap_base 00000000
 
 Symbol: __heap_base
@@ -813,8 +797,9 @@ Symbol: __heap_base
       At line 27 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
    Uses
-      None
-Comment: __heap_base unused
+      At line 440 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
+up_at32f435_437.s
+Comment: __heap_base used once
 __heap_limit 00000200
 
 Symbol: __heap_limit
@@ -822,8 +807,9 @@ Symbol: __heap_limit
       At line 29 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
    Uses
-      None
-Comment: __heap_limit unused
+      At line 441 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
+up_at32f435_437.s
+Comment: __heap_limit used once
 4 symbols
 
 
@@ -2287,23 +2273,7 @@ up_at32f435_437.s
       At line 284 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
 up_at32f435_437.s
 
-__user_initial_stackheap 0000001C
-
-Symbol: __user_initial_stackheap
-   Definitions
-      At line 448 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-   Uses
-      At line 446 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-
-
-
-ARM Macro Assembler    Page 23 Alphabetic symbol ordering
-Relocatable symbols
-
-up_at32f435_437.s
-Comment: __user_initial_stackheap used once
-109 symbols
+108 symbols
 
 
 
@@ -2319,9 +2289,7 @@ p_at32f435_437.s
    Uses
       At line 28 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
-      At line 452 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-
+Comment: Heap_Size used once
 Stack_Size 00000800
 
 Symbol: Stack_Size
@@ -2331,9 +2299,7 @@ p_at32f435_437.s
    Uses
       At line 17 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
-      At line 451 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-
+Comment: Stack_Size used once
 __Vectors_Size 0000020C
 
 Symbol: __Vectors_Size
@@ -2371,14 +2337,5 @@ up_at32f435_437.s
       At line 187 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
 up_at32f435_437.s
 Comment: __main used once
-__use_two_region_memory 00000000
-
-Symbol: __use_two_region_memory
-   Definitions
-      At line 445 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\start
-up_at32f435_437.s
-   Uses
-      None
-Comment: __use_two_region_memory unused
-3 symbols
-462 symbols in table
+2 symbols
+459 symbols in table

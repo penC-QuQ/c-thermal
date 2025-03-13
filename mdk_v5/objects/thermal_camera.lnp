@@ -294,7 +294,8 @@
 ".\objects\lv_example_osal.o"
 ".\objects\task_lvgl.o"
 ".\objects\task_print_sys_status.o"
---strict --scatter ".\objects\thermal_camera.sct"
+".\objects\task_thermal.o"
+--library_type=microlib --strict --scatter ".\objects\thermal_camera.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers
 --list ".\listings\thermal_camera.map" -o .\objects\thermal_camera.axf

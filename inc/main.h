@@ -11,8 +11,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-#include "lv_demos.h"
-#include "lv_demo_benchmark.h"
+#include "lvgl.h"
 #include "lv_port_disp.h"
 
 #include "Apps.h"

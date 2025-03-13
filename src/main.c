@@ -47,9 +47,9 @@ int main(void)
 
 	printf("初始化成功\r\n");
 
-  lv_demo_benchmark();
   xTaskCreate(task_print_sys_status,"print_sys_status",150,(void*)0,1,NULL);
-  xTaskCreate(task_lvgl,"lvgl",1500,(void*)0,1,NULL);
+  xTaskCreate(task_lvgl,"lvgl",900,(void*)0,1,NULL);
+  xTaskCreate(task_thermal,"thermal",200,(void*)0,1,NULL);
 
   vTaskStartScheduler();
 

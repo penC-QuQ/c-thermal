@@ -3,8 +3,10 @@
 
 #include "at32f435_437_board.h"
 #include "at32f435_437_clock.h"
+#include "power.h"
 #include "log.h"
 #include "xmc_lcd.h"
+#include "encoder.h"
 #include "i2c_application.h"
 #include "soft_i2c.h"
 

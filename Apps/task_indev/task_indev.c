@@ -1,0 +1,17 @@
+#include "Apps.h"
+#include "power.h"
+
+void task_indev(){
+
+    while(1){
+        /* 拨轮 */
+        Encoder_SetState(ENCODER_PIN_LEFT ,(encoder_pin_state_t)gpio_input_data_bit_read(GPIOB,LEFT_PIN));
+        Encoder_SetState(ENCODER_PIN_RIGHT ,(encoder_pin_state_t)gpio_input_data_bit_read(GPIOB,RIGHT_PIN));
+        Encoder_SetState(ENCODER_PIN_UP ,(encoder_pin_state_t)gpio_input_data_bit_read(GPIOB,UP_PIN));
+
+        /* 电源键 */
+        Power_Handle(5);
+
+        vTaskDelay(5);
+    }
+}

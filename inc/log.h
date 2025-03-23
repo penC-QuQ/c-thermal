@@ -4,17 +4,17 @@
 #include "stdio.h"
 
 #define log_info(...) do{ \
-	printf("[Info]  (%s) : ",__FILE__); \
+	printf("[Info]  (%s) (%s) : ",__FILE__,__FUNCTION__); \
 	printf(__VA_ARGS__); \
 }while(0)
 
 #define log_warning(...) do{ \
-	printf("[Warning]  (%s) : ",__FILE__); \
+	printf("[Warning]  (%s) (%s) : ",__FILE__,__FUNCTION__); \
 	printf(__VA_ARGS__); \
 }while(0)
 
 #define log_error(...) do{ \
-	printf("[Error]  (%s) : ",__FILE__); \
+	printf("[Error]  (%s) (%s) : ",__FILE__,__FUNCTION__); \
 	printf(__VA_ARGS__); \
 }while(0)
 

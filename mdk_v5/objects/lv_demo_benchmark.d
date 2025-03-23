@@ -426,9 +426,4 @@
   ..\lvgl\demos\benchmark\..\..\src\core\..\draw\sw\lv_draw_sw_mask.h \
   ..\lvgl\demos\benchmark\..\..\src\core\..\stdlib\builtin\lv_tlsf_private.h \
   ..\lvgl\demos\benchmark\..\..\src\core\..\others\sysmon\lv_sysmon_private.h \
-  ..\lvgl\demos\benchmark\..\..\src\core\..\layouts\lv_layout_private.h \
-  ..\lvgl\demos\benchmark\..\..\src\display\lv_display_private.h \
-  ..\lvgl\demos\benchmark\..\..\src\display\..\misc\lv_types.h \
-  ..\lvgl\demos\benchmark\..\..\src\display\..\core\lv_obj.h \
-  ..\lvgl\demos\benchmark\..\..\src\display\..\draw\lv_draw.h \
-  ..\lvgl\demos\benchmark\..\..\src\display\..\others\sysmon\lv_sysmon_private.h
+  ..\lvgl\demos\benchmark\..\..\src\core\..\layouts\lv_layout_private.h

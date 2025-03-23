@@ -1,5 +1,5 @@
-./objects/task_lvgl.o: ..\Apps\task_lvgl.c ..\Apps\Apps.h ..\inc\main.h \
-  ..\inc\at32f435_437_board.h \
+./objects/task_lvgl.o: ..\Apps\task_lvgl\task_lvgl.c ..\Apps\Apps.h \
+  ..\inc\main.h ..\inc\at32f435_437_board.h \
   ..\drivers\cmsis\cm4\device_support\at32f435_437.h \
   ..\drivers\cmsis\cm4\core_support\core_cm4.h \
   ..\drivers\cmsis\cm4\device_support\system_at32f435_437.h \
@@ -32,15 +32,14 @@
   ..\drivers\drivers\inc\at32f435_437_emac.h \
   ..\drivers\drivers\inc\at32f435_437_dvp.h \
   ..\drivers\drivers\inc\at32f435_437_usb.h ..\inc\at32f435_437_clock.h \
-  ..\inc\log.h ..\inc\xmc_lcd.h ..\freertos\include\FreeRTOS.h \
-  ..\freertos\include\FreeRTOSConfig.h ..\freertos\include\projdefs.h \
-  ..\freertos\include\portable.h \
+  ..\inc\power.h ..\inc\log.h ..\inc\xmc_lcd.h \
+  ..\freertos\include\FreeRTOS.h ..\freertos\include\FreeRTOSConfig.h \
+  ..\freertos\include\projdefs.h ..\freertos\include\portable.h \
   ..\freertos\include\deprecated_definitions.h \
   ..\freertos\include\portmacro.h ..\freertos\include\mpu_wrappers.h \
   ..\freertos\include\event_groups.h ..\freertos\include\timers.h \
-  ..\freertos\include\task.h ..\freertos\include\list.h \
-  ..\inc\i2c_application.h ..\inc\soft_i2c.h ..\lvgl\src\lvgl.h \
-  ..\lvgl\src\..\lvgl.h ..\lvgl\src\..\lv_version.h \
+  ..\freertos\include\task.h ..\freertos\include\list.h ..\inc\encoder.h \
+  ..\lvgl\src\lvgl.h ..\lvgl\src\..\lvgl.h ..\lvgl\src\..\lv_version.h \
   ..\lvgl\src\..\src\lv_init.h ..\lvgl\src\..\src\lv_conf_internal.h \
   ..\lvgl\src\..\src\lv_conf_kconfig.h ..\lvgl\src\core\..\..\lv_conf.h \
   ..\lvgl\src\..\src\misc\lv_types.h \
@@ -421,4 +420,5 @@
   ..\lvgl\src\..\src\lv_api_map_v8.h \
   ..\lvgl\src\..\src\lv_api_map_v9_0.h \
   ..\lvgl\src\..\src\lv_api_map_v9_1.h ..\lvgl\src\lv_conf_internal.h \
+  ..\inc\i2c_application.h ..\inc\soft_i2c.h \
   ..\lvgl\examples\porting\lv_port_disp.h

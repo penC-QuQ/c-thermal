@@ -1,0 +1,94 @@
+#include "Apps.h"
+#include "MLX90640_API.h"
+#include "colour.h"
+
+uint8_t  img_8bit[768]={0};
+uint8_t img_rgb_24bit[2304];
+
+float emissivity = 0.95; 
+float tr; 
+static uint16_t eeMLX90640[832];  
+static uint16_t mlx90640Frame[834];  
+paramsMLX90640 mlx90640; 
+static float mlx90640To[768]; 
+int status; 
+
+void task_thermal_UI();
+
+void task_thermal(){
+	status = MLX90640_DumpEE (0x66, eeMLX90640);   
+	//status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+	MLX90640_SetRefreshRate(0x66,0x04);
+	
+	task_thermal_UI();
+    while(1){
+		status = MLX90640_GetFrameData (0x66, mlx90640Frame);   
+		tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;
+
+		MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
+	
+		//寻找最小值
+		float min = mlx90640To[0];
+		for(uint32_t i=1; i<768; i++){
+			if(mlx90640To[i] < min){
+				min = mlx90640To[i];
+			}
+		}
+
+		//寻找最大值
+		float max = mlx90640To[0];
+		for(uint32_t i=1; i<768; i++){
+			if(mlx90640To[i] > max){
+				max = mlx90640To[i];
+			}
+		}
+
+		float k = 255/(max-min);
+		for(uint32_t i=0; i<768; i++){
+			img_8bit[i] = (mlx90640To[i]-min)*k;
+		}
+
+		Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
+
+		vTaskDelay(1000);
+    }
+}
+
+void task_thermal_UI(){
+	lv_lock();
+
+	lv_obj_t* screen = lv_obj_create(NULL);
+	lv_obj_set_pos(screen,0,0);
+	lv_obj_set_size(screen,320,240);
+
+	lv_obj_t * btn = lv_button_create(screen);
+	lv_obj_t* text1 = lv_label_create(btn);
+	lv_label_set_text(text1,"开始");
+	lv_obj_center(text1);
+	lv_obj_set_pos(btn, 10, 190);
+	lv_obj_set_size(btn, 120, 50);
+
+	lv_obj_t * btn2 = lv_button_create(screen);
+	lv_obj_t* text2 = lv_label_create(btn2);
+	lv_label_set_text(text2,"温度");
+	lv_obj_center(text2);
+	lv_obj_set_pos(btn2, 150, 190);
+	lv_obj_set_size(btn2, 120, 50);
+
+	lv_obj_t *img = lv_image_create(screen);
+	lv_obj_set_pos(img,0,0);
+	LV_IMAGE_DECLARE(img1);
+	lv_image_set_src(img,&img1);
+
+	lv_group_t* group = lv_group_create();
+	lv_group_add_obj(group,btn);
+	lv_group_add_obj(group,btn2);
+	extern lv_indev_t * indev;
+	lv_indev_set_group(indev,group);
+	
+
+	lv_screen_load(screen);
+	
+	lv_unlock();
+}
+

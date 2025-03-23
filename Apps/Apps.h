@@ -6,5 +6,7 @@
 void task_print_sys_status();
 void task_lvgl();
 void task_thermal();
+void task_indev();
+void task_battery_monitor();
 
 #endif

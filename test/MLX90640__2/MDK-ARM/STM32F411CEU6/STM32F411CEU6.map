@@ -3085,27 +3085,27 @@ Image component sizes
 
       Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Object Name
 
-       126          0          0          0         85       4006   bsp_usart.o
-       832         60          0          0          0       1623   colour.o
-       288          0          0          0          0       2289   gpio.o
-       828          4         81          0       9476       4726   main.o
-     10810        316          0          0          0      19591   mlx90640_api.o
-       412          0          0          0          0       1731   mlx90640_i2c_driver.o
-      1006          0          0          0          0       3961   soft_i2c.o
+       126          0          0          0         85       4001   bsp_usart.o
+       832         60          0          0          0       1618   colour.o
+       288          0          0          0          0       2284   gpio.o
+       828          4         81          0       9476       4721   main.o
+     10810        316          0          0          0      19586   mlx90640_api.o
+       412          0          0          0          0       1726   mlx90640_i2c_driver.o
+      1006          0          0          0          0       3956   soft_i2c.o
         64         26        408          0      50512        848   startup_stm32f411xe.o
-       172          0          0          5          4       7092   stm32f4xx_hal.o
-       276          0         59          0          0      10629   stm32f4xx_hal_cortex.o
-       164          0          0          0          0      10105   stm32f4xx_hal_dma.o
-       756          0         57          0          0       5870   stm32f4xx_hal_gpio.o
-        82          0          0          0          0       1619   stm32f4xx_hal_msp.o
-      1948          0         56          0          0       7674   stm32f4xx_hal_rcc.o
-      1930          0         57          0          0      27512   stm32f4xx_hal_uart.o
-        48          0          0          0          0       1098   stm32f4xx_it.o
-       110          0         24          4          0       2808   system_stm32f4xx.o
-       232          0          0          0         72       6351   usart.o
+       172          0          0          5          4       7087   stm32f4xx_hal.o
+       276          0         59          0          0      10624   stm32f4xx_hal_cortex.o
+       164          0          0          0          0      10100   stm32f4xx_hal_dma.o
+       756          0         57          0          0       5865   stm32f4xx_hal_gpio.o
+        82          0          0          0          0       1614   stm32f4xx_hal_msp.o
+      1948          0         56          0          0       7669   stm32f4xx_hal_rcc.o
+      1930          0         57          0          0      27507   stm32f4xx_hal_uart.o
+        48          0          0          0          0       1093   stm32f4xx_it.o
+       110          0         24          4          0       2803   system_stm32f4xx.o
+       232          0          0          0         72       6346   usart.o
 
     ----------------------------------------------------------------------
-     20156        406        776         12      60156     119533   Object Totals
+     20156        406        776         12      60156     119448   Object Totals
          0          0         32          0          0          0   (incl. Generated)
         72          0          2          3          7          0   (incl. Padding)
 
@@ -3247,8 +3247,8 @@ Image component sizes
 
       Code (inc. data)   RO Data    RW Data    ZI Data      Debug   
 
-     35024       1274       1480         12      60252     123273   Grand Totals
-     35024       1274       1480         12      60252     123273   ELF Image Totals
+     35024       1274       1480         12      60252     123188   Grand Totals
+     35024       1274       1480         12      60252     123188   ELF Image Totals
      35024       1274       1480         12          0          0   ROM Totals
 
 ==============================================================================

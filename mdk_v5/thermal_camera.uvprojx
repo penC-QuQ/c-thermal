@@ -339,7 +339,7 @@
               <MiscControls></MiscControls>
               <Define>AT32F435ZMT7,USE_STDPERIPH_DRIVER,AT_START_F435_V1</Define>
               <Undefine></Undefine>
-              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\inc;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\Apps</IncludePath>
+              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\inc;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\Apps;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -409,11 +409,6 @@
               <FilePath>..\src\timer.c</FilePath>
             </File>
             <File>
-              <FileName>IP6303.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\src\IP6303.c</FilePath>
-            </File>
-            <File>
               <FileName>i2c_application.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\i2c_application.c</FilePath>
@@ -422,6 +417,72 @@
               <FileName>soft_i2c.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\soft_i2c.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>2</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>1</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
+              <FileName>encoder.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\encoder.c</FilePath>
+            </File>
+            <File>
+              <FileName>power.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\power.c</FilePath>
+            </File>
+            <File>
+              <FileName>battery.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\battery.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -477,6 +538,16 @@
               <FileName>at32f435_437_dma.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\drivers\drivers\src\at32f435_437_dma.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_pwc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drivers\drivers\src\at32f435_437_pwc.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_adc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drivers\drivers\src\at32f435_437_adc.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -1208,6 +1279,16 @@
               <FileType>1</FileType>
               <FilePath>..\lvgl\src\font\lv_font_unscii_16.c</FilePath>
             </File>
+            <File>
+              <FileName>lv_font_sourcehan_24.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\lvgl\src\font\lv_font_sourcehan_24.c</FilePath>
+            </File>
+            <File>
+              <FileName>lv_font_sourcehan_14.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\lvgl\src\font\lv_font_sourcehan_14.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1796,86 +1877,6 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>lvgl/demo</GroupName>
-          <Files>
-            <File>
-              <FileName>lv_demos.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\lv_demos.c</FilePath>
-            </File>
-            <File>
-              <FileName>lv_demo_benchmark.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\lv_demo_benchmark.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_benchmark_avatar.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\img_benchmark_avatar.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_benchmark_cogwheel_alpha256.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\img_benchmark_cogwheel_alpha256.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_benchmark_cogwheel_argb.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\img_benchmark_cogwheel_argb.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_benchmark_cogwheel_indexed16.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\img_benchmark_cogwheel_indexed16.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_benchmark_cogwheel_rgb.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\img_benchmark_cogwheel_rgb.c</FilePath>
-            </File>
-            <File>
-              <FileName>lv_font_benchmark_montserrat_12_compr_az.c.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\lv_font_benchmark_montserrat_12_compr_az.c.c</FilePath>
-            </File>
-            <File>
-              <FileName>lv_font_benchmark_montserrat_16_compr_az.c.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\lv_font_benchmark_montserrat_16_compr_az.c.c</FilePath>
-            </File>
-            <File>
-              <FileName>lv_font_benchmark_montserrat_28_compr_az.c.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\benchmark\assets\lv_font_benchmark_montserrat_28_compr_az.c.c</FilePath>
-            </File>
-            <File>
-              <FileName>lv_demo_widgets.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\widgets\lv_demo_widgets.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_clothes.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\widgets\assets\img_clothes.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_demo_widgets_avatar.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\widgets\assets\img_demo_widgets_avatar.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_demo_widgets_needle.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\widgets\assets\img_demo_widgets_needle.c</FilePath>
-            </File>
-            <File>
-              <FileName>img_lvgl_logo.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\lvgl\demos\widgets\assets\img_lvgl_logo.c</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
           <GroupName>lvgl/indev</GroupName>
           <Files>
             <File>
@@ -1951,17 +1952,210 @@
             <File>
               <FileName>task_lvgl.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Apps\task_lvgl.c</FilePath>
+              <FilePath>..\Apps\task_lvgl\task_lvgl.c</FilePath>
             </File>
             <File>
               <FileName>task_print_sys_status.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Apps\task_print_sys_status.c</FilePath>
+              <FilePath>..\Apps\task_print_sys_status\task_print_sys_status.c</FilePath>
             </File>
             <File>
               <FileName>task_thermal.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Apps\task_thermal.c</FilePath>
+              <FilePath>..\Apps\task_thermal\task_thermal.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>2</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>1</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
+              <FileName>img1.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\task_thermal\img1.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_indev.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\task_indev\task_indev.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_battery_monitor.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\task_battery_monitor\task_battery_monitor.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>library</GroupName>
+          <Files>
+            <File>
+              <FileName>MLX90640_I2C_Driver.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\mlx90640-library-master\functions\MLX90640_I2C_Driver.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>2</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>1</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
+              <FileName>MLX90640_API.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\mlx90640-library-master\functions\MLX90640_API.c</FilePath>
+              <FileOption>
+                <CommonProperty>
+                  <UseCPPCompiler>2</UseCPPCompiler>
+                  <RVCTCodeConst>0</RVCTCodeConst>
+                  <RVCTZI>0</RVCTZI>
+                  <RVCTOtherData>0</RVCTOtherData>
+                  <ModuleSelection>0</ModuleSelection>
+                  <IncludeInBuild>2</IncludeInBuild>
+                  <AlwaysBuild>2</AlwaysBuild>
+                  <GenerateAssemblyFile>2</GenerateAssemblyFile>
+                  <AssembleAssemblyFile>2</AssembleAssemblyFile>
+                  <PublicsOnly>2</PublicsOnly>
+                  <StopOnExitCode>11</StopOnExitCode>
+                  <CustomArgument></CustomArgument>
+                  <IncludeLibraryModules></IncludeLibraryModules>
+                  <ComprImg>1</ComprImg>
+                </CommonProperty>
+                <FileArmAds>
+                  <Cads>
+                    <interw>2</interw>
+                    <Optim>1</Optim>
+                    <oTime>2</oTime>
+                    <SplitLS>2</SplitLS>
+                    <OneElfS>2</OneElfS>
+                    <Strict>2</Strict>
+                    <EnumInt>2</EnumInt>
+                    <PlainCh>2</PlainCh>
+                    <Ropi>2</Ropi>
+                    <Rwpi>2</Rwpi>
+                    <wLevel>0</wLevel>
+                    <uThumb>2</uThumb>
+                    <uSurpInc>2</uSurpInc>
+                    <uC99>2</uC99>
+                    <uGnu>2</uGnu>
+                    <useXO>2</useXO>
+                    <v6Lang>0</v6Lang>
+                    <v6LangP>0</v6LangP>
+                    <vShortEn>2</vShortEn>
+                    <vShortWch>2</vShortWch>
+                    <v6Lto>2</v6Lto>
+                    <v6WtE>2</v6WtE>
+                    <v6Rtti>2</v6Rtti>
+                    <VariousControls>
+                      <MiscControls></MiscControls>
+                      <Define></Define>
+                      <Undefine></Undefine>
+                      <IncludePath></IncludePath>
+                    </VariousControls>
+                  </Cads>
+                </FileArmAds>
+              </FileOption>
+            </File>
+            <File>
+              <FileName>colour.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\thermal_imagery\src\colour.c</FilePath>
+            </File>
+            <File>
+              <FileName>thermal_imagery.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\thermal_imagery\src\thermal_imagery.c</FilePath>
             </File>
           </Files>
         </Group>

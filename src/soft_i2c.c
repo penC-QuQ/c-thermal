@@ -18,8 +18,8 @@ void Soft_I2C_Init(){
     //开漏输出
     gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
     gpio_init_struct.gpio_mode           = GPIO_MODE_OUTPUT;
-    gpio_init_struct.gpio_out_type       = GPIO_OUTPUT_PUSH_PULL;
-    gpio_init_struct.gpio_pull           = GPIO_PULL_NONE;
+    gpio_init_struct.gpio_out_type       = GPIO_OUTPUT_OPEN_DRAIN;
+    gpio_init_struct.gpio_pull           = GPIO_PULL_UP;
 
     gpio_init_struct.gpio_pins           = I2C_SDA_PIN;
     gpio_init(I2C_SDA_GPIO_PORT,&gpio_init_struct);

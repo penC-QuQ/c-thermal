@@ -1,0 +1,1 @@
+--cpu=Cortex-M4.fp --library_type=microlib --scatter "d:/MyProgram/MCU/c-thermal/mdk_v5/build/thermal_camera/thermal_camera.sct" --diag_suppress=L6329 --strict --summary_stderr --info summarysizes --map --xref --callgraph --symbols --info sizes --info totals --info unused --info veneers --list ./build/thermal_camera/thermal_camera.map

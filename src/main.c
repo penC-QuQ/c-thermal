@@ -28,6 +28,8 @@ i2c_handle_type i2c = {.i2cx = I2C1};
 i2c_status_type i2c_status;
 uint8_t data;
 
+lv_indev_t * indev;
+
 
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
 
@@ -35,55 +37,32 @@ void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
 int main(void)
 {
   system_clock_config();
-
+  Power_Init();
   at32_board_init();
 	uart_print_init(115200);
   Soft_I2C_Init();
+  Encoder_Init();
 
 
   lv_init();
   lv_port_disp_init(); 
 
+  /* 配置输入设备拨轮 */
+  indev = lv_indev_create();
+  lv_indev_set_type(indev, LV_INDEV_TYPE_KEYPAD); 
+  lv_indev_set_read_cb(indev, Encoder_lvgl_indev_cb); 
+
 
 	printf("初始化成功\r\n");
 
-  xTaskCreate(task_print_sys_status,"print_sys_status",150,(void*)0,1,NULL);
+  xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,2,NULL);
   xTaskCreate(task_lvgl,"lvgl",900,(void*)0,1,NULL);
-  xTaskCreate(task_thermal,"thermal",200,(void*)0,1,NULL);
+  xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,NULL);
+  xTaskCreate(task_indev,"indev",200,(void*)0,2,NULL);
+  xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
+  
 
   vTaskStartScheduler();
-
-  while(1)
-  {
-    /* display number on lcd */
-    //i2c_status = i2c_memory_read(&i2c,I2C_MEM_ADDR_WIDIH_8,0x30,0x21,&data,1,0xFFFF);
-
-    /* i2c_status = i2c_master_transmit(&i2c,0x60,(uint8_t[]){0x21},1,0xFFFFF);
-    printf("%d,",i2c_status);
-    i2c_status = i2c_master_receive(&i2c,0x60,&data,1,0xFFFFF);
-    printf("%d,%x\r\n",i2c_status,data); */
-
-    /* I2C_Start();
-    I2C_WriteByte(0x60);
-    I2C_Wait_ACK();
-    I2C_WriteByte(0x21);
-    I2C_Wait_ACK();
-
-    I2C_Start();
-    I2C_WriteByte(0x61);
-    I2C_Wait_ACK();
-    data = I2C_ReadByte();
-    I2C_Stop();
-    printf("%x\r\n",data); */
-
-
-    //*(uint8_t*)(0x64000001) = 0x55;
-    //lcd_display_number();
-    /* for(uint32_t i = 0; i < 76800; i++){
-      lcd_wr_data(0x07);//0000，0|000，000|0，0000
-      lcd_wr_data(0xFF); 
-    } */
-  }
 }
 
 

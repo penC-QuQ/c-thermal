@@ -37,8 +37,11 @@ void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
 int main(void)
 {
   system_clock_config();
+  delay_init();
   Power_Init();
-  at32_board_init();
+  Power_StartingUp(); //开机检测（长按开机键
+  Power_Peripheral_Enable(); //打开外围电路电源
+  
 	uart_print_init(115200);
   Soft_I2C_Init();
   Encoder_Init();
@@ -58,8 +61,8 @@ int main(void)
   xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,2,NULL);
   xTaskCreate(task_lvgl,"lvgl",900,(void*)0,1,NULL);
   xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,NULL);
-  xTaskCreate(task_indev,"indev",200,(void*)0,2,NULL);
-  xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
+  xTaskCreate(task_indev,"indev",50,(void*)0,2,NULL);
+  xTaskCreate(task_battery_monitor,"battery_monitor",120,(void*)0,2,NULL);
   
 
   vTaskStartScheduler();

@@ -3,6 +3,7 @@
  */
 
 #include "power.h"
+#include "at32f435_437_board.h"
 
 #define get_power_key_status() gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)
 
@@ -12,8 +13,6 @@ void Power_Key_Init();
 void Power_Init(){
     Power_Pin_Init();
     Power_Key_Init();
-
-    Power_Peripheral_Enable(); //打开外围电路电源
 }
 
 /**
@@ -72,6 +71,24 @@ void Power_Peripheral_Disable(){
  */
 void Power_Showdown(){
     pwc_standby_mode_enter();
+}
+
+/**
+ * @brief 长按开机检测
+ */
+void Power_StartingUp(){
+    static uint16_t cnt = 0;
+    while(1){
+        if(get_power_key_status() == SET){
+            cnt++;
+            if(cnt == 3000/5)return;
+        }else{
+            cnt = 0;
+            Power_Showdown();
+        }
+        delay_ms(5);
+    }
+    
 }
 
 /**

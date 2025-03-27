@@ -71,7 +71,7 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\freertos\include\FreeRTOS.h)(0x67D2F114)
 I (..\freertos\include\FreeRTOSConfig.h)(0x67D2F114)
 I (..\freertos\include\projdefs.h)(0x67D2F114)
@@ -83,9 +83,9 @@ I (..\freertos\include\event_groups.h)(0x67D2F114)
 I (..\freertos\include\timers.h)(0x67D2F114)
 I (..\freertos\include\task.h)(0x67D2F114)
 I (..\freertos\include\list.h)(0x67D2F114)
-F (..\src\main.c)(0x67DFB362)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/main.o -MMD)
+F (..\src\main.c)(0x67E3BB44)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/main.o -MMD)
 I (..\inc\main.h)(0x67DD4BA0)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -120,7 +120,7 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\at32f435_437_clock.h)(0x67D2F114)
-I (..\inc\power.h)(0x67DE8082)
+I (..\inc\power.h)(0x67E3A4E2)
 I (..\inc\log.h)(0x67DC2135)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
 I (..\freertos\include\FreeRTOS.h)(0x67D2F114)
@@ -533,7 +533,7 @@ I (..\inc\soft_i2c.h)(0x67D2F114)
 I (..\lvgl\examples\porting\lv_port_disp.h)(0x67D2F114)
 I (..\Apps\Apps.h)(0x67DFB2B4)
 F (..\src\xmc_lcd.c)(0x67D2F114)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/xmc_lcd.o -MMD)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -1089,7 +1089,7 @@ I (..\lvgl\src\..\src\lv_api_map_v8.h)(0x67D2F114)
 I (..\lvgl\src\..\src\lv_api_map_v9_0.h)(0x67D2F114)
 I (..\lvgl\src\..\src\lv_api_map_v9_1.h)(0x67D2F114)
 I (..\lvgl\src\lv_conf_internal.h)(0x67D2F114)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -1124,8 +1124,8 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\log.h)(0x67DC2135)
-F (..\src\power.c)(0x67DE807E)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/power.o -MMD)
-I (..\inc\power.h)(0x67DE8082)
+F (..\src\power.c)(0x67E3BB71)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/power.o -MMD)
+I (..\inc\power.h)(0x67E3A4E2)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -1159,6 +1159,7 @@ I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 F (..\src\battery.c)(0x67DFCA53)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/battery.o -MMD)
 I (..\inc\battery.h)(0x67DFC73B)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
@@ -1194,8 +1195,8 @@ I (..\drivers\drivers\inc\at32f435_437_scfg.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
-F (..\src\at32f435_437_board.c)(0x67DD4C72)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_board.o -MMD)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+F (..\src\at32f435_437_board.c)(0x67E3BABD)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/at32f435_437_board.o -MMD)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -41525,7 +41526,7 @@ I (..\lvgl\src\..\src\lv_api_map_v9_0.h)(0x67D2F114)
 I (..\lvgl\src\..\src\lv_api_map_v9_1.h)(0x67D2F114)
 I (..\lvgl\src\lv_conf_internal.h)(0x67D2F114)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -42000,7 +42001,7 @@ I (..\lvgl\examples\porting\osal\..\..\widgets\lv_example_widgets.h)(0x67D2F114)
 F (..\Apps\task_lvgl\task_lvgl.c)(0x67D83461)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/task_lvgl.o -MMD)
 I (..\Apps\Apps.h)(0x67DFB2B4)
 I (..\inc\main.h)(0x67DD4BA0)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -42035,7 +42036,7 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\at32f435_437_clock.h)(0x67D2F114)
-I (..\inc\power.h)(0x67DE8082)
+I (..\inc\power.h)(0x67E3A4E2)
 I (..\inc\log.h)(0x67DC2135)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
 I (..\freertos\include\FreeRTOS.h)(0x67D2F114)
@@ -42449,7 +42450,7 @@ I (..\lvgl\examples\porting\lv_port_disp.h)(0x67D2F114)
 F (..\Apps\task_print_sys_status\task_print_sys_status.c)(0x67DE763F)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/task_print_sys_status.o -MMD)
 I (..\Apps\Apps.h)(0x67DFB2B4)
 I (..\inc\main.h)(0x67DD4BA0)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -42484,7 +42485,7 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\at32f435_437_clock.h)(0x67D2F114)
-I (..\inc\power.h)(0x67DE8082)
+I (..\inc\power.h)(0x67E3A4E2)
 I (..\inc\log.h)(0x67DC2135)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
 I (..\freertos\include\FreeRTOS.h)(0x67D2F114)
@@ -42898,7 +42899,7 @@ I (..\lvgl\examples\porting\lv_port_disp.h)(0x67D2F114)
 F (..\Apps\task_thermal\task_thermal.c)(0x67DC1CA9)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O0 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/task_thermal.o -MMD)
 I (..\Apps\Apps.h)(0x67DFB2B4)
 I (..\inc\main.h)(0x67DD4BA0)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -42933,7 +42934,7 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\at32f435_437_clock.h)(0x67D2F114)
-I (..\inc\power.h)(0x67DE8082)
+I (..\inc\power.h)(0x67E3A4E2)
 I (..\inc\log.h)(0x67DC2135)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
 I (..\freertos\include\FreeRTOS.h)(0x67D2F114)
@@ -43752,7 +43753,7 @@ I (..\lvgl\src\lv_conf_internal.h)(0x67D2F114)
 F (..\Apps\task_indev\task_indev.c)(0x67DE853C)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/task_indev.o -MMD)
 I (..\Apps\Apps.h)(0x67DFB2B4)
 I (..\inc\main.h)(0x67DD4BA0)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -43787,7 +43788,7 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\at32f435_437_clock.h)(0x67D2F114)
-I (..\inc\power.h)(0x67DE8082)
+I (..\inc\power.h)(0x67E3A4E2)
 I (..\inc\log.h)(0x67DC2135)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
 I (..\freertos\include\FreeRTOS.h)(0x67D2F114)
@@ -44201,7 +44202,7 @@ I (..\lvgl\examples\porting\lv_port_disp.h)(0x67D2F114)
 F (..\Apps\task_battery_monitor\task_battery_monitor.c)(0x67DFC745)(-xc -std=c11 --target=arm-arm-none-eabi -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -c-fno-rtti -funsigned-char -fshort-enums -fshort-wchar-D__MICROLIB -gdwarf-4 -O3 -ffunction-sections -Wno-packed -Wno-missing-variable-declarations -Wno-missing-prototypes -Wno-missing-noreturn -Wno-sign-conversion -Wno-nonportable-include-path -Wno-reserved-id-macro -Wno-unused-macros -Wno-documentation-unknown-command -Wno-documentation -Wno-license-management -Wno-parentheses-equality -Wno-reserved-identifier -I ../drivers/drivers/inc -I ../drivers/cmsis/cm4/core_support -I ../drivers/cmsis/cm4/device_support -I ../inc -I ../freertos/include -I ../lvgl/src -I ../lvgl/src/core -I ../lvgl/src/display -I ../lvgl/src/draw -I ../lvgl/src/drivers -I ../lvgl/src/font -I ../lvgl/src/indev -I ../lvgl/src/layouts -I ../lvgl/src/libs -I ../lvgl/src/misc -I ../lvgl/src/osal -I ../lvgl/src/others -I ../lvgl/src/stdlib -I ../lvgl/src/themes -I ../lvgl/src/tick -I ../lvgl/src/widgets -I ../lvgl/demos -I ../lvgl/demos/benchmark -I ../lvgl/examples/porting -I ../lvgl/examples/porting/osal -I ../lvgl/examples -I ../Apps -I ../library/mlx90640-library-master/headers -I ../library/thermal_imagery/inc-I"D:/Program Files/Keil_v5_Arm/Arm_Packs/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include"-D__UVISION_VERSION="541" -DAT32F435RGT7 -DAT32F435ZMT7 -DUSE_STDPERIPH_DRIVER -DAT_START_F435_V1-o ./objects/task_battery_monitor.o -MMD)
 I (..\Apps\Apps.h)(0x67DFB2B4)
 I (..\inc\main.h)(0x67DD4BA0)
-I (..\inc\at32f435_437_board.h)(0x67DD47FB)
+I (..\inc\at32f435_437_board.h)(0x67E3BABD)
 I (..\drivers\cmsis\cm4\device_support\at32f435_437.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\core_support\core_cm4.h)(0x67D2F113)
 I (..\drivers\cmsis\cm4\device_support\system_at32f435_437.h)(0x67D2F113)
@@ -44236,7 +44237,7 @@ I (..\drivers\drivers\inc\at32f435_437_emac.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_dvp.h)(0x67D2F114)
 I (..\drivers\drivers\inc\at32f435_437_usb.h)(0x67D2F114)
 I (..\inc\at32f435_437_clock.h)(0x67D2F114)
-I (..\inc\power.h)(0x67DE8082)
+I (..\inc\power.h)(0x67E3A4E2)
 I (..\inc\log.h)(0x67DC2135)
 I (..\inc\xmc_lcd.h)(0x67D2F114)
 I (..\freertos\include\FreeRTOS.h)(0x67D2F114)

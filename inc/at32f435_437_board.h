@@ -87,7 +87,6 @@ extern "C" {
   */
 
 /******************** functions ********************/
-void at32_board_init(void);
 
 
 

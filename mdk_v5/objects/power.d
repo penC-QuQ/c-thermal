@@ -30,4 +30,4 @@
   ..\drivers\drivers\inc\at32f435_437_scfg.h \
   ..\drivers\drivers\inc\at32f435_437_emac.h \
   ..\drivers\drivers\inc\at32f435_437_dvp.h \
-  ..\drivers\drivers\inc\at32f435_437_usb.h
+  ..\drivers\drivers\inc\at32f435_437_usb.h ..\inc\at32f435_437_board.h

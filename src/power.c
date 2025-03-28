@@ -3,6 +3,7 @@
  */
 
 #include "power.h"
+#include "at32f435_437_board.h"
 
 #define get_power_key_status() gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)
 
@@ -12,8 +13,8 @@ void Power_Key_Init();
 void Power_Init(){
     Power_Pin_Init();
     Power_Key_Init();
-
-    Power_Peripheral_Enable(); //打开外围电路电源
+	
+    Power_Peripheral_Disable();
 }
 
 /**
@@ -75,6 +76,24 @@ void Power_Showdown(){
 }
 
 /**
+ * @brief 长按开机检测
+ */
+void Power_StartingUp(){
+    static uint16_t cnt = 0;
+    while(1){
+        if(get_power_key_status() == SET){
+            cnt++;
+            if(cnt == 2000/5)return;
+        }else{
+            cnt = 0;
+            Power_Showdown();
+        }
+        delay_ms(5);
+    }
+    
+}
+
+/**
  * @brief 电源键逻辑处理函数
  * @param time 调用周期（ms）
  */
@@ -83,7 +102,7 @@ void Power_Handle(uint16_t time){
 
     if(get_power_key_status() == SET){
         cnt++;
-        if(cnt == 3000/time)Power_Showdown();
+        if(cnt == 2000/time)Power_Showdown();
     }else{
         cnt = 0;
     }

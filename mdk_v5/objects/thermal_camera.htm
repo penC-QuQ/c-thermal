@@ -3,7 +3,11 @@
 <title>Static Call Graph - [.\objects\thermal_camera.axf]</title></head>
 <body><HR>
 <H1>Static Call Graph for image .\objects\thermal_camera.axf</H1><HR>
+<<<<<<< HEAD
 <BR><P>#&#060CALLGRAPH&#062# ARM Linker, 6220000: Last Updated: Fri Mar 28 19:54:25 2025
+=======
+<BR><P>#&#060CALLGRAPH&#062# ARM Linker, 6220000: Last Updated: Wed Mar 26 16:31:53 2025
+>>>>>>> 7569b7d806caff74a03c354f05d97bce6bc9338e
 <BR><P>
 <H3>Maximum Stack Usage =       2360 bytes + Unknown(Cycles, Untraceable Function Pointers)</H3><H3>
 Call chain for Maximum Stack Depth:</H3>
@@ -1305,11 +1309,14 @@ Global Symbols
 <BR>[Called By]<UL><LI><a href="#[c8]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;task_indev
 </UL>
 
-<P><STRONG><a name="[185]"></a>Power_Init</STRONG> (Thumb, 102 bytes, Stack size 24 bytes, power.o(.text.Power_Init))
+<P><STRONG><a name="[185]"></a>Power_Init</STRONG> (Thumb, 90 bytes, Stack size 24 bytes, power.o(.text.Power_Init))
 <BR><BR>[Stack]<UL><LI>Max Depth = 44<LI>Call Chain = Power_Init &rArr; gpio_init
 </UL>
 <BR>[Calls]<UL><LI><a href="#[186]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;pwc_wakeup_pin_enable
+<<<<<<< HEAD
 <LI><a href="#[16b]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;gpio_bits_set
+=======
+>>>>>>> 7569b7d806caff74a03c354f05d97bce6bc9338e
 <LI><a href="#[165]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;gpio_init
 <LI><a href="#[153]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;crm_periph_clock_enable
 </UL>
@@ -1525,7 +1532,10 @@ Global Symbols
 </UL>
 <BR>[Called By]<UL><LI><a href="#[281]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;lcd_init
 <LI><a href="#[188]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Power_StartingUp
+<<<<<<< HEAD
 <LI><a href="#[6a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;main
+=======
+>>>>>>> 7569b7d806caff74a03c354f05d97bce6bc9338e
 </UL>
 
 <P><STRONG><a name="[1e1]"></a>dma_channel_enable</STRONG> (Thumb, 10 bytes, Stack size 0 bytes, at32f435_437_dma.o(.text.dma_channel_enable))
@@ -1581,7 +1591,10 @@ Global Symbols
 <LI><a href="#[16f]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;I2C_Start
 <LI><a href="#[281]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;lcd_init
 <LI><a href="#[18a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Soft_I2C_Init
+<<<<<<< HEAD
 <LI><a href="#[185]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Power_Init
+=======
+>>>>>>> 7569b7d806caff74a03c354f05d97bce6bc9338e
 </UL>
 
 <P><STRONG><a name="[4c9]"></a>gpio_default_para_init</STRONG> (Thumb, 14 bytes, Stack size 0 bytes, at32f435_437_gpio.o(.text.gpio_default_para_init))
@@ -1618,8 +1631,13 @@ Global Symbols
 </UL>
 <BR>[Calls]<UL><LI><a href="#[16a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;gpio_bits_reset
 <LI><a href="#[16b]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;gpio_bits_set
+<<<<<<< HEAD
 <LI><a href="#[282]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;xmc_init
 <LI><a href="#[189]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;delay_ms
+=======
+<LI><a href="#[189]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;delay_ms
+<LI><a href="#[282]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;xmc_init
+>>>>>>> 7569b7d806caff74a03c354f05d97bce6bc9338e
 </UL>
 <BR>[Called By]<UL><LI><a href="#[428]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;lv_port_disp_init
 </UL>
@@ -10285,7 +10303,11 @@ Global Symbols
 <LI><a href="#[3ba]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;lv_text_set_text_vfmt
 </UL>
 
+<<<<<<< HEAD
 <P><STRONG><a name="[6a]"></a>main</STRONG> (Thumb, 224 bytes, Stack size 24 bytes, main.o(.text.main))
+=======
+<P><STRONG><a name="[6a]"></a>main</STRONG> (Thumb, 220 bytes, Stack size 24 bytes, main.o(.text.main))
+>>>>>>> 7569b7d806caff74a03c354f05d97bce6bc9338e
 <BR><BR>[Stack]<UL><LI>Max Depth = 1568<LI>Call Chain = main &rArr; lv_port_disp_init &rArr; lv_display_create &rArr; lv_obj_create &rArr; lv_obj_class_init_obj &rArr; lv_theme_apply &rArr; lv_obj_remove_style_all &rArr; lv_obj_remove_style &rArr; lv_obj_refresh_style &rArr; lv_obj_refresh_ext_draw_size &rArr; lv_obj_invalidate &rArr; lv_obj_invalidate_area &rArr; lv_obj_area_is_visible &rArr; transform_point_array &rArr; lv_obj_get_style_prop &rArr; lv_log_add &rArr; lv_snprintf &rArr; lv_vsnprintf_inner &rArr;  lv_vsnprintf_inner (Cycle)
 </UL>
 <BR>[Calls]<UL><LI><a href="#[493]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;vTaskStartScheduler
@@ -10298,7 +10320,10 @@ Global Symbols
 <LI><a href="#[164]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Encoder_Init
 <LI><a href="#[18a]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Soft_I2C_Init
 <LI><a href="#[490]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;uart_print_init
+<<<<<<< HEAD
 <LI><a href="#[189]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;delay_ms
+=======
+>>>>>>> 7569b7d806caff74a03c354f05d97bce6bc9338e
 <LI><a href="#[187]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Power_Peripheral_Enable
 <LI><a href="#[188]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Power_StartingUp
 <LI><a href="#[185]">&gt;&gt;</a>&nbsp;&nbsp;&nbsp;Power_Init

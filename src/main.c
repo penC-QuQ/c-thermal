@@ -39,7 +39,7 @@ int main(void)
   system_clock_config();
   delay_init();
   Power_Init();
-  Power_StartingUp(); //开机检测（长按开机键
+  //Power_StartingUp(); //开机检测（长按开机键
   Power_Peripheral_Enable(); //打开外围电路电源
 	
 	delay_ms(200);
@@ -58,7 +58,7 @@ int main(void)
   lv_indev_set_read_cb(indev, Encoder_lvgl_indev_cb); 
 
 
-	printf("初始化成功\r\n");
+	printf("初始化完成\r\n");
 
   xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,2,NULL);
   xTaskCreate(task_lvgl,"lvgl",900,(void*)0,1,NULL);

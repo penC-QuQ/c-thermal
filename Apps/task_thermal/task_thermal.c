@@ -2,6 +2,8 @@
 #include "MLX90640_API.h"
 #include "colour.h"
 
+lv_obj_t * img;
+
 uint8_t  img_8bit[768]={0};
 uint8_t img_rgb_24bit[2304];
 
@@ -13,11 +15,20 @@ paramsMLX90640 mlx90640;
 static float mlx90640To[768]; 
 int status; 
 
+lv_image_dsc_t thermal_img = {
+	.header.cf = LV_COLOR_FORMAT_RGB888,
+	.header.magic = LV_IMAGE_HEADER_MAGIC,
+	.header.w = 32,
+	.header.h = 24,
+	.data_size = 32*24*3,
+	.data = img_rgb_24bit,
+  };
+
 void task_thermal_UI();
 
 void task_thermal(){
 	status = MLX90640_DumpEE (0x66, eeMLX90640);   
-	//status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+	status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
 	MLX90640_SetRefreshRate(0x66,0x04);
 	
 	task_thermal_UI();
@@ -49,8 +60,13 @@ void task_thermal(){
 		}
 
 		Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
+		lv_image_set_src(img, &thermal_img);
 
-		vTaskDelay(1000);
+		printf("max:%0.2f,min:%0.2f\r\n",max,min);
+		
+		
+
+		vTaskDelay(100);
     }
 }
 
@@ -66,6 +82,7 @@ void task_thermal_UI(){
 	lv_label_set_text(text1,"开始");
 	lv_obj_center(text1);
 	lv_obj_set_pos(btn, 10, 190);
+
 	lv_obj_set_size(btn, 120, 50);
 
 	lv_obj_t * btn2 = lv_button_create(screen);
@@ -75,10 +92,11 @@ void task_thermal_UI(){
 	lv_obj_set_pos(btn2, 150, 190);
 	lv_obj_set_size(btn2, 120, 50);
 
-	lv_obj_t *img = lv_image_create(screen);
-	lv_obj_set_pos(img,0,0);
-	LV_IMAGE_DECLARE(img1);
-	lv_image_set_src(img,&img1);
+	img = lv_image_create(screen);
+	lv_image_set_src(img, &thermal_img);
+	lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
+	lv_image_set_scale(img,5*256);
+
 
 	lv_group_t* group = lv_group_create();
 	lv_group_add_obj(group,btn);

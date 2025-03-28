@@ -81,12 +81,13 @@ void Soft_I2C_Init(){
   */
 void I2C_Start(){
   I2C_SCL_OUTPUT_LOW();
-  //I2C_Delay();
+  I2C_Delay();
   I2C_SDA_OUTPUT_HIGH();
   I2C_Delay();
   I2C_SCL_OUTPUT_HIGH() ;
   I2C_Delay();
   I2C_SDA_OUTPUT_LOW();
+  I2C_Delay();
 }
 
 /**
@@ -97,7 +98,7 @@ void I2C_Start(){
 void I2C_WriteByte(uint8_t byte){
   for(uint8_t i = 0x80; i != 0x00; i = i>>1){
     I2C_SCL_OUTPUT_LOW() ;
-    //I2C_Delay();
+    I2C_Delay();
     if(byte & i){
       I2C_SDA_OUTPUT_HIGH();
     }else{
@@ -138,13 +139,13 @@ uint8_t I2C_ReadByte(){
   uint8_t byte = 0x00;
 
   I2C_SCL_OUTPUT_LOW() ;
-  //I2C_Delay();
+  I2C_Delay();
   I2C_SDA_OUTPUT_HIGH();  //释放总线
   I2C_Delay();
 
   for(i = 0x80;   i != 0x00;  i = i>>1){
     I2C_SCL_OUTPUT_LOW() ;
-    //I2C_Delay();
+    I2C_Delay();
     I2C_SCL_OUTPUT_HIGH() ;
     I2C_Delay();
     if(I2C_SDA_Read() != 0){          //当SDA为高电平
@@ -152,6 +153,7 @@ uint8_t I2C_ReadByte(){
       byte |= i;
     }
   }
+  I2C_Delay();
   return byte;
 }
 
@@ -162,9 +164,9 @@ uint8_t I2C_ReadByte(){
   */
 void I2C_ACK(){
   I2C_SCL_OUTPUT_LOW() ;
-  //I2C_Delay();
+  I2C_Delay();
   I2C_SDA_OUTPUT_LOW();
-  //I2C_Delay();
+  I2C_Delay();
 
   I2C_SCL_OUTPUT_HIGH() ;
   I2C_Delay();
@@ -176,7 +178,7 @@ void I2C_ACK(){
   */
 void I2C_NACK(){
   I2C_SCL_OUTPUT_LOW() ;
-  //I2C_Delay();
+  I2C_Delay();
 
   I2C_SDA_OUTPUT_HIGH();
   I2C_Delay();
@@ -191,7 +193,7 @@ void I2C_NACK(){
   */
 I2C_Responed_t I2C_Wait_ACK(){
   I2C_SCL_OUTPUT_LOW() ;
-  //I2C_Delay();
+  I2C_Delay();
 
   I2C_SDA_OUTPUT_HIGH(); //释放总线
   I2C_Delay();
@@ -213,9 +215,9 @@ I2C_Responed_t I2C_Wait_ACK(){
   */
 void I2C_Stop(){
   I2C_SCL_OUTPUT_LOW() ;
-  //I2C_Delay();
+  I2C_Delay();
   I2C_SDA_OUTPUT_LOW();
-  //I2C_Delay();
+  I2C_Delay();
   I2C_SCL_OUTPUT_HIGH() ;
   I2C_Delay();
   I2C_SDA_OUTPUT_HIGH();

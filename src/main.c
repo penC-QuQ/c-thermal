@@ -37,6 +37,7 @@ void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
 int main(void)
 {
   system_clock_config();
+  //flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
   delay_init();
   Power_Init();
   //Power_StartingUp(); //开机检测（长按开机键
@@ -61,10 +62,10 @@ int main(void)
 	printf("初始化完成\r\n");
 
   xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,2,NULL);
-  xTaskCreate(task_lvgl,"lvgl",900,(void*)0,1,NULL);
-  xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,NULL);
+  xTaskCreate(task_lvgl,"lvgl",1200,(void*)0,1,NULL);
+  xTaskCreate(task_thermal,"thermal",1200,(void*)0,2,NULL);
   xTaskCreate(task_indev,"indev",50,(void*)0,2,NULL);
-  xTaskCreate(task_battery_monitor,"battery_monitor",120,(void*)0,2,NULL);
+  xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
   
 
   vTaskStartScheduler();

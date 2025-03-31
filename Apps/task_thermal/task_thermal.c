@@ -1,6 +1,7 @@
 #include "Apps.h"
 #include "MLX90640_API.h"
 #include "colour.h"
+#include "scale.h"
 
 lv_obj_t * img;
 
@@ -9,26 +10,29 @@ uint8_t img_rgb_24bit[2304];
 
 float emissivity = 0.95; 
 float tr; 
-static uint16_t eeMLX90640[832];  
-static uint16_t mlx90640Frame[834];  
+ uint16_t *eeMLX90640;  
+uint16_t mlx90640Frame[834];  
 paramsMLX90640 mlx90640; 
-static float mlx90640To[768]; 
+float mlx90640To[768]; 
 int status; 
+uint16_t amplification_img_data[24*5][32*5];
 
 lv_image_dsc_t thermal_img = {
-	.header.cf = LV_COLOR_FORMAT_RGB888,
+	.header.cf = LV_COLOR_FORMAT_RGB565,
 	.header.magic = LV_IMAGE_HEADER_MAGIC,
-	.header.w = 32,
-	.header.h = 24,
-	.data_size = 32*24*3,
-	.data = img_rgb_24bit,
-  };
+	.header.w = 32*5,
+	.header.h = 24*5,
+	.data_size = 32*5*24*5*2,
+	.data = (const uint8_t*)amplification_img_data,
+};
 
 void task_thermal_UI();
 
 void task_thermal(){
+	eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
 	status = MLX90640_DumpEE (0x66, eeMLX90640);   
 	status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+	vPortFree(eeMLX90640);
 	MLX90640_SetRefreshRate(0x66,0x04);
 	
 	task_thermal_UI();
@@ -60,13 +64,17 @@ void task_thermal(){
 		}
 
 		Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
+		Scale_BilinearInterpolation(img_rgb_24bit,32,24,amplification_img_data,5);
+
+		lv_lock();
 		lv_image_set_src(img, &thermal_img);
+		lv_unlock();
 
-		printf("max:%0.2f,min:%0.2f\r\n",max,min);
+		//printf("max:%0.2f,min:%0.2f\r\n",max,min);
 		
 		
 
-		vTaskDelay(100);
+		vTaskDelay(5);
     }
 }
 
@@ -95,7 +103,6 @@ void task_thermal_UI(){
 	img = lv_image_create(screen);
 	lv_image_set_src(img, &thermal_img);
 	lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
-	lv_image_set_scale(img,5*256);
 
 
 	lv_group_t* group = lv_group_create();

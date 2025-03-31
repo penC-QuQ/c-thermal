@@ -423,4 +423,5 @@
   ..\inc\i2c_application.h ..\inc\soft_i2c.h \
   ..\lvgl\examples\porting\lv_port_disp.h \
   ..\library\mlx90640-library-master\headers\MLX90640_API.h \
-  ..\library\thermal_imagery\inc\colour.h
+  ..\library\thermal_imagery\inc\colour.h \
+  ..\library\thermal_imagery\inc\scale.h

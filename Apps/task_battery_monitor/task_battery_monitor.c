@@ -6,6 +6,6 @@ void task_battery_monitor(){
 
     while(1){
         printf("电压：%0.2f\r\n", Battery_GetV());
-        vTaskDelay(200);
+        vTaskDelay(1000);
     }
 }

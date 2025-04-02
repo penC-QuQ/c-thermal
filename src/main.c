@@ -61,10 +61,10 @@ int main(void)
 
 	printf("初始化完成\r\n");
 
-  xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,2,NULL);
-  xTaskCreate(task_lvgl,"lvgl",1200,(void*)0,1,NULL);
+  xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,3,NULL);
+  xTaskCreate(task_lvgl,"lvgl",1200,(void*)0,2,NULL);
   xTaskCreate(task_thermal,"thermal",1200,(void*)0,2,NULL);
-  xTaskCreate(task_indev,"indev",50,(void*)0,2,NULL);
+  xTaskCreate(task_indev,"indev",50,(void*)0,3,NULL);
   xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
   
 

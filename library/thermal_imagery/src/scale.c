@@ -22,7 +22,17 @@ typedef struct RGB565 {
 #define RoundDown(x)	((uint32_t)(x))
 #define Round(x)		((x) > (uint32_t)(x)+0.5 ? (uint32_t)(x)+1 : (uint32_t)(x))
 
-RGB888_t calculateWeightedAverage(RGB888_t* pixel_1,  RGB888_t* pixel_2  , float k);
+/**
+ * @brief 加权平均
+ * @param x1 整型
+ * @param x2 整型
+ * @param k	 权重(Q8类型
+ * @return 整型
+ */
+#define avg( x1, x2, k)	((int32_t)(x1) + ((((int32_t)(x2) - (int32_t)(x1)) * (k))>>8)  )
+
+#define p(w,h)  (*((RGB888_t*)orginal_img + (w>>8) + (h>>8) * orginal_w))
+
 void getSurroundingPixels(void* orginal_img  ,RGB888_t* neighboring_pixel ,uint32_t w ,uint32_t h  ,float scale_factor);
 RGB565_t RGB888_To_RGB565(RGB888_t pixel);
 
@@ -38,72 +48,59 @@ RGB565_t RGB888_To_RGB565(RGB888_t pixel);
  * @param scale_factor      缩放系数
  */
 void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor){
+	int32_t scale_q = scale_factor*256; //Q.8
 	RGB888_t neighboring_pixel[4];
-	RGB888_t pixel[2];
 	RGB888_t pixel_result;
-	float k_w,k_h;
+	int32_t h_max = RoundUp((orginal_h-1)*scale_factor);
+	int32_t w_max = RoundUp((orginal_w-1)*scale_factor);
 
-	for(uint32_t h=0; h < RoundUp(orginal_h*scale_factor); h++){
-		for(uint32_t w=0; w < RoundUp(orginal_w*scale_factor); w++){
-			getSurroundingPixels(orginal_img  ,neighboring_pixel,  w,  h,  scale_factor);
+	for(int32_t h=0; h <= h_max; h++){
+		for(int32_t w=0; w <= w_max; w++){
+			//缩放w,h到原图位置
+			int32_t w_scale = (w<<16)/scale_q; //Q8.8
+			int32_t h_scale = (h<<16)/scale_q; //Q8.8
+
+			//提取w,h的整数部分和小数部分
+			int32_t w_int = w_scale & ~0x00FF;  //整数 Q.8
+			int32_t h_int = h_scale & ~0x00FF;	//整数 Q.8
+			int32_t w_fract = w_scale & 0x00FF;  	//小数 Q.8
+			int32_t h_fract = h_scale & 0x00FF;	//小数 Q.8
+
+
+			int32_t w_int2 = w_int + ((w_fract > 0) ? 1<<8 : 0);
+			int32_t h_int2 = h_int + ((h_fract > 0) ? 1<<8 : 0);
+
+
+			/* 计算插值 */
+			pixel_result.data[0] = avg(	avg(p(w_int,h_int).data[0]   ,p(w_int2,h_int).data[0]   ,w_fract)   ,
+										avg(p(w_int,h_int2).data[0]   ,p(w_int2,h_int2).data[0]   ,w_fract)   ,
+										h_fract);
+			pixel_result.data[1] = avg(	avg(p(w_int,h_int).data[1]   ,p(w_int2,h_int).data[1]   ,w_fract)   ,
+										avg(p(w_int,h_int2).data[1]   ,p(w_int2,h_int2).data[1]   ,w_fract)   ,
+										h_fract);
+			pixel_result.data[2] = avg(	avg(p(w_int,h_int).data[2]   ,p(w_int2,h_int).data[2]   ,w_fract)   ,
+										avg(p(w_int,h_int2).data[2]   ,p(w_int2,h_int2).data[2]   ,w_fract)   ,
+										h_fract);
 			
-			k_w = (float)w/scale_factor - RoundDown(w/scale_factor);
-			k_h = (float)h/scale_factor - RoundDown(h/scale_factor);
 
-			pixel[0] = calculateWeightedAverage(&neighboring_pixel[0],&neighboring_pixel[1],k_w);
-			pixel[1] = calculateWeightedAverage(&neighboring_pixel[2],&neighboring_pixel[3],k_w);
-
-			pixel_result = calculateWeightedAverage(&pixel[0],&pixel[1],k_h);
-
-			*((RGB565_t*)(transform_img) + w + h*RoundUp(orginal_w*scale_factor)) = RGB888_To_RGB565(pixel_result);
+			*((RGB565_t*)(transform_img) + w + h*(w_max+1)) = RGB888_To_RGB565(pixel_result);
 		}
 	}
 }
 
-/**
- * @brief 加权平均两个像素
- * @param pixel_1 像素1
- * @param pixel_2 像素2
- * @param k       权重
- * @return 平均像素
- */
-RGB888_t calculateWeightedAverage(RGB888_t* pixel_1,  RGB888_t* pixel_2  , float k){
-	RGB888_t pixel;
 
-	pixel.data[0] = (1-k)*pixel_1->data[0] + k* pixel_2->data[0];
-	pixel.data[1] = (1-k)*pixel_1->data[1] + k* pixel_2->data[1];
-	pixel.data[2] = (1-k)*pixel_1->data[2] + k* pixel_2->data[2];
 
-	return pixel;
-}
 
-/**
- * @brief 获取周围四个点的像素
- * @param orginal_img			原始图像数组(RGB888)
- * @param neighboring_pixel		返回四个像素
- * @param w 
- * @param h 
- * @param scale_factor			缩放系数
- */
-void getSurroundingPixels(void* orginal_img  ,RGB888_t* neighboring_pixel ,uint32_t w ,uint32_t h  ,float scale_factor){
-	//左上
-	neighboring_pixel[0] = ((RGB888_t (*)[32]) orginal_img ) [RoundDown(h/scale_factor)][RoundDown(w/scale_factor)];
-	//右上
-	neighboring_pixel[1] = ((RGB888_t (*)[32]) orginal_img ) [RoundDown(h/scale_factor)][RoundUp(w/scale_factor)];
-	//左下
-	neighboring_pixel[2] = ((RGB888_t (*)[32]) orginal_img ) [RoundUp(h/scale_factor)][RoundDown(w/scale_factor)];
-	//右下
-	neighboring_pixel[3] = ((RGB888_t (*)[32]) orginal_img ) [RoundUp(h/scale_factor)][RoundUp(w/scale_factor)];
-}
 
 /**
  * @brief RGB888转RGB565
  */
 RGB565_t RGB888_To_RGB565(RGB888_t pixel){
 	RGB565_t out;
-	out.b = Round(pixel.data[0]*((float)32/256));
-	out.g = Round(pixel.data[1]*((float)64/256));
-	out.r = Round(pixel.data[2]*((float)32/256));
+
+	out.b = (pixel.data[0]*((31<<8)/255))>>8;
+	out.g = (pixel.data[1]*((63<<8)/255))>>8;
+	out.r = (pixel.data[2]*((31<<8)/255))>>8;
 
 	return out;
 }

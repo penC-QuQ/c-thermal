@@ -42,9 +42,9 @@ float HLS2RGBvalue(float n1,float n2, float hue)
 
 
 
-void Map_Gradient_Ramp(uint8_t *gray_8bit,uint8_t *rgb_24bit){
+void Map_Gradient_Ramp(uint16_t *gray_8bit,uint8_t *rgb_24bit){
     for(uint32_t i = 0;    i<768;    i++){
-        HLS2RGB(rgb_24bit+2,	rgb_24bit +1,	rgb_24bit,	(255-(*gray_8bit))*0.941,	0.1+(*gray_8bit)*((0.5-0.1)/255),	1);
+        HLS2RGB(rgb_24bit+2,	rgb_24bit +1,	rgb_24bit,	((float)((240<<16)-(*gray_8bit)*(240))/(1<<16)),	((float)( (uint32_t)(0.1*(1<<16)) + ( ( (*gray_8bit) * (uint32_t)((0.5-0.1)*(1<<16)) )>>16))/(1<<16)),	1);
         rgb_24bit += 3;
         gray_8bit++;
     }

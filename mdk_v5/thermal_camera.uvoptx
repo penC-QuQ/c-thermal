@@ -125,7 +125,7 @@
         <SetRegEntry>
           <Number>0</Number>
           <Key>CMSIS_AGDI</Key>
-          <Name>-X"CMSIS-DAP v2" -U000100011a5a5bb60000000000041b35 -O974 -S8 -C0 -P00000000 -N00("ARM CoreSight SW-DP") -D00(2BA01477) -L00(0) -TO65554 -TC300000000 -TT10000000 -TP20 -TDS8007 -TDT0 -TDC1F -TIEFFFFFFFF -TIP8 -FO15 -FD20000000 -FC1000 -FN1 -FF0AT32F435_1024.FLM -FS08000000 -FL0100000 -FP0($$Device:-AT32F435RGT7$Flash\AT32F435_1024.FLM)</Name>
+          <Name>-X"CMSIS-DAP v2" -U000100011a5a5bb60000000000041b35 -O974 -S8 -C0 -P00000000 -N00("ARM CoreSight SW-DP") -D00(2BA01477) -L00(0) -TO65554 -TC300000000 -TT10000000 -TP20 -TDS8007 -TDT0 -TDC1F -TIEFFFFFFFF -TIP8 -FO31 -FD20000000 -FC1000 -FN1 -FF0AT32F435_1024.FLM -FS08000000 -FL0100000 -FP0($$Device:-AT32F435RGT7$Flash\AT32F435_1024.FLM)</Name>
         </SetRegEntry>
         <SetRegEntry>
           <Number>0</Number>
@@ -152,9 +152,9 @@
         <Bp>
           <Number>0</Number>
           <Type>0</Type>
-          <LineNumber>48</LineNumber>
+          <LineNumber>57</LineNumber>
           <EnabledFlag>1</EnabledFlag>
-          <Address>134235240</Address>
+          <Address>134233000</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -163,14 +163,14 @@
           <BreakIfRCount>1</BreakIfRCount>
           <Filename>..\library\thermal_imagery\src\scale.c</Filename>
           <ExecCommand></ExecCommand>
-          <Expression>\\thermal_camera\../library/thermal_imagery/src/scale.c\48</Expression>
+          <Expression>\\thermal_camera\../library/thermal_imagery/src/scale.c\57</Expression>
         </Bp>
         <Bp>
           <Number>1</Number>
           <Type>0</Type>
-          <LineNumber>58</LineNumber>
+          <LineNumber>57</LineNumber>
           <EnabledFlag>1</EnabledFlag>
-          <Address>134235490</Address>
+          <Address>134233038</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
@@ -179,7 +179,7 @@
           <BreakIfRCount>1</BreakIfRCount>
           <Filename>..\library\thermal_imagery\src\scale.c</Filename>
           <ExecCommand></ExecCommand>
-          <Expression>\\thermal_camera\../library/thermal_imagery/src/scale.c\58</Expression>
+          <Expression>\\thermal_camera\../library/thermal_imagery/src/scale.c\57</Expression>
         </Bp>
       </Breakpoint>
       <WatchWindow1>
@@ -188,12 +188,17 @@
           <WinNumber>1</WinNumber>
           <ItemText>eeMLX90640</ItemText>
         </Ww>
+        <Ww>
+          <count>1</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>img_rgb_24bit</ItemText>
+        </Ww>
       </WatchWindow1>
       <MemoryWindow1>
         <Mm>
           <WinNumber>1</WinNumber>
-          <SubType>0</SubType>
-          <ItemText>0x20037350</ItemText>
+          <SubType>1</SubType>
+          <ItemText>0x2005ce00</ItemText>
           <AccSizeX>0</AccSizeX>
         </Mm>
       </MemoryWindow1>

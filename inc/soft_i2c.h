@@ -23,7 +23,7 @@ typedef enum {
     I2C_RW_READ
 }  I2C_RW_t; 
 
-#define I2C_Delay() for(uint32_t i = 5;i!=0;i--)
+#define I2C_Delay() for(uint32_t i = 4;i!=0;i--)
 //#define I2C_SCL_OUTPUT(status) HAL_GPIO_WritePin(I2C_SCL_GPIO_PORT,I2C_SCL_PIN,(GPIO_PinState)status)
 //#define I2C_SDA_OUTPUT(status) HAL_GPIO_WritePin(I2C_SDA_GPIO_PORT,I2C_SDA_PIN,(GPIO_PinState)status)
 #define I2C_SCL_OUTPUT_HIGH()     gpio_bits_set(I2C_SCL_GPIO_PORT,I2C_SCL_PIN)

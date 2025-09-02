@@ -424,4 +424,5 @@
   ..\lvgl\examples\porting\lv_port_disp.h \
   ..\library\mlx90640-library-master\headers\MLX90640_API.h \
   ..\library\thermal_imagery\inc\colour.h \
-  ..\library\thermal_imagery\inc\scale.h
+  ..\library\thermal_imagery\inc\scale.h \
+  ..\library\thermal_imagery\inc\temperature.h

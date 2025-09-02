@@ -149,11 +149,6 @@
   ..\lvgl\src\draw\..\display\..\core\lv_group.h \
   ..\lvgl\src\draw\..\display\..\draw\lv_draw.h \
   ..\lvgl\src\draw\..\display\lv_display.h \
-  ..\lvgl\src\draw\..\display\..\others\sysmon\lv_sysmon_private.h \
-  ..\lvgl\src\draw\..\display\..\others\sysmon\lv_sysmon.h \
-  ..\lvgl\src\draw\..\display\..\others\sysmon\..\..\misc\lv_timer.h \
-  ..\lvgl\src\draw\..\display\..\others\sysmon\..\..\others\observer\lv_observer.h \
-  ..\lvgl\src\draw\..\display\..\others\sysmon\..\..\others\observer\..\..\core\lv_obj.h \
   ..\lvgl\src\draw\..\core\lv_global.h \
   ..\lvgl\src\draw\..\core\..\lv_conf_internal.h \
   ..\lvgl\src\draw\..\core\..\misc\lv_types.h \
@@ -168,6 +163,9 @@
   ..\lvgl\src\draw\..\core\..\misc\lv_timer.h \
   ..\lvgl\src\draw\..\core\..\osal\lv_os.h \
   ..\lvgl\src\draw\..\core\..\others\sysmon\lv_sysmon.h \
+  ..\lvgl\src\draw\..\core\..\others\sysmon\..\..\misc\lv_timer.h \
+  ..\lvgl\src\draw\..\core\..\others\sysmon\..\..\others\observer\lv_observer.h \
+  ..\lvgl\src\draw\..\core\..\others\sysmon\..\..\others\observer\..\..\core\lv_obj.h \
   ..\lvgl\src\draw\..\core\..\stdlib\builtin\lv_tlsf.h \
   ..\lvgl\src\draw\..\core\..\stdlib\builtin\..\..\lv_conf_internal.h \
   ..\lvgl\src\draw\..\core\..\stdlib\builtin\..\..\osal\lv_os.h \

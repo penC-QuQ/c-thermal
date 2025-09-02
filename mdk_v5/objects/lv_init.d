@@ -204,7 +204,6 @@
   ..\lvgl\src\display\..\misc\lv_types.h \
   ..\lvgl\src\display\..\core\lv_obj.h \
   ..\lvgl\src\display\..\draw\lv_draw.h ..\lvgl\src\display\lv_display.h \
-  ..\lvgl\src\display\..\others\sysmon\lv_sysmon_private.h \
   ..\lvgl\src\indev\lv_indev_private.h ..\lvgl\src\indev\lv_indev.h \
   ..\lvgl\src\indev\..\misc\lv_anim.h \
   ..\lvgl\src\layouts\lv_layout_private.h \

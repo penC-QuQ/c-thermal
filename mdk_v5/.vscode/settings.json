@@ -1,38 +1,19 @@
 {
     "files.associations": {
-        "xmc_lcd.h": "c",
-        "at32f435_437_clock.h": "c",
-        "at32f435_437.h": "c",
-        "at32f435_437_board.h": "c",
-        "freertos.h": "c",
-        "ip6303.h": "c",
-        "soft_i2c.h": "c",
-        "picture.h": "c",
-        "i2c_application.h": "c",
-        "lv_demos.h": "c",
-        "lvgl.h": "c",
-        "lv_init.h": "c",
-        "lv_version.h": "c",
-        "lv_mem.h": "c",
-        "lv_log.h": "c",
-        "lv_utils.h": "c",
-        "lv_string.h": "c",
-        "lv_demo_benchmark.h": "c",
-        "lv_port_disp.h": "c",
-        "task.h": "c",
-        "freertosconfig.h": "c",
-        "array": "c",
-        "string": "c",
-        "string_view": "c",
-        "vector": "c",
         "apps.h": "c",
         "main.h": "c",
-        "lv_demo_keypad_encoder.h": "c",
-<<<<<<< HEAD
-        "__locale": "c",
-        "event_groups.h": "c"
-=======
-        "__locale": "c"
->>>>>>> ab4f5b052743e00264bb204037716810c8459bef
+        "at32f435_437_clock.h": "c",
+        "log.h": "c",
+        "xmc_lcd.h": "c",
+        "i2c_application.h": "c",
+        "task.h": "c",
+        "lv_port_disp.h": "c",
+        "lvgl.h": "c",
+        "lv_conf_internal.h": "c",
+        "temperature.h": "c",
+        "limits": "c",
+        "ratio": "c",
+        "stdio.h": "c",
+        "scale.h": "c"
     }
 }

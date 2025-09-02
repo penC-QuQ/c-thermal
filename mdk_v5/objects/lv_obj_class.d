@@ -129,9 +129,4 @@
   ..\lvgl\src\core\..\themes\simple\..\..\display\lv_display.h \
   ..\lvgl\src\core\..\display\lv_display_private.h \
   ..\lvgl\src\core\..\display\..\core\lv_obj.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\lv_sysmon_private.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\lv_sysmon.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\..\..\misc\lv_timer.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\..\..\others\observer\lv_observer.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\..\..\others\observer\..\..\core\lv_obj.h \
   ..\lvgl\src\core\..\stdlib\lv_string.h

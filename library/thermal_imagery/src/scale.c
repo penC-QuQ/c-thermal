@@ -8,15 +8,7 @@
 
 
 
-typedef struct RGB888 {
-	uint8_t data[3];
-} RGB888_t;
 
-typedef struct RGB565 {
-	uint16_t b:5;
-	uint16_t g:6;
-	uint16_t r:5;
-} RGB565_t;
 
 #define RoundUp(x)		((x) > (uint32_t)(x) ? (uint32_t)(x+1) : (uint32_t)(x))
 #define RoundDown(x)	((uint32_t)(x))

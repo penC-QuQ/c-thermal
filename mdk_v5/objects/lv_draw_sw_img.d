@@ -144,11 +144,6 @@
   ..\lvgl\src\draw\sw\..\..\display\..\core\..\indev\..\misc\lv_timer.h \
   ..\lvgl\src\draw\sw\..\..\display\..\core\..\indev\..\misc\lv_event.h \
   ..\lvgl\src\draw\sw\..\..\display\..\core\lv_group.h \
-  ..\lvgl\src\draw\sw\..\..\display\..\others\sysmon\lv_sysmon_private.h \
-  ..\lvgl\src\draw\sw\..\..\display\..\others\sysmon\lv_sysmon.h \
-  ..\lvgl\src\draw\sw\..\..\display\..\others\sysmon\..\..\misc\lv_timer.h \
-  ..\lvgl\src\draw\sw\..\..\display\..\others\sysmon\..\..\others\observer\lv_observer.h \
-  ..\lvgl\src\draw\sw\..\..\display\..\others\sysmon\..\..\others\observer\..\..\core\lv_obj.h \
   ..\lvgl\src\draw\sw\..\..\misc\lv_log.h \
   ..\lvgl\src\draw\sw\..\..\core\lv_refr_private.h \
   ..\lvgl\src\draw\sw\..\..\core\lv_refr.h \
@@ -170,6 +165,9 @@
   ..\lvgl\src\draw\sw\..\..\core\..\misc\lv_timer.h \
   ..\lvgl\src\draw\sw\..\..\core\..\osal\lv_os.h \
   ..\lvgl\src\draw\sw\..\..\core\..\others\sysmon\lv_sysmon.h \
+  ..\lvgl\src\draw\sw\..\..\core\..\others\sysmon\..\..\misc\lv_timer.h \
+  ..\lvgl\src\draw\sw\..\..\core\..\others\sysmon\..\..\others\observer\lv_observer.h \
+  ..\lvgl\src\draw\sw\..\..\core\..\others\sysmon\..\..\others\observer\..\..\core\lv_obj.h \
   ..\lvgl\src\draw\sw\..\..\core\..\stdlib\builtin\lv_tlsf.h \
   ..\lvgl\src\draw\sw\..\..\core\..\stdlib\builtin\..\..\lv_conf_internal.h \
   ..\lvgl\src\draw\sw\..\..\core\..\stdlib\builtin\..\..\osal\lv_os.h \

@@ -130,11 +130,6 @@
   ..\lvgl\src\core\lv_obj_event_private.h \
   ..\lvgl\src\core\..\display\lv_display_private.h \
   ..\lvgl\src\core\..\display\..\core\lv_obj.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\lv_sysmon_private.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\lv_sysmon.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\..\..\misc\lv_timer.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\..\..\others\observer\lv_observer.h \
-  ..\lvgl\src\core\..\display\..\others\sysmon\..\..\others\observer\..\..\core\lv_obj.h \
   ..\lvgl\src\core\..\tick\lv_tick.h \
   ..\lvgl\src\core\..\misc\lv_timer_private.h \
   ..\lvgl\src\core\..\misc\lv_profiler.h \
@@ -164,6 +159,9 @@
   ..\lvgl\src\core\..\misc\lv_color_op.h \
   ..\lvgl\src\core\..\misc\lv_log.h ..\lvgl\src\core\..\osal\lv_os.h \
   ..\lvgl\src\core\..\others\sysmon\lv_sysmon.h \
+  ..\lvgl\src\core\..\others\sysmon\..\..\misc\lv_timer.h \
+  ..\lvgl\src\core\..\others\sysmon\..\..\others\observer\lv_observer.h \
+  ..\lvgl\src\core\..\others\sysmon\..\..\others\observer\..\..\core\lv_obj.h \
   ..\lvgl\src\core\..\stdlib\builtin\lv_tlsf.h \
   ..\lvgl\src\core\..\stdlib\builtin\..\..\lv_conf_internal.h \
   ..\lvgl\src\core\..\stdlib\builtin\..\..\osal\lv_os.h \

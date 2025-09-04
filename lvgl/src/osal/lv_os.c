@@ -9,6 +9,8 @@
 #include "lv_os.h"
 #include "lv_os_private.h"
 #include "../core/lv_global.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
 
 /*********************
  *      DEFINES
@@ -26,7 +28,7 @@
 /**********************
  *  STATIC VARIABLES
  **********************/
-
+SemaphoreHandle_t mutex;
 /**********************
  *      MACROS
  **********************/
@@ -37,16 +39,12 @@
 
 void lv_os_init(void)
 {
-#if LV_USE_OS != LV_OS_NONE
-    lv_mutex_init(&lv_general_mutex);
-#endif /*LV_USE_OS != LV_OS_NONE*/
+    mutex = xSemaphoreCreateMutex();
 }
 
 void lv_lock(void)
 {
-#if LV_USE_OS != LV_OS_NONE
-    lv_mutex_lock(&lv_general_mutex);
-#endif /*LV_USE_OS != LV_OS_NONE*/
+    xSemaphoreTake(mutex,   portMAX_DELAY);
 }
 
 lv_result_t lv_lock_isr(void)
@@ -60,9 +58,7 @@ lv_result_t lv_lock_isr(void)
 
 void lv_unlock(void)
 {
-#if LV_USE_OS != LV_OS_NONE
-    lv_mutex_unlock(&lv_general_mutex);
-#endif /*LV_USE_OS != LV_OS_NONE*/
+    xSemaphoreGive(mutex);
 }
 
 /**********************

@@ -1,7 +1,7 @@
 #include "timer.h"
 
 volatile uint32_t debug_timerTick;//任务运行时间统计使用  
-extern   uint32_t systemcoreclock;
+extern unsigned int system_core_clock;
 
 void TIMER_Init(void)
 {
@@ -12,7 +12,7 @@ void TIMER_Init(void)
   crm_periph_clock_enable(CRM_TMR5_PERIPH_CLOCK, TRUE);
   
   /* 初始化TMR2 */
-  tmr_base_init(TMR2, systemcoreclock/10000, 10);
+  tmr_base_init(TMR2, system_core_clock/10000, 10);
   tmr_cnt_dir_set(TMR2, TMR_COUNT_UP);
 
   

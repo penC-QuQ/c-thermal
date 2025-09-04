@@ -7,13 +7,7 @@
   ..\lvgl\src\core\..\..\lv_conf.h \
   ..\lvgl\src\misc\cache\..\..\osal\..\misc\lv_types.h \
   ..\lvgl\src\misc\cache\..\..\osal\..\misc\..\lv_conf_internal.h \
-  ..\lvgl\src\misc\cache\..\..\osal\lv_freertos.h \
-  ..\freertos\include\FreeRTOS.h ..\freertos\include\FreeRTOSConfig.h \
-  ..\freertos\include\projdefs.h ..\freertos\include\portable.h \
-  ..\freertos\include\deprecated_definitions.h \
-  ..\freertos\include\portmacro.h ..\freertos\include\mpu_wrappers.h \
-  ..\freertos\include\task.h ..\freertos\include\list.h \
-  ..\freertos\include\semphr.h ..\freertos\include\queue.h \
+  ..\lvgl\src\misc\cache\..\..\osal\lv_os_none.h \
   ..\lvgl\src\misc\cache\..\lv_types.h \
   ..\lvgl\src\misc\cache\lv_cache_private.h \
   ..\lvgl\src\misc\cache\lv_cache_lru_rb.h \

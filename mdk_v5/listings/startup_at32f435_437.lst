@@ -21,7 +21,7 @@ ARM Macro Assembler    Page 1
    13 00000000         
    14 00000000 00000800 
                        Stack_Size
-                               EQU              0x00000800
+                               EQU              0x0000800
    15 00000000         
    16 00000000                 AREA             STACK, NOINIT, READWRITE, ALIGN
 =3

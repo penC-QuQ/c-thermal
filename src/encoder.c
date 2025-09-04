@@ -6,6 +6,8 @@
 #include "at32f435_437_board.h"
 #include "log.h"
 #include "lvgl.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
 
 typedef struct encoder {
 	encoder_pin_state_t 	left:1;
@@ -33,6 +35,8 @@ void Encoder_Init(){
 }
 
 void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state){
+	// taskENTER_CRITICAL();
+
 	if(pin == ENCODER_PIN_LEFT){
 		if(encoder.left != state)return;
 		encoder.last_pin = pin;
@@ -49,6 +53,8 @@ void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state){
 	}else{
 		log_warning("未知引脚\n");
 	}
+	
+	// taskEXIT_CRITICAL();
 }
 
 /**
@@ -63,6 +69,8 @@ encoder_pin_t Encoder_GetLastPin(){
 void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	encoder_pin_t			last_pin = 0;
 	encoder_pin_state_t		last_pin_state = 1;
+	
+	
 
 	last_pin = Encoder_GetLastPin();
 
@@ -78,7 +86,7 @@ void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 		data->key = LV_KEY_ENTER;	
 		data->state = !encoder.up;
 	}else{
-		log_warning("未知引脚\n");
+		log_warning("未知引脚 [%d]\r\n",  last_pin);
 	}
 	
 }

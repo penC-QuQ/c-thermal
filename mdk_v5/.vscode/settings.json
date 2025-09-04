@@ -14,6 +14,9 @@
         "limits": "c",
         "ratio": "c",
         "stdio.h": "c",
-        "scale.h": "c"
+        "scale.h": "c",
+        "freertos.h": "c",
+        "at32f435_437_board.h": "c",
+        "ios": "c"
     }
 }

@@ -19,25 +19,25 @@ ARM Macro Assembler    Page 1
    11 00000000         ;   <o> Stack Size (in Bytes) <0x0-0xFFFFFFFF:8>
    12 00000000         ; </h>
    13 00000000         
-   14 00000000 00000800 
+   14 00000000 00001200 
                        Stack_Size
-                               EQU              0x0000800
+                               EQU              0x0001200
    15 00000000         
    16 00000000                 AREA             STACK, NOINIT, READWRITE, ALIGN
 =3
    17 00000000         Stack_Mem
                                SPACE            Stack_Size
-   18 00000800         __initial_sp
-   19 00000800         
-   20 00000800         ; <h> Heap Configuration
-   21 00000800         ;   <o>  Heap Size (in Bytes) <0x0-0xFFFFFFFF:8>
-   22 00000800         ; </h>
-   23 00000800         
-   24 00000800 00000200 
+   18 00001200         __initial_sp
+   19 00001200         
+   20 00001200         ; <h> Heap Configuration
+   21 00001200         ;   <o>  Heap Size (in Bytes) <0x0-0xFFFFFFFF:8>
+   22 00001200         ; </h>
+   23 00001200         
+   24 00001200 00000200 
                        Heap_Size
                                EQU              0x00000200
-   25 00000800         
-   26 00000800                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
+   25 00001200         
+   26 00001200                 AREA             HEAP, NOINIT, READWRITE, ALIGN=
 3
    27 00000000         __heap_base
    28 00000000         Heap_Mem
@@ -725,10 +725,10 @@ ARM Macro Assembler    Page 12
               00000000 
 Command Line: --debug --xref --diag_suppress=9931,A1950W --cpu=Cortex-M4.fp.sp 
 --depend=.\objects\startup_at32f435_437.d -o.\objects\startup_at32f435_437.o -I
-"C:\Program Files\Keil_v5\Packs\ArteryTek\AT32F435_437_DFP\2.2.3\Device\Include
-" --predefine="__MICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 542" --pr
-edefine="AT32F435RGT7 SETA 1" --list=.\listings\startup_at32f435_437.lst ..\dri
-vers\cmsis\cm4\device_support\startup\mdk\startup_at32f435_437.s
+"D:\Program Files\Keil_v5_Arm\Arm_Packs\ArteryTek\AT32F435_437_DFP\2.2.3\Device
+\Include" --predefine="__MICROLIB SETA 1" --predefine="__UVISION_VERSION SETA 5
+42" --predefine="AT32F435RGT7 SETA 1" --list=.\listings\startup_at32f435_437.ls
+t ..\drivers\cmsis\cm4\device_support\startup\mdk\startup_at32f435_437.s
 
 
 
@@ -753,7 +753,7 @@ p_at32f435_437.s
    Uses
       None
 Comment: Stack_Mem unused
-__initial_sp 00000800
+__initial_sp 00001200
 
 Symbol: __initial_sp
    Definitions
@@ -2290,7 +2290,7 @@ p_at32f435_437.s
       At line 28 in file ..\drivers\cmsis\cm4\device_support\startup\mdk\startu
 p_at32f435_437.s
 Comment: Heap_Size used once
-Stack_Size 00000800
+Stack_Size 00001200
 
 Symbol: Stack_Size
    Definitions

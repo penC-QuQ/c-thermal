@@ -71,8 +71,9 @@ void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	encoder_pin_state_t		last_pin_state = 1;
 	
 	
-
+	
 	last_pin = Encoder_GetLastPin();
+
 
 	if(last_pin == ENCODER_PIN_NULL)return; 
 

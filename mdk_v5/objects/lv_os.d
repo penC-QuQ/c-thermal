@@ -3,8 +3,14 @@
   ..\lvgl\src\osal\..\lv_conf_kconfig.h ..\lvgl\src\core\..\..\lv_conf.h \
   ..\lvgl\src\osal\..\misc\lv_types.h \
   ..\lvgl\src\osal\..\misc\..\lv_conf_internal.h \
-  ..\lvgl\src\osal\lv_os_none.h ..\lvgl\src\osal\lv_os_private.h \
-  ..\lvgl\src\osal\..\core\lv_global.h \
+  ..\lvgl\src\osal\lv_freertos.h ..\freertos\include\FreeRTOS.h \
+  ..\freertos\include\FreeRTOSConfig.h ..\freertos\include\projdefs.h \
+  ..\freertos\include\portable.h \
+  ..\freertos\include\deprecated_definitions.h \
+  ..\freertos\include\portmacro.h ..\freertos\include\mpu_wrappers.h \
+  ..\freertos\include\task.h ..\freertos\include\list.h \
+  ..\freertos\include\semphr.h ..\freertos\include\queue.h \
+  ..\lvgl\src\osal\lv_os_private.h ..\lvgl\src\osal\..\core\lv_global.h \
   ..\lvgl\src\osal\..\core\..\lv_conf_internal.h \
   ..\lvgl\src\osal\..\core\..\misc\lv_types.h \
   ..\lvgl\src\osal\..\core\..\draw\lv_draw.h \
@@ -176,10 +182,4 @@
   ..\lvgl\src\osal\..\core\..\draw\sw\lv_draw_sw_mask.h \
   ..\lvgl\src\osal\..\core\..\stdlib\builtin\lv_tlsf_private.h \
   ..\lvgl\src\osal\..\core\..\others\sysmon\lv_sysmon_private.h \
-  ..\lvgl\src\osal\..\core\..\layouts\lv_layout_private.h \
-  ..\freertos\include\FreeRTOS.h ..\freertos\include\FreeRTOSConfig.h \
-  ..\freertos\include\projdefs.h ..\freertos\include\portable.h \
-  ..\freertos\include\deprecated_definitions.h \
-  ..\freertos\include\portmacro.h ..\freertos\include\mpu_wrappers.h \
-  ..\freertos\include\semphr.h ..\freertos\include\queue.h \
-  ..\freertos\include\task.h ..\freertos\include\list.h
+  ..\lvgl\src\osal\..\core\..\layouts\lv_layout_private.h

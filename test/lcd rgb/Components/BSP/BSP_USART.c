@@ -35,6 +35,8 @@ void _ttywrch(int ch)
 //};
 FILE __stdout;
 
+FILE __stderr;
+
 #endif
 
 #if defined ( __GNUC__ ) && !defined (__clang__) 

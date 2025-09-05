@@ -38,6 +38,10 @@
     #error This port can only be used when the project options are configured to enable hardware floating point support.
 #endif
 
+#define vPortSVCHandler SVC_Handler
+#define xPortSysTickHandler SysTick_Handler
+#define xPortPendSVHandler PendSV_Handler
+
 /* Prototype of all Interrupt Service Routines (ISRs). */
 typedef void ( * portISR_t )( void );
 

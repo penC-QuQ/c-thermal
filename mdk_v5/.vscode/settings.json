@@ -1,22 +1,5 @@
 {
     "files.associations": {
-        "apps.h": "c",
-        "main.h": "c",
-        "at32f435_437_clock.h": "c",
-        "log.h": "c",
-        "xmc_lcd.h": "c",
-        "i2c_application.h": "c",
-        "task.h": "c",
-        "lv_port_disp.h": "c",
-        "lvgl.h": "c",
-        "lv_conf_internal.h": "c",
-        "temperature.h": "c",
-        "limits": "c",
-        "ratio": "c",
-        "stdio.h": "c",
-        "scale.h": "c",
-        "freertos.h": "c",
-        "at32f435_437_board.h": "c",
-        "ios": "c"
+        "at32f435_437_clock.h": "c"
     }
 }

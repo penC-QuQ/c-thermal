@@ -58,7 +58,7 @@ void task_thermal(){
 
         float k = ((1<<16) - 1)/(temp.max-temp.min);
         for(uint32_t i=0; i<768; i++){
-            img_8bit[((i-1)/32*32-1) + (32-i%32)] = (mlx90640To[i]-temp.min)*k;
+            img_8bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
         }
 
         Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
@@ -196,5 +196,5 @@ int32_t y(uint32_t index, float scale_factor)
 static void ext_draw_size_event_cb(lv_event_t * e)
 {
     
-    lv_event_set_ext_draw_size(e, 30); /* 设置 widget 周围 30px 的额外绘制区域 */
+    lv_event_set_ext_draw_size(e, 12); /* 设置 widget 周围 30px 的额外绘制区域 */
 }

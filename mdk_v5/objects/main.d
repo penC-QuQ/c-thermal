@@ -87,7 +87,8 @@
   ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\..\..\osal\lv_os.h \
   ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\..\..\osal\..\lv_conf_internal.h \
   ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\..\..\osal\..\misc\lv_types.h \
-  ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\..\..\osal\lv_os_none.h \
+  ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\..\..\osal\lv_freertos.h \
+  ..\freertos\include\semphr.h ..\freertos\include\queue.h \
   ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\..\lv_types.h \
   ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\lv_cache_private.h \
   ..\lvgl\src\..\src\core\..\misc\..\font\..\misc\cache\lv_cache_lru_rb.h \

@@ -25,6 +25,7 @@ uint16_t mlx90640Frame[834];
 paramsMLX90640 mlx90640; 
 float mlx90640To[768];   //MLX90640温度数据缓冲区
 temp_t temp;
+temp_pos_t temp_pos;
 
 int status; 
 uint16_t amplification_img_data[24*10][32*10];
@@ -64,24 +65,11 @@ void task_thermal(){
         Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
         Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
 
-        uint8_t r;
-        uint8_t r_max = 0;
-        for(uint32_t y=0; y<240; y++)
-        {
-            for(uint32_t x=0; x<320; x++){
-                r = ((RGB565_t*)(&amplification_img_data[y][x]))->r;
-                if(r > r_max){
-                    r_max = r;
-                    max_x = x;
-                    max_y = y;
-                }
-            }
-            
-        }
+        temp_pos = temperature_get_pos(amplification_img_data);
 
         //更新UI
         lv_lock();
-        lv_obj_set_pos(max,  max_x,  max_y);
+        lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
         char string[20];
         sprintf(string,"Max: %0.2f",  temp.max);
         lv_label_set_text(text1,  string);

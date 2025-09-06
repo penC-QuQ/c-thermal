@@ -6,6 +6,6 @@ void task_print_sys_status(){
     while(1){
       vTaskListTasks((char*)buffer,200);
       printf("%s\r\n",buffer);
-      vTaskDelay(2000);
+      vTaskDelay(5000);
     }
   }

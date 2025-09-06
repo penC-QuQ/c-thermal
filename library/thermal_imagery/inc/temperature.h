@@ -11,6 +11,19 @@ typedef struct
 } temp_t;
 
 
+
+typedef struct 
+{
+    int32_t max_x;
+    int32_t max_y;
+    int32_t min_x;
+    int32_t min_y;
+} temp_pos_t;
+
+
+
 temp_t temperature_get(float *p_temp,  uint16_t num);
+temp_pos_t temperature_get_pos(uint16_t (*img_data)[320]);
+
 
 #endif

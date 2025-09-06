@@ -1,5 +1,25 @@
 {
     "files.associations": {
-        "at32f435_437_clock.h": "c"
+        "at32f435_437_clock.h": "c",
+        "battery.h": "c",
+        "at32f435_437.h": "c",
+        "apps.h": "c",
+        "main.h": "c",
+        "task.h": "c",
+        "freertos.h": "c",
+        "soft_i2c.h": "c",
+        "scale.h": "c",
+        "colour.h": "c",
+        "stdint.h": "c",
+        "temperature.h": "c",
+        "log.h": "c",
+        "xmc_lcd.h": "c",
+        "power.h": "c",
+        "at32f435_437_int.h": "c",
+        "arm_math.h": "c",
+        "array": "c",
+        "string": "c",
+        "string_view": "c",
+        "vector": "c"
     }
 }

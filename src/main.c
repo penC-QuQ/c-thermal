@@ -40,7 +40,7 @@ int main(void)
   //flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
   delay_init();
   Power_Init();
-  //Power_StartingUp(); //开机检测（长按开机键
+  // Power_StartingUp(); //开机检测（长按开机键
   Power_Peripheral_Enable(); //打开外围电路电源
 	
 	delay_ms(200);

@@ -1,0 +1,25 @@
+./objects/arm_heap_sort_f32.o: \
+  ..\drivers\cmsis\dsp\Source\SupportFunctions\arm_heap_sort_f32.c \
+  ..\drivers\cmsis\cm4\core_support\dsp\support_functions.h \
+  ..\drivers\cmsis\cm4\core_support\arm_math_types.h \
+  ..\drivers\cmsis\cm4\core_support\cmsis_compiler.h \
+  ..\drivers\cmsis\cm4\core_support\cmsis_armclang.h \
+  ..\drivers\cmsis\cm4\core_support\arm_math_memory.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\none.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\utils.h \
+  ..\drivers\cmsis\dsp\PrivateInclude\arm_sorting.h \
+  ..\drivers\cmsis\cm4\core_support\arm_math.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\basic_math_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\interpolation_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\bayes_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\statistics_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\fast_math_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\matrix_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\complex_math_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\controller_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\distance_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\svm_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\svm_defines.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\transform_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\filtering_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\quaternion_math_functions.h

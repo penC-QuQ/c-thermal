@@ -25,6 +25,7 @@
 /* includes ------------------------------------------------------------------*/
 #include "at32f435_437_int.h"
 #include "xmc_lcd.h"
+#include "main.h"
 
 /** @addtogroup AT32F435_periph_examples
   * @{
@@ -53,6 +54,8 @@ void HardFault_Handler(void)
   /* go to infinite loop when hard fault exception occurs */
   while (1)
   {
+    log_error("HardFault!\r\n");
+    delay_ms(500);
   }
 }
 

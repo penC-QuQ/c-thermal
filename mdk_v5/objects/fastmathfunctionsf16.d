@@ -1,0 +1,21 @@
+./objects/fastmathfunctionsf16.o: \
+  ..\drivers\cmsis\dsp\Source\FastMathFunctions\FastMathFunctionsF16.c \
+  ..\drivers\cmsis\dsp\Source\FastMathFunctions\arm_vexp_f16.c \
+  ..\drivers\cmsis\cm4\core_support\dsp\fast_math_functions_f16.h \
+  ..\drivers\cmsis\cm4\core_support\arm_math_types_f16.h \
+  ..\drivers\cmsis\cm4\core_support\arm_math_types.h \
+  ..\drivers\cmsis\cm4\core_support\cmsis_compiler.h \
+  ..\drivers\cmsis\cm4\core_support\cmsis_armclang.h \
+  ..\drivers\cmsis\cm4\core_support\arm_math_memory.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\none.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\utils.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\fast_math_functions.h \
+  ..\drivers\cmsis\cm4\core_support\dsp\basic_math_functions.h \
+  ..\drivers\cmsis\cm4\core_support\arm_common_tables.h \
+  ..\drivers\cmsis\cm4\core_support\arm_vec_math_f16.h \
+  ..\drivers\cmsis\cm4\core_support\arm_common_tables_f16.h \
+  ..\drivers\cmsis\cm4\core_support\arm_helium_utils.h \
+  ..\drivers\cmsis\dsp\Source\FastMathFunctions\arm_vlog_f16.c \
+  ..\drivers\cmsis\cm4\core_support\dsp\support_functions_f16.h \
+  ..\drivers\cmsis\dsp\Source\FastMathFunctions\arm_vinverse_f16.c \
+  ..\drivers\cmsis\dsp\Source\FastMathFunctions\arm_atan2_f16.c

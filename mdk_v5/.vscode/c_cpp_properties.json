@@ -32,6 +32,9 @@
                 "d:\\MyProgram\\MCU\\c-thermal\\Apps",
                 "d:\\MyProgram\\MCU\\c-thermal\\library\\mlx90640-library-master\\headers",
                 "d:\\MyProgram\\MCU\\c-thermal\\library\\thermal_imagery\\inc",
+                "d:\\MyProgram\\MCU\\c-thermal\\drivers\\cmsis\\dsp\\include",
+                "d:\\MyProgram\\MCU\\c-thermal\\drivers\\cmsis\\dsp\\include\\dsp",
+                "d:\\MyProgram\\MCU\\c-thermal\\drivers\\cmsis\\dsp\\PrivateInclude",
                 "D:\\Program Files\\Keil_v5_Arm\\ARM\\ARMCLANG\\include",
                 "D:\\Program Files\\Keil_v5_Arm\\ARM\\ARMCLANG\\include\\arm_linux",
                 "D:\\Program Files\\Keil_v5_Arm\\ARM\\ARMCLANG\\include\\arm_linux_compat",
@@ -109,12 +112,14 @@
                 "d:\\MyProgram\\MCU\\c-thermal\\Apps\\task_indev",
                 "d:\\MyProgram\\MCU\\c-thermal\\Apps\\task_battery_monitor",
                 "d:\\MyProgram\\MCU\\c-thermal\\library\\mlx90640-library-master\\functions",
-                "d:\\MyProgram\\MCU\\c-thermal\\library\\thermal_imagery\\src"
+                "d:\\MyProgram\\MCU\\c-thermal\\library\\thermal_imagery\\src",
+                "d:\\MyProgram\\MCU\\c-thermal\\drivers\\cmsis\\dsp\\Source\\InterpolationFunctions"
             ],
             "defines": [
                 "AT32F435ZMT7",
                 "USE_STDPERIPH_DRIVER",
                 "AT_START_F435_V1",
+                "ARM_MATH_CM4",
                 "__alignof__(x)=",
                 "__asm(x)=",
                 "__asm__(x)=",

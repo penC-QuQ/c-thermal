@@ -16,7 +16,7 @@ int32_t max_x,max_y;
 
 uint16_t  img_8bit[768]={0};
 uint8_t img_rgb_24bit[2304];
-const float scale_factor = 10.29;
+const float scale_factor = 10;
 
 float emissivity = 0.95; 
 float tr; 

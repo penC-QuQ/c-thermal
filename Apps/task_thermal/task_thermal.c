@@ -11,6 +11,7 @@ int32_t y(uint32_t index, float scale_factor);
 static void ext_draw_size_event_cb(lv_event_t * e);
 void task_thermal_UI();
 void screen_key_event_cb(lv_event_t * e);
+static void scroll_event_cb(lv_event_t * e);
 
 extern TaskHandle_t task_thermal_handle;
 
@@ -87,7 +88,7 @@ void task_thermal(){
         
         
 
-        vTaskDelay(5);
+        vTaskDelay(20);
     }
 }
 
@@ -203,10 +204,10 @@ void show_menu()
 {
     static lv_style_t style_menu_layer;
     lv_style_set_radius(&style_menu_layer,  LV_RADIUS_CIRCLE);
-    lv_style_set_height(&style_menu_layer,  360);
-    lv_style_set_width(&style_menu_layer,  360);
+    lv_style_set_height(&style_menu_layer,  240);
+    lv_style_set_width(&style_menu_layer,  240);
     lv_style_set_align(&style_menu_layer,  LV_ALIGN_LEFT_MID);
-    // lv_style_set_x(&style_menu_layer,  -180);
+    lv_style_set_x(&style_menu_layer,  -120);
     // static lv_grad_dsc_t grad;
     // const lv_color_t colors[2] = {lv_color_hsv_to_rgb(0,0,5),  lv_color_hsv_to_rgb(0,0,5)};
     // const lv_opa_t opas[2] = {LV_OPA_90,  LV_OPA_0};
@@ -215,29 +216,38 @@ void show_menu()
     // lv_grad_radial_init(&grad,  LV_GRAD_CENTER,  LV_GRAD_CENTER,  LV_GRAD_RIGHT, LV_GRAD_BOTTOM, LV_GRAD_EXTEND_PAD);
     // lv_style_set_bg_grad(&style_menu_layer,  &grad);
     lv_style_set_border_opa(&style_menu_layer,  LV_OPA_0);
+    lv_style_set_bg_color(&style_menu_layer,  lv_color_hsv_to_rgb(0,0,5));
 
     menu_layer = lv_obj_create(lv_scr_act());
     lv_obj_add_style(menu_layer,  &style_menu_layer,  0);
+    lv_obj_add_event_cb(menu_layer, scroll_event_cb, LV_EVENT_SCROLL, NULL);
     lv_obj_set_flex_flow(menu_layer,  LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(menu_layer,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
     lv_obj_set_scroll_snap_y(menu_layer,  LV_SCROLL_SNAP_CENTER);
+    lv_obj_set_scrollbar_mode(menu_layer, LV_SCROLLBAR_MODE_OFF);
 
     static lv_group_t* group;
     group = lv_group_create();
     
 
-    // 创建20个按钮作为容器的子元素
-    for(uint32_t i = 0; i < 20; i++) {
-        lv_obj_t * btn = lv_button_create(menu_layer);
-        // 设置按钮宽度为容器的100%
-        lv_obj_set_width(btn, lv_pct(30));
-        // lv_obj_set_x(btn,  100);
-        // 为按钮创建标签
-        lv_obj_t * label = lv_label_create(btn);
-        // 设置标签文本，显示按钮编号
-        lv_label_set_text_fmt(label, "Button %d", i);
+    lv_obj_t * btn = lv_button_create(menu_layer);
+    lv_obj_set_width(btn, lv_pct(30));
+    lv_obj_t * label = lv_label_create(btn);
+    lv_label_set_text(label,  "Setting");
+    lv_group_add_obj(group,  btn);
 
-        lv_group_add_obj(group,  btn);
-    }
+    btn = lv_button_create(menu_layer);
+    lv_obj_set_width(btn, lv_pct(30));
+    label = lv_label_create(btn);
+    lv_label_set_text(label,  "Thermal");
+    lv_group_add_obj(group,  btn);
+
+    btn = lv_button_create(menu_layer);
+    lv_obj_set_width(btn, lv_pct(30));
+    label = lv_label_create(btn);
+    lv_label_set_text(label,  "QwQ");
+    lv_group_add_obj(group,  btn);
+
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  group);
 
@@ -263,5 +273,65 @@ void screen_key_event_cb(lv_event_t * e)
         }
     }else{
         log_warning("未定义事件[%d]\r\n",  code);
+    }
+}
+
+
+static void scroll_event_cb(lv_event_t * e)
+{
+    // 获取触发事件的对象（即容器）
+    lv_obj_t * cont = lv_event_get_target(e);
+    
+    // 获取容器的坐标区域
+    lv_area_t cont_a;
+    lv_obj_get_coords(cont, &cont_a);
+    
+    // 计算容器的垂直中心点
+    int32_t cont_y_center = cont_a.y1 + lv_area_get_height(&cont_a) / 2;
+    
+    // 计算圆形路径的半径，为容器高度的70%
+    int32_t r = lv_obj_get_height(cont) * 5 / 10;
+    
+    uint32_t i;
+    // 获取容器的子元素数量
+    uint32_t child_cnt = lv_obj_get_child_count(cont);
+    
+    // 遍历所有子元素
+    for(i = 0; i < child_cnt; i++) {
+        // 获取当前子元素
+        lv_obj_t * child = lv_obj_get_child(cont, i);
+        
+        // 获取子元素的坐标区域
+        lv_area_t child_a;
+        lv_obj_get_coords(child, &child_a);
+        
+        // 计算子元素的垂直中心点
+        int32_t child_y_center = child_a.y1 + lv_area_get_height(&child_a) / 2;
+        
+        // 计算子元素中心与容器中心的垂直距离（绝对值）
+        int32_t diff_y = child_y_center - cont_y_center;
+        diff_y = LV_ABS(diff_y);
+        
+        /*计算圆形路径上的x坐标*/
+        int32_t x;
+        
+        /*如果垂直距离超出半径，则使用半径作为x坐标*/
+        if(diff_y >= r) {
+            x = r;
+        }
+        else {
+            /*使用勾股定理计算x坐标：x² + y² = r²，所以x = sqrt(r² - y²)*/
+            uint32_t x_sqr = r * r - diff_y * diff_y;
+            lv_sqrt_res_t res;
+            lv_sqrt(x_sqr, &res, 0x8000);   /*使用LVGL内置的平方根函数*/
+            x = r - res.i -50;
+        }
+        
+        /*根据计算的x坐标平移子元素*/
+        lv_obj_set_style_translate_x(child, -x, 0);
+        
+        /*根据平移距离设置透明度，平移距离越大，透明度越高*/
+        lv_opa_t opa = lv_map(x, 0, r, LV_OPA_TRANSP, LV_OPA_COVER);
+        lv_obj_set_style_opa(child, LV_OPA_COVER - opa, 0);
     }
 }

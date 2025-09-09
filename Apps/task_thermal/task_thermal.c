@@ -40,6 +40,7 @@ lv_image_dsc_t thermal_img = {
 };
 
 void task_thermal_UI();
+void screen_key_event_cb(lv_event_t * e);
 
 void task_thermal(){
     eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
@@ -57,6 +58,7 @@ void task_thermal(){
     
         temp = temperature_get(mlx90640To,  768);
 
+        //转换为8位灰度图像（同时进行坐标反转处理）
         float k = ((1<<16) - 1)/(temp.max-temp.min);
         for(uint32_t i=0; i<768; i++){
             img_8bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
@@ -115,19 +117,19 @@ void task_thermal_UI(){
     lv_obj_set_pos(screen,0,0);
     lv_obj_set_size(screen,320,240);
     lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_add_event_cb(screen, screen_key_event_cb, LV_EVENT_KEY, NULL);
 
     //热成像图
     img = lv_image_create(screen);
     lv_image_set_src(img, &thermal_img);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
-    
+    //max指针
     max = lv_obj_create(screen);
     lv_obj_t * line1 = lv_line_create(max);
     lv_obj_t * line2 = lv_line_create(max);
     lv_obj_t * bg1 = lv_obj_create(max);
     text1 = lv_label_create(bg1);
-    
     lv_obj_set_pos(max, 0, 0);
     lv_obj_remove_style_all(max);
     static lv_point_precise_t line1_points[] = {
@@ -153,14 +155,14 @@ void task_thermal_UI(){
     lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
     
 
-    
 
 
-    /* lv_group_t* group = lv_group_create();
-    lv_group_add_obj(group,btn);
-    lv_group_add_obj(group,btn2);
+
+    static lv_group_t* group;
+    group = lv_group_create();
+    lv_group_add_obj(group,  screen);
     extern lv_indev_t * indev;
-    lv_indev_set_group(indev,group); */
+    lv_indev_set_group(indev,  group);
     
 
     lv_screen_load(screen);
@@ -185,4 +187,72 @@ static void ext_draw_size_event_cb(lv_event_t * e)
 {
     
     lv_event_set_ext_draw_size(e, 12); /* 设置 widget 周围 30px 的额外绘制区域 */
+}
+
+
+
+
+lv_obj_t * menu_layer = NULL;
+
+void show_menu()
+{
+    static lv_style_t style_menu_layer;
+    lv_style_set_radius(&style_menu_layer,  LV_RADIUS_CIRCLE);
+    lv_style_set_height(&style_menu_layer,  360);
+    lv_style_set_width(&style_menu_layer,  360);
+    lv_style_set_align(&style_menu_layer,  LV_ALIGN_LEFT_MID);
+    lv_style_set_x(&style_menu_layer,  -180);
+    // static lv_grad_dsc_t grad;
+    // const lv_color_t colors[2] = {lv_color_hsv_to_rgb(0,0,5),  lv_color_hsv_to_rgb(0,0,5)};
+    // const lv_opa_t opas[2] = {LV_OPA_90,  LV_OPA_0};
+    // const uint8_t fras[2] = {100 ,230};
+    // lv_gradient_init_stops(&grad,  colors,  opas,  fras,  2);
+    // lv_grad_radial_init(&grad,  LV_GRAD_CENTER,  LV_GRAD_CENTER,  LV_GRAD_RIGHT, LV_GRAD_BOTTOM, LV_GRAD_EXTEND_PAD);
+    // lv_style_set_bg_grad(&style_menu_layer,  &grad);
+    lv_style_set_border_opa(&style_menu_layer,  LV_OPA_0);
+
+    menu_layer = lv_obj_create(lv_scr_act());
+    lv_obj_add_style(menu_layer,  &style_menu_layer,  0);
+    lv_obj_set_flex_flow(menu_layer,  LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_scroll_snap_y(menu_layer,  LV_SCROLL_SNAP_CENTER);
+
+    static lv_group_t* group;
+    group = lv_group_create();
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  group);
+
+    // 创建20个按钮作为容器的子元素
+    for(uint32_t i = 0; i < 20; i++) {
+        lv_obj_t * btn = lv_button_create(menu_layer);
+        // 设置按钮宽度为容器的100%
+        lv_obj_set_width(btn, lv_pct(30));
+        // lv_obj_set_x(btn,  100);
+        // 为按钮创建标签
+        lv_obj_t * label = lv_label_create(btn);
+        // 设置标签文本，显示按钮编号
+        lv_label_set_text_fmt(label, "Button %d", i);
+
+        lv_group_add_obj(group,  menu_layer);
+    }
+
+    
+
+}
+
+
+void screen_key_event_cb(lv_event_t * e)
+{
+    lv_event_code_t code = lv_event_get_code(e);
+    lv_key_t key;
+
+    if(code == LV_EVENT_KEY){
+        key = (lv_key_t)lv_indev_get_key(lv_indev_active());
+        if(key == LV_KEY_ENTER){
+            show_menu();
+        }else{
+            log_warning("未定义按键[%d]\r\n",  key);
+        }
+    }else{
+        log_warning("未定义事件[%d]\r\n",  code);
+    }
 }

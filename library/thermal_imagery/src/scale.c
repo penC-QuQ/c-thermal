@@ -64,6 +64,7 @@ void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t
             int32_t w_int2 = w_int + ((w_fract > 0) ? 1<<8 : 0);
             int32_t h_int2 = h_int + ((h_fract > 0) ? 1<<8 : 0);
 
+            //获取周围的四个点
             RGB888_t p1 = p(w_int, h_int);    // 左上
             RGB888_t p2 = p(w_int2, h_int);   // 右上
             RGB888_t p3 = p(w_int, h_int2);   // 左下

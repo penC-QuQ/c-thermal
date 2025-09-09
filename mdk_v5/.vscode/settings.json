@@ -1,5 +1,8 @@
 {
     "files.associations": {
-        "cmsis_compiler.h": "c"
+        "main.h": "c",
+        "xmc_lcd.h": "c",
+        "log.h": "c",
+        "at32f435_437_board.h": "c"
     }
 }

@@ -3,10 +3,16 @@
 #include "colour.h"
 #include "scale.h"
 #include "temperature.h"
+#include "FreeRTOS.h"
+#include "task.h"
 
 int32_t x(uint32_t index, float scale_factor);
 int32_t y(uint32_t index, float scale_factor);
 static void ext_draw_size_event_cb(lv_event_t * e);
+void task_thermal_UI();
+void screen_key_event_cb(lv_event_t * e);
+
+extern TaskHandle_t task_thermal_handle;
 
 
 lv_obj_t * img;
@@ -39,8 +45,7 @@ lv_image_dsc_t thermal_img = {
     .data = (const uint8_t*)amplification_img_data,
 };
 
-void task_thermal_UI();
-void screen_key_event_cb(lv_event_t * e);
+
 
 void task_thermal(){
     eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
@@ -201,7 +206,7 @@ void show_menu()
     lv_style_set_height(&style_menu_layer,  360);
     lv_style_set_width(&style_menu_layer,  360);
     lv_style_set_align(&style_menu_layer,  LV_ALIGN_LEFT_MID);
-    lv_style_set_x(&style_menu_layer,  -180);
+    // lv_style_set_x(&style_menu_layer,  -180);
     // static lv_grad_dsc_t grad;
     // const lv_color_t colors[2] = {lv_color_hsv_to_rgb(0,0,5),  lv_color_hsv_to_rgb(0,0,5)};
     // const lv_opa_t opas[2] = {LV_OPA_90,  LV_OPA_0};
@@ -218,8 +223,7 @@ void show_menu()
 
     static lv_group_t* group;
     group = lv_group_create();
-    extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  group);
+    
 
     // 创建20个按钮作为容器的子元素
     for(uint32_t i = 0; i < 20; i++) {
@@ -232,11 +236,15 @@ void show_menu()
         // 设置标签文本，显示按钮编号
         lv_label_set_text_fmt(label, "Button %d", i);
 
-        lv_group_add_obj(group,  menu_layer);
+        lv_group_add_obj(group,  btn);
     }
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  group);
 
+    lv_obj_send_event(menu_layer, LV_EVENT_SCROLL, NULL);
     
-
+    /*确保第一个按钮位于容器中心*/
+    lv_obj_scroll_to_view(lv_obj_get_child(menu_layer, 0), LV_ANIM_OFF);
 }
 
 
@@ -249,6 +257,7 @@ void screen_key_event_cb(lv_event_t * e)
         key = (lv_key_t)lv_indev_get_key(lv_indev_active());
         if(key == LV_KEY_ENTER){
             show_menu();
+            vTaskSuspend(task_thermal_handle);
         }else{
             log_warning("未定义按键[%d]\r\n",  key);
         }

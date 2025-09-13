@@ -231,19 +231,19 @@ void show_menu()
     
 
     lv_obj_t * btn = lv_button_create(menu_layer);
-    lv_obj_set_width(btn, lv_pct(30));
+    lv_obj_set_width(btn, lv_pct(40));
     lv_obj_t * label = lv_label_create(btn);
     lv_label_set_text(label,  "Setting");
     lv_group_add_obj(group,  btn);
 
     btn = lv_button_create(menu_layer);
-    lv_obj_set_width(btn, lv_pct(30));
+    lv_obj_set_width(btn, lv_pct(40));
     label = lv_label_create(btn);
     lv_label_set_text(label,  "Thermal");
     lv_group_add_obj(group,  btn);
 
     btn = lv_button_create(menu_layer);
-    lv_obj_set_width(btn, lv_pct(30));
+    lv_obj_set_width(btn, lv_pct(40));
     label = lv_label_create(btn);
     lv_label_set_text(label,  "QwQ");
     lv_group_add_obj(group,  btn);

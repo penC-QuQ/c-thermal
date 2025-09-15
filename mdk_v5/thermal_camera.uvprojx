@@ -1984,6 +1984,11 @@
               <FileType>1</FileType>
               <FilePath>..\Apps\UI.c</FilePath>
             </File>
+            <File>
+              <FileName>settings.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\settings.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

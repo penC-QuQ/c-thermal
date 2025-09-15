@@ -5,14 +5,31 @@
 
 
 #include "task_thermal.h"
-
+void create_task_thermal_UI();
+void delete_task_thermal_UI();
 static void ext_draw_size_event_cb(lv_event_t * e);
 static void screen_key_event_cb(lv_event_t * e);
-void show_menu();
+
+void create_menu();
+void delete_menu();
+void Thermal_button_event_cb();
+void Settings_button_event_cb();
 static void scroll_event_cb(lv_event_t * e);
+void anim_menu_x_cb(void * var, int32_t v);
+
+void create_settings();
+void delete_settings();
+void back_btn_event_cb(lv_event_t * e);
+void max_switch_event_handler(lv_event_t * e);
+
+static int32_t anim_path_bezier3_cb(const lv_anim_t * a);
+
+lv_group_t *settings_layer_group;
 
 
 /********************** 热成像 **********************/
+lv_obj_t* thermal_layer;
+lv_group_t* thermal_layer_group;
 lv_obj_t * img;
 lv_obj_t * max;
 lv_obj_t* text1;
@@ -31,7 +48,6 @@ lv_image_dsc_t thermal_img = {
 
 void create_task_thermal_UI()
 {
-    lv_lock();
 
     //十字准星样式
     static lv_style_t style_line;
@@ -57,19 +73,19 @@ void create_task_thermal_UI()
     lv_style_set_align(&text_style,  LV_ALIGN_LEFT_MID);
     
     //创建屏幕
-    lv_obj_t* screen = lv_obj_create(NULL);
-    lv_obj_set_pos(screen,0,0);
-    lv_obj_set_size(screen,320,240);
-    lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_event_cb(screen, screen_key_event_cb, LV_EVENT_KEY, NULL);
+    thermal_layer = lv_obj_create(NULL);
+    lv_obj_set_pos(thermal_layer,0,0);
+    lv_obj_set_size(thermal_layer,320,240);
+    lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_CLICKED, NULL);
 
     //热成像图
-    img = lv_image_create(screen);
+    img = lv_image_create(thermal_layer);
     lv_image_set_src(img, &thermal_img);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
     //max指针
-    max = lv_obj_create(screen);
+    max = lv_obj_create(thermal_layer);
     lv_obj_t * line1 = lv_line_create(max);
     lv_obj_t * line2 = lv_line_create(max);
     lv_obj_t * bg1 = lv_obj_create(max);
@@ -102,16 +118,21 @@ void create_task_thermal_UI()
 
 
 
-    static lv_group_t* group;
-    group = lv_group_create();
-    lv_group_add_obj(group,  screen);
+    
+    thermal_layer_group = lv_group_create();
+    lv_group_add_obj(thermal_layer_group,  thermal_layer);
     extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  group);
+    lv_indev_set_group(indev,  thermal_layer_group);
     
 
-    lv_screen_load(screen);
+    lv_screen_load_anim(thermal_layer,  LV_SCR_LOAD_ANIM_MOVE_TOP,  100,  0,  true);
     
-    lv_unlock();
+    
+}
+
+void delete_task_thermal_UI()
+{
+    lv_obj_delete(thermal_layer);
 }
 
 
@@ -138,14 +159,9 @@ static void screen_key_event_cb(lv_event_t * e)
     lv_event_code_t code = lv_event_get_code(e);
     lv_key_t key;
 
-    if(code == LV_EVENT_KEY){
-        key = (lv_key_t)lv_indev_get_key(lv_indev_active());
-        if(key == LV_KEY_ENTER){
-            show_menu();
-            task_thermal_suspend();
-        }else{
-            log_warning("未定义按键[%d]\r\n",  key);
-        }
+    if(code == LV_EVENT_CLICKED){
+        create_menu();
+        task_thermal_suspend();
     }else{
         log_warning("未定义事件[%d]\r\n",  code);
     }
@@ -158,7 +174,7 @@ static void screen_key_event_cb(lv_event_t * e)
 
 lv_obj_t * menu_layer = NULL;
 
-void show_menu()
+void create_menu()
 {
     static lv_style_t style_menu_layer;
     lv_style_set_radius(&style_menu_layer,  LV_RADIUS_CIRCLE);
@@ -191,14 +207,16 @@ void show_menu()
     lv_obj_t * btn = lv_button_create(menu_layer);
     lv_obj_set_width(btn, lv_pct(40));
     lv_obj_t * label = lv_label_create(btn);
-    lv_label_set_text(label,  "Setting");
+    lv_label_set_text(label,  "Thermal");
     lv_group_add_obj(group,  btn);
+    lv_obj_add_event_cb(btn,  Thermal_button_event_cb,  LV_EVENT_CLICKED,  NULL);
 
     btn = lv_button_create(menu_layer);
     lv_obj_set_width(btn, lv_pct(40));
     label = lv_label_create(btn);
-    lv_label_set_text(label,  "Thermal");
+    lv_label_set_text(label,  "Settings");
     lv_group_add_obj(group,  btn);
+    lv_obj_add_event_cb(btn,  Settings_button_event_cb,  LV_EVENT_CLICKED,  NULL);
 
     btn = lv_button_create(menu_layer);
     lv_obj_set_width(btn, lv_pct(40));
@@ -211,14 +229,62 @@ void show_menu()
 
     lv_obj_send_event(menu_layer, LV_EVENT_SCROLL, NULL);
     
-    /*确保第一个按钮位于容器中心*/
+    /*确保第1个按钮位于容器中心*/
     lv_obj_scroll_to_view(lv_obj_get_child(menu_layer, 0), LV_ANIM_OFF);
+
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a,  menu_layer);
+    lv_anim_set_values(&a,  -240,  -120);
+    lv_anim_set_duration(&a, 500);
+    lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a,  anim_menu_x_cb);
+    lv_anim_start(&a);
 }
 
 
 
+void delete_menu()
+{
+    //lv_obj_del(menu_layer);
+    task_thermal_resume();
+}
 
 
+void Thermal_button_event_cb()
+{
+
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a,  menu_layer);
+    lv_anim_set_values(&a,  -120,  -240);
+    lv_anim_set_duration(&a, 500);
+    lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a,  anim_menu_x_cb);
+    lv_anim_set_completed_cb(&a, delete_menu);
+    lv_anim_start(&a);
+
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  thermal_layer_group);
+}
+
+void Settings_button_event_cb()
+{
+    create_settings();
+    delete_task_thermal_UI();
+    
+
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  settings_layer_group);
+}
+
+
+
+/**
+ * @brief 滚动事件回调函数，实现环形滚动
+ * 
+ * @param e 事件对象指针，包含事件相关数据
+ */
 static void scroll_event_cb(lv_event_t * e)
 {
     // 获取触发事件的对象（即容器）
@@ -278,4 +344,84 @@ static void scroll_event_cb(lv_event_t * e)
     }
 }
 
+void anim_menu_x_cb(void * var, int32_t v)
+{
+    lv_obj_set_x(var,  v);
+}
+
 /********************** 菜单 **********************/
+
+/********************** 设置 **********************/
+lv_obj_t *settings_layer;
+
+void create_settings()
+{
+    lv_obj_t *sw;
+    lv_obj_t *label;
+    lv_obj_t *btn;
+    lv_obj_t *container;
+
+    settings_layer = lv_obj_create(NULL);
+    lv_obj_set_flex_flow(settings_layer,  LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(settings_layer,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
+
+    settings_layer_group = lv_group_create();
+
+    btn = lv_button_create(settings_layer);
+    label = lv_label_create(btn);
+    lv_label_set_text(label,  "Back");
+    lv_obj_add_event_cb(btn,  back_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
+    lv_group_add_obj(settings_layer_group,  btn);
+
+    container = lv_obj_create(settings_layer);
+    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
+    label = lv_label_create(container);
+    lv_label_set_text(label,  "Max");
+    sw = lv_switch_create(container);
+    lv_obj_add_event_cb(sw, max_switch_event_handler, LV_EVENT_ALL, NULL);
+    lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_group_add_obj(settings_layer_group,  sw);
+
+    lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_MOVE_TOP,  150,  0,  true);
+}
+
+void delete_settings()
+{
+    lv_obj_delete(settings_layer);
+}
+
+void back_btn_event_cb(lv_event_t * e)
+{
+    task_thermal_resume();
+    create_task_thermal_UI();
+    
+    //lv_screen_load(thermal_layer);
+}
+
+void max_switch_event_handler(lv_event_t * e)
+{
+
+}
+
+
+
+/********************** 设置 **********************/
+
+/********************** 动画 **********************/
+
+static int32_t anim_path_bezier3_cb(const lv_anim_t * a)
+{
+    uint32_t t = lv_map(a->act_time, 0, a->duration, 0, 1024);
+    
+    int32_t step = lv_cubic_bezier(t, 0, 1024, 1024, 1024);
+    
+    int32_t new_value = step * (a->end_value - a->start_value);
+    new_value = new_value >> 10;
+    new_value += a->start_value;
+    
+    return new_value;
+}
+
+
+/********************** 动画 **********************/

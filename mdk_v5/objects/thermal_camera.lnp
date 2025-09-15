@@ -290,6 +290,7 @@
 ".\objects\task_print_sys_status.o"
 ".\objects\task_thermal.o"
 ".\objects\ui.o"
+".\objects\settings.o"
 ".\objects\mlx90640_i2c_driver.o"
 ".\objects\mlx90640_api.o"
 ".\objects\colour.o"

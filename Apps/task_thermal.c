@@ -45,7 +45,9 @@ void task_thermal(){
     vPortFree(eeMLX90640);
     MLX90640_SetRefreshRate(0x66,0x04);
     
+    lv_lock();
     create_task_thermal_UI();
+    lv_unlock();
     while(1){
         status = MLX90640_GetFrameData (0x66, mlx90640Frame);   
         tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;

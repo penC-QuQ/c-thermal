@@ -2,6 +2,8 @@
     "files.associations": {
         "ui.h": "c",
         "apps.h": "c",
-        "main.h": "c"
+        "main.h": "c",
+        "settings.h": "c",
+        "locale": "c"
     }
 }

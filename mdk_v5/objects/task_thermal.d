@@ -1,4 +1,4 @@
-./objects/task_thermal.o: ..\Apps\task_thermal\task_thermal.c \
+./objects/task_thermal.o: ..\Apps\task_thermal.c ..\Apps\task_thermal.h \
   ..\Apps\Apps.h ..\inc\main.h ..\inc\at32f435_437_board.h \
   ..\drivers\cmsis\cm4\device_support\at32f435_437.h \
   ..\drivers\cmsis\cm4\core_support\core_cm4.h \
@@ -425,4 +425,4 @@
   ..\library\mlx90640-library-master\headers\MLX90640_API.h \
   ..\library\thermal_imagery\inc\colour.h \
   ..\library\thermal_imagery\inc\scale.h \
-  ..\library\thermal_imagery\inc\temperature.h
+  ..\library\thermal_imagery\inc\temperature.h ..\Apps\UI.h

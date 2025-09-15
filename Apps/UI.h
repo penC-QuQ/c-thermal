@@ -1,0 +1,9 @@
+#ifndef __UI_H_
+#define __UI_H_
+
+#include "temperature.h"
+
+void create_task_thermal_UI();
+void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp);
+
+#endif

@@ -1,41 +1,21 @@
-#include "Apps.h"
-#include "MLX90640_API.h"
-#include "colour.h"
-#include "scale.h"
-#include "temperature.h"
-#include "FreeRTOS.h"
-#include "task.h"
+#include "UI.h"
+#include "stdio.h"
+#include "lvgl.h"
+#include "log.h"
 
-int32_t x(uint32_t index, float scale_factor);
-int32_t y(uint32_t index, float scale_factor);
+
+#include "task_thermal.h"
+
 static void ext_draw_size_event_cb(lv_event_t * e);
-void task_thermal_UI();
-void screen_key_event_cb(lv_event_t * e);
+static void screen_key_event_cb(lv_event_t * e);
+void show_menu();
 static void scroll_event_cb(lv_event_t * e);
 
-extern TaskHandle_t task_thermal_handle;
 
-
+/********************** ÈÈ³ÉÏñ **********************/
 lv_obj_t * img;
 lv_obj_t * max;
 lv_obj_t* text1;
-int32_t max_x,max_y;
-
-uint16_t  img_8bit[768]={0};
-uint8_t img_rgb_24bit[2304];
-const float scale_factor = 10;
-
-float emissivity = 0.95; 
-float tr; 
- uint16_t *eeMLX90640;  
-uint16_t mlx90640Frame[834];  
-paramsMLX90640 mlx90640; 
-float mlx90640To[768];   //MLX90640æ¸©åº¦æ•°æ®ç¼“å†²åŒº
-temp_t temp;
-temp_pos_t temp_pos;
-
-int status; 
-uint16_t amplification_img_data[24*10][32*10];
 
 lv_image_dsc_t thermal_img = {
     .header.cf = LV_COLOR_FORMAT_RGB565,
@@ -48,61 +28,19 @@ lv_image_dsc_t thermal_img = {
 
 
 
-void task_thermal(){
-    eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
-    status = MLX90640_DumpEE (0x66, eeMLX90640);   
-    status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
-    vPortFree(eeMLX90640);
-    MLX90640_SetRefreshRate(0x66,0x04);
-    
-    task_thermal_UI();
-    while(1){
-        status = MLX90640_GetFrameData (0x66, mlx90640Frame);   
-        tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;
 
-        MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
-    
-        temp = temperature_get(mlx90640To,  768);
-
-        //è½¬æ¢ä¸º8ä½ç°åº¦å›¾åƒï¼ˆåŒæ—¶è¿›è¡Œåæ ‡åè½¬å¤„ç†ï¼‰
-        float k = ((1<<16) - 1)/(temp.max-temp.min);
-        for(uint32_t i=0; i<768; i++){
-            img_8bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
-        }
-
-        Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
-        Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
-
-        temp_pos = temperature_get_pos(amplification_img_data);
-
-        //æ›´æ–°UI
-        lv_lock();
-        lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
-        char string[20];
-        sprintf(string,"Max: %0.2f",  temp.max);
-        lv_label_set_text(text1,  string);
-        lv_image_set_src(img, &thermal_img);
-        lv_unlock();
-
-        //printf("max:%0.2f,min:%0.2f\r\n",max,min);
-        
-        
-
-        vTaskDelay(20);
-    }
-}
-
-void task_thermal_UI(){
+void create_task_thermal_UI()
+{
     lv_lock();
 
-    //åå­—å‡†æ˜Ÿæ ·å¼
+    //Ê®×Ö×¼ĞÇÑùÊ½
     static lv_style_t style_line;
     lv_style_init(&style_line);
     lv_style_set_line_width(&style_line, 2);
     lv_style_set_line_color(&style_line, lv_color_hsv_to_rgb(0,0,0));
     lv_style_set_line_rounded(&style_line, true);
 
-    //æ–‡å­—èƒŒæ™¯æ ·å¼
+    //ÎÄ×Ö±³¾°ÑùÊ½
     static lv_style_t text_bg;
     lv_style_init(&text_bg);
     lv_style_set_bg_color(&text_bg,  lv_color_hsv_to_rgb(0,0,0));
@@ -112,25 +50,25 @@ void task_thermal_UI(){
     lv_style_set_height(&text_bg,  16);
     lv_style_set_width(&text_bg,  LV_SIZE_CONTENT);
 
-    //æ–‡å­—æ ·å¼
+    //ÎÄ×ÖÑùÊ½
     static lv_style_t text_style;
     lv_style_init(&text_style);
     lv_style_set_text_color(&text_style,  lv_color_hsv_to_rgb(0,0,95));
     lv_style_set_align(&text_style,  LV_ALIGN_LEFT_MID);
     
-    //åˆ›å»ºå±å¹•
+    //´´½¨ÆÁÄ»
     lv_obj_t* screen = lv_obj_create(NULL);
     lv_obj_set_pos(screen,0,0);
     lv_obj_set_size(screen,320,240);
     lv_obj_set_scrollbar_mode(screen, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(screen, screen_key_event_cb, LV_EVENT_KEY, NULL);
 
-    //çƒ­æˆåƒå›¾
+    //ÈÈ³ÉÏñÍ¼
     img = lv_image_create(screen);
     lv_image_set_src(img, &thermal_img);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
-    //maxæŒ‡é’ˆ
+    //maxÖ¸Õë
     max = lv_obj_create(screen);
     lv_obj_t * line1 = lv_line_create(max);
     lv_obj_t * line2 = lv_line_create(max);
@@ -177,26 +115,46 @@ void task_thermal_UI(){
 }
 
 
-
-int32_t x(uint32_t index, float scale_factor) 
+void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 {
-    return (index%32)*scale_factor;
+    //¸üĞÂUI
+    lv_lock();
+    lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
+    char string[20];
+    sprintf(string,"Max: %0.2f",  temp.max);
+    lv_label_set_text(text1,  string);
+    lv_image_set_src(img, &thermal_img);
+    lv_unlock();
 }
-
-int32_t y(uint32_t index, float scale_factor) 
-{
-    return index/32*scale_factor;
-}
-
 
 static void ext_draw_size_event_cb(lv_event_t * e)
 {
     
-    lv_event_set_ext_draw_size(e, 12); /* è®¾ç½® widget å‘¨å›´ 30px çš„é¢å¤–ç»˜åˆ¶åŒºåŸŸ */
+    lv_event_set_ext_draw_size(e, 12); /* ÉèÖÃ widget ÖÜÎ§ 30px µÄ¶îÍâ»æÖÆÇøÓò */
+}
+
+static void screen_key_event_cb(lv_event_t * e)
+{
+    lv_event_code_t code = lv_event_get_code(e);
+    lv_key_t key;
+
+    if(code == LV_EVENT_KEY){
+        key = (lv_key_t)lv_indev_get_key(lv_indev_active());
+        if(key == LV_KEY_ENTER){
+            show_menu();
+            task_thermal_suspend();
+        }else{
+            log_warning("Î´¶¨Òå°´¼ü[%d]\r\n",  key);
+        }
+    }else{
+        log_warning("Î´¶¨ÒåÊÂ¼ş[%d]\r\n",  code);
+    }
 }
 
 
+/********************** ÈÈ³ÉÏñ **********************/
 
+/********************** ²Ëµ¥ **********************/
 
 lv_obj_t * menu_layer = NULL;
 
@@ -253,85 +211,71 @@ void show_menu()
 
     lv_obj_send_event(menu_layer, LV_EVENT_SCROLL, NULL);
     
-    /*ç¡®ä¿ç¬¬ä¸€ä¸ªæŒ‰é’®ä½äºå®¹å™¨ä¸­å¿ƒ*/
+    /*È·±£µÚÒ»¸ö°´Å¥Î»ÓÚÈİÆ÷ÖĞĞÄ*/
     lv_obj_scroll_to_view(lv_obj_get_child(menu_layer, 0), LV_ANIM_OFF);
 }
 
 
-void screen_key_event_cb(lv_event_t * e)
-{
-    lv_event_code_t code = lv_event_get_code(e);
-    lv_key_t key;
 
-    if(code == LV_EVENT_KEY){
-        key = (lv_key_t)lv_indev_get_key(lv_indev_active());
-        if(key == LV_KEY_ENTER){
-            show_menu();
-            vTaskSuspend(task_thermal_handle);
-        }else{
-            log_warning("æœªå®šä¹‰æŒ‰é”®[%d]\r\n",  key);
-        }
-    }else{
-        log_warning("æœªå®šä¹‰äº‹ä»¶[%d]\r\n",  code);
-    }
-}
 
 
 static void scroll_event_cb(lv_event_t * e)
 {
-    // è·å–è§¦å‘äº‹ä»¶çš„å¯¹è±¡ï¼ˆå³å®¹å™¨ï¼‰
+    // »ñÈ¡´¥·¢ÊÂ¼şµÄ¶ÔÏó£¨¼´ÈİÆ÷£©
     lv_obj_t * cont = lv_event_get_target(e);
     
-    // è·å–å®¹å™¨çš„åæ ‡åŒºåŸŸ
+    // »ñÈ¡ÈİÆ÷µÄ×ø±êÇøÓò
     lv_area_t cont_a;
     lv_obj_get_coords(cont, &cont_a);
     
-    // è®¡ç®—å®¹å™¨çš„å‚ç›´ä¸­å¿ƒç‚¹
+    // ¼ÆËãÈİÆ÷µÄ´¹Ö±ÖĞĞÄµã
     int32_t cont_y_center = cont_a.y1 + lv_area_get_height(&cont_a) / 2;
     
-    // è®¡ç®—åœ†å½¢è·¯å¾„çš„åŠå¾„ï¼Œä¸ºå®¹å™¨é«˜åº¦çš„70%
+    // ¼ÆËãÔ²ĞÎÂ·¾¶µÄ°ë¾¶£¬ÎªÈİÆ÷¸ß¶ÈµÄ70%
     int32_t r = lv_obj_get_height(cont) * 5 / 10;
     
     uint32_t i;
-    // è·å–å®¹å™¨çš„å­å…ƒç´ æ•°é‡
+    // »ñÈ¡ÈİÆ÷µÄ×ÓÔªËØÊıÁ¿
     uint32_t child_cnt = lv_obj_get_child_count(cont);
     
-    // éå†æ‰€æœ‰å­å…ƒç´ 
+    // ±éÀúËùÓĞ×ÓÔªËØ
     for(i = 0; i < child_cnt; i++) {
-        // è·å–å½“å‰å­å…ƒç´ 
+        // »ñÈ¡µ±Ç°×ÓÔªËØ
         lv_obj_t * child = lv_obj_get_child(cont, i);
         
-        // è·å–å­å…ƒç´ çš„åæ ‡åŒºåŸŸ
+        // »ñÈ¡×ÓÔªËØµÄ×ø±êÇøÓò
         lv_area_t child_a;
         lv_obj_get_coords(child, &child_a);
         
-        // è®¡ç®—å­å…ƒç´ çš„å‚ç›´ä¸­å¿ƒç‚¹
+        // ¼ÆËã×ÓÔªËØµÄ´¹Ö±ÖĞĞÄµã
         int32_t child_y_center = child_a.y1 + lv_area_get_height(&child_a) / 2;
         
-        // è®¡ç®—å­å…ƒç´ ä¸­å¿ƒä¸å®¹å™¨ä¸­å¿ƒçš„å‚ç›´è·ç¦»ï¼ˆç»å¯¹å€¼ï¼‰
+        // ¼ÆËã×ÓÔªËØÖĞĞÄÓëÈİÆ÷ÖĞĞÄµÄ´¹Ö±¾àÀë£¨¾ø¶ÔÖµ£©
         int32_t diff_y = child_y_center - cont_y_center;
         diff_y = LV_ABS(diff_y);
         
-        /*è®¡ç®—åœ†å½¢è·¯å¾„ä¸Šçš„xåæ ‡*/
+        /*¼ÆËãÔ²ĞÎÂ·¾¶ÉÏµÄx×ø±ê*/
         int32_t x;
         
-        /*å¦‚æœå‚ç›´è·ç¦»è¶…å‡ºåŠå¾„ï¼Œåˆ™ä½¿ç”¨åŠå¾„ä½œä¸ºxåæ ‡*/
+        /*Èç¹û´¹Ö±¾àÀë³¬³ö°ë¾¶£¬ÔòÊ¹ÓÃ°ë¾¶×÷Îªx×ø±ê*/
         if(diff_y >= r) {
             x = r;
         }
         else {
-            /*ä½¿ç”¨å‹¾è‚¡å®šç†è®¡ç®—xåæ ‡ï¼šxÂ² + yÂ² = rÂ²ï¼Œæ‰€ä»¥x = sqrt(rÂ² - yÂ²)*/
+            /*Ê¹ÓÃ¹´¹É¶¨Àí¼ÆËãx×ø±ê£ºx? + y? = r?£¬ËùÒÔx = sqrt(r? - y?)*/
             uint32_t x_sqr = r * r - diff_y * diff_y;
             lv_sqrt_res_t res;
-            lv_sqrt(x_sqr, &res, 0x8000);   /*ä½¿ç”¨LVGLå†…ç½®çš„å¹³æ–¹æ ¹å‡½æ•°*/
+            lv_sqrt(x_sqr, &res, 0x8000);   /*Ê¹ÓÃLVGLÄÚÖÃµÄÆ½·½¸ùº¯Êı*/
             x = r - res.i -50;
         }
         
-        /*æ ¹æ®è®¡ç®—çš„xåæ ‡å¹³ç§»å­å…ƒç´ */
+        /*¸ù¾İ¼ÆËãµÄx×ø±êÆ½ÒÆ×ÓÔªËØ*/
         lv_obj_set_style_translate_x(child, -x, 0);
         
-        /*æ ¹æ®å¹³ç§»è·ç¦»è®¾ç½®é€æ˜åº¦ï¼Œå¹³ç§»è·ç¦»è¶Šå¤§ï¼Œé€æ˜åº¦è¶Šé«˜*/
+        /*¸ù¾İÆ½ÒÆ¾àÀëÉèÖÃÍ¸Ã÷¶È£¬Æ½ÒÆ¾àÀëÔ½´ó£¬Í¸Ã÷¶ÈÔ½¸ß*/
         lv_opa_t opa = lv_map(x, 0, r, LV_OPA_TRANSP, LV_OPA_COVER);
         lv_obj_set_style_opa(child, LV_OPA_COVER - opa, 0);
     }
 }
+
+/********************** ²Ëµ¥ **********************/

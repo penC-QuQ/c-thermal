@@ -1,5 +1,5 @@
-./objects/task_lvgl.o: ..\Apps\task_lvgl\task_lvgl.c ..\Apps\Apps.h \
-  ..\inc\main.h ..\inc\at32f435_437_board.h \
+./objects/task_lvgl.o: ..\Apps\task_lvgl.c ..\Apps\Apps.h ..\inc\main.h \
+  ..\inc\at32f435_437_board.h \
   ..\drivers\cmsis\cm4\device_support\at32f435_437.h \
   ..\drivers\cmsis\cm4\core_support\core_cm4.h \
   ..\drivers\cmsis\cm4\device_support\system_at32f435_437.h \

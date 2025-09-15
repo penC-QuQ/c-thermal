@@ -1,0 +1,105 @@
+#include "task_thermal.h"
+#include "Apps.h"
+#include "MLX90640_API.h"
+#include "colour.h"
+#include "scale.h"
+#include "temperature.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "UI.h"
+
+int32_t x(uint32_t index, float scale_factor);
+int32_t y(uint32_t index, float scale_factor);
+
+
+extern TaskHandle_t task_thermal_handle;
+
+
+
+int32_t max_x,max_y;
+
+uint16_t  img_8bit[768]={0};
+uint8_t img_rgb_24bit[2304];
+const float scale_factor = 10;
+
+float emissivity = 0.95; 
+float tr; 
+uint16_t *eeMLX90640;  
+uint16_t mlx90640Frame[834];  
+paramsMLX90640 mlx90640; 
+float mlx90640To[768];   //MLX90640温度数据缓冲区
+temp_t temp;
+temp_pos_t temp_pos;
+
+int status; 
+uint16_t amplification_img_data[24*10][32*10];
+
+
+
+
+
+void task_thermal(){
+    eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
+    status = MLX90640_DumpEE (0x66, eeMLX90640);   
+    status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+    vPortFree(eeMLX90640);
+    MLX90640_SetRefreshRate(0x66,0x04);
+    
+    create_task_thermal_UI();
+    while(1){
+        status = MLX90640_GetFrameData (0x66, mlx90640Frame);   
+        tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;
+
+        MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
+    
+        temp = temperature_get(mlx90640To,  768);
+
+        //转换为8位灰度图像（同时进行坐标反转处理）
+        float k = ((1<<16) - 1)/(temp.max-temp.min);
+        for(uint32_t i=0; i<768; i++){
+            img_8bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
+        }
+
+        Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
+        Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
+
+        temp_pos = temperature_get_pos(amplification_img_data);
+
+        updata_task_thermal_UI(temp_pos,  temp);
+
+        //printf("max:%0.2f,min:%0.2f\r\n",max,min);
+        
+        
+
+        vTaskDelay(20);
+    }
+}
+
+
+
+
+
+int32_t x(uint32_t index, float scale_factor) 
+{
+    return (index%32)*scale_factor;
+}
+
+int32_t y(uint32_t index, float scale_factor) 
+{
+    return index/32*scale_factor;
+}
+
+
+
+
+void task_thermal_suspend()
+{
+    vTaskSuspend(task_thermal_handle);
+}
+
+void task_thermal_resume()
+{
+    vTaskResume(task_thermal_handle);
+}
+
+

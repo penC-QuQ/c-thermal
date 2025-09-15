@@ -1,6 +1,5 @@
-./objects/task_battery_monitor.o: \
-  ..\Apps\task_battery_monitor\task_battery_monitor.c ..\Apps\Apps.h \
-  ..\inc\main.h ..\inc\at32f435_437_board.h \
+./objects/task_battery_monitor.o: ..\Apps\task_battery_monitor.c \
+  ..\Apps\Apps.h ..\inc\main.h ..\inc\at32f435_437_board.h \
   ..\drivers\cmsis\cm4\device_support\at32f435_437.h \
   ..\drivers\cmsis\cm4\core_support\core_cm4.h \
   ..\drivers\cmsis\cm4\device_support\system_at32f435_437.h \

@@ -1955,29 +1955,34 @@
           <GroupName>Apps</GroupName>
           <Files>
             <File>
-              <FileName>task_lvgl.c</FileName>
+              <FileName>task_battery_monitor.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Apps\task_lvgl\task_lvgl.c</FilePath>
-            </File>
-            <File>
-              <FileName>task_print_sys_status.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Apps\task_print_sys_status\task_print_sys_status.c</FilePath>
-            </File>
-            <File>
-              <FileName>task_thermal.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Apps\task_thermal\task_thermal.c</FilePath>
+              <FilePath>..\Apps\task_battery_monitor.c</FilePath>
             </File>
             <File>
               <FileName>task_indev.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Apps\task_indev\task_indev.c</FilePath>
+              <FilePath>..\Apps\task_indev.c</FilePath>
             </File>
             <File>
-              <FileName>task_battery_monitor.c</FileName>
+              <FileName>task_lvgl.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\Apps\task_battery_monitor\task_battery_monitor.c</FilePath>
+              <FilePath>..\Apps\task_lvgl.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_print_sys_status.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\task_print_sys_status.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_thermal.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\task_thermal.c</FilePath>
+            </File>
+            <File>
+              <FileName>UI.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\UI.c</FilePath>
             </File>
           </Files>
         </Group>

@@ -42,7 +42,7 @@ int main(void)
   //flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
   delay_init();
   Power_Init();
-  Power_StartingUp(); //开机检测（长按开机键
+  // Power_StartingUp(); //开机检测（长按开机键
   Power_Peripheral_Enable(); //打开外围电路电源
 	
 	delay_ms(500);
@@ -65,7 +65,7 @@ int main(void)
 	printf("初始化完成\r\n");
 
   xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,3,NULL);
-  xTaskCreate(task_lvgl,"lvgl",2000,(void*)0,2,NULL);
+  xTaskCreate(task_lvgl,"lvgl",2000,(void*)0,3,NULL);
   xTaskCreate(task_thermal,"thermal",2000,(void*)0,2,  &task_thermal_handle);
   xTaskCreate(task_indev,"indev",100,(void*)0,3,NULL);
   xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);

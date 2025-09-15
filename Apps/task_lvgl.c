@@ -2,7 +2,8 @@
 
 void task_lvgl(){
     while(1){
-        lv_task_handler();
+        uint32_t time_till_next = lv_timer_handler();
+        vTaskDelay(time_till_next);
     }
 }
 

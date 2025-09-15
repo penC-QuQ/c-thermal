@@ -2,11 +2,18 @@
 #include "stdio.h"
 #include "lvgl.h"
 #include "log.h"
-
-
+#include "settings.h"
 #include "task_thermal.h"
+
+typedef enum {
+    POINTER_MAX = 0,
+    POINTER_MIN,
+    POINTER_CENTER
+}pointer_t;
+
 void create_task_thermal_UI();
 void delete_task_thermal_UI();
+void create_pointer(pointer_t pointer);
 static void ext_draw_size_event_cb(lv_event_t * e);
 static void screen_key_event_cb(lv_event_t * e);
 
@@ -15,14 +22,18 @@ void delete_menu();
 void Thermal_button_event_cb();
 void Settings_button_event_cb();
 static void scroll_event_cb(lv_event_t * e);
-void anim_menu_x_cb(void * var, int32_t v);
 
 void create_settings();
 void delete_settings();
 void back_btn_event_cb(lv_event_t * e);
 void max_switch_event_handler(lv_event_t * e);
+void min_switch_event_handler(lv_event_t * e);
+void center_switch_event_handler(lv_event_t * e);
 
+void anim_path_bezier3_set(int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 static int32_t anim_path_bezier3_cb(const lv_anim_t * a);
+void anim_y_cb(void * var, int32_t v);
+void anim_x_cb(void * var, int32_t v);
 
 lv_group_t *settings_layer_group;
 
@@ -31,8 +42,12 @@ lv_group_t *settings_layer_group;
 lv_obj_t* thermal_layer;
 lv_group_t* thermal_layer_group;
 lv_obj_t * img;
-lv_obj_t * max;
-lv_obj_t* text1;
+lv_obj_t * max = NULL;
+lv_obj_t* text_max;
+lv_obj_t * center = NULL;
+lv_obj_t* text_center;
+lv_obj_t * min = NULL;
+lv_obj_t* text_min;
 
 lv_image_dsc_t thermal_img = {
     .header.cf = LV_COLOR_FORMAT_RGB565,
@@ -48,7 +63,63 @@ lv_image_dsc_t thermal_img = {
 
 void create_task_thermal_UI()
 {
+    
+    //创建屏幕
+    thermal_layer = lv_obj_create(NULL);
+    lv_obj_set_pos(thermal_layer,0,0);
+    lv_obj_set_size(thermal_layer,320,240);
+    lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_CLICKED, NULL);
 
+    //热成像图
+    img = lv_image_create(thermal_layer);
+    lv_image_set_src(img, &thermal_img);
+    lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
+
+    //max指针
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MAX) == SETTINGS_SWITCH_ON){
+        create_pointer(POINTER_MAX);
+    }
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MIN) == SETTINGS_SWITCH_ON){
+        create_pointer(POINTER_MIN);
+    }
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_CENTER) == SETTINGS_SWITCH_ON){
+        create_pointer(POINTER_CENTER);
+    }
+
+
+
+
+    
+    thermal_layer_group = lv_group_create();
+    lv_group_add_obj(thermal_layer_group,  thermal_layer);
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  thermal_layer_group);
+    
+
+    lv_screen_load_anim(thermal_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
+
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a,  thermal_layer);
+    lv_anim_set_values(&a,  -240,  0);
+    lv_anim_set_duration(&a, 500);
+    anim_path_bezier3_set(0,1024,0,1024);
+    lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a,  anim_y_cb);
+    lv_anim_set_completed_cb(&a,  task_thermal_resume);
+    lv_anim_start(&a);
+    
+    
+}
+
+void delete_task_thermal_UI()
+{
+    lv_obj_delete(thermal_layer);
+}
+
+void create_pointer(pointer_t pointer)
+{
     //十字准星样式
     static lv_style_t style_line;
     lv_style_init(&style_line);
@@ -71,68 +142,98 @@ void create_task_thermal_UI()
     lv_style_init(&text_style);
     lv_style_set_text_color(&text_style,  lv_color_hsv_to_rgb(0,0,95));
     lv_style_set_align(&text_style,  LV_ALIGN_LEFT_MID);
+
+    if(pointer == POINTER_MAX){
+        max = lv_obj_create(thermal_layer);
+        lv_obj_t * line1 = lv_line_create(max);
+        lv_obj_t * line2 = lv_line_create(max);
+        lv_obj_t * bg1 = lv_obj_create(max);
+        text_max = lv_label_create(bg1);
+        lv_obj_set_pos(max, 0, 0);
+        lv_obj_remove_style_all(max);
+        static lv_point_precise_t line1_points[] = {
+            {0, 6},
+            {12, 6}
+        };
+        static lv_point_precise_t line2_points[] = {
+            {6, 0},
+            {6, 12}
+        };
+        lv_line_set_points(line1, line1_points, 2);
+        lv_line_set_points(line2, line2_points, 2);
+        lv_obj_set_pos(line1, -3, -3);
+        lv_obj_set_pos(line2, -3, -3);
+        lv_obj_add_flag(max, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+        lv_obj_add_event_cb(max,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
+        lv_label_set_text(text_max,"Max: 0.0");
+        lv_obj_set_pos(bg1,5,5);
+        lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
+        lv_obj_add_style(line1, &style_line, 0);
+        lv_obj_add_style(line2, &style_line, 0);
+        lv_obj_add_style(text_max,  &text_style,  LV_STATE_DEFAULT);
+        lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
+    }else if(pointer == POINTER_MIN){
+        min = lv_obj_create(thermal_layer);
+        lv_obj_t * line1 = lv_line_create(min);
+        lv_obj_t * line2 = lv_line_create(min);
+        lv_obj_t * bg1 = lv_obj_create(min);
+        text_min = lv_label_create(bg1);
+        lv_obj_set_pos(min, 0, 0);
+        lv_obj_remove_style_all(min);
+        static lv_point_precise_t line1_points[] = {
+            {0, 6},
+            {12, 6}
+        };
+        static lv_point_precise_t line2_points[] = {
+            {6, 0},
+            {6, 12}
+        };
+        lv_line_set_points(line1, line1_points, 2);
+        lv_line_set_points(line2, line2_points, 2);
+        lv_obj_set_pos(line1, -3, -3);
+        lv_obj_set_pos(line2, -3, -3);
+        lv_obj_add_flag(min, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+        lv_obj_add_event_cb(min,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
+        lv_label_set_text(text_min,"Min: 0.0");
+        lv_obj_set_pos(bg1,5,5);
+        lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
+        lv_obj_add_style(line1, &style_line, 0);
+        lv_obj_add_style(line2, &style_line, 0);
+        lv_obj_add_style(text_min,  &text_style,  LV_STATE_DEFAULT);
+        lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
+    }else if(pointer == POINTER_CENTER){
+        center = lv_obj_create(thermal_layer);
+        lv_obj_t * line1 = lv_line_create(center);
+        lv_obj_t * line2 = lv_line_create(center);
+        lv_obj_t * bg1 = lv_obj_create(center);
+        text_center = lv_label_create(bg1);
+        lv_obj_set_pos(center, 0, 0);
+        lv_obj_remove_style_all(center);
+        static lv_point_precise_t line1_points[] = {
+            {0, 6},
+            {12, 6}
+        };
+        static lv_point_precise_t line2_points[] = {
+            {6, 0},
+            {6, 12}
+        };
+        lv_line_set_points(line1, line1_points, 2);
+        lv_line_set_points(line2, line2_points, 2);
+        lv_obj_set_pos(line1, -3, -3);
+        lv_obj_set_pos(line2, -3, -3);
+        lv_obj_add_flag(center, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+        lv_obj_add_event_cb(center,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
+        lv_label_set_text(text_center,"Center: 0.0");
+        lv_obj_set_pos(bg1,5,5);
+        lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
+        lv_obj_add_style(line1, &style_line, 0);
+        lv_obj_add_style(line2, &style_line, 0);
+        lv_obj_add_style(text_center,  &text_style,  LV_STATE_DEFAULT);
+        lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
+    }else{
+        log_warning("未定义指针\r\n");
+    }
     
-    //创建屏幕
-    thermal_layer = lv_obj_create(NULL);
-    lv_obj_set_pos(thermal_layer,0,0);
-    lv_obj_set_size(thermal_layer,320,240);
-    lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_CLICKED, NULL);
-
-    //热成像图
-    img = lv_image_create(thermal_layer);
-    lv_image_set_src(img, &thermal_img);
-    lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
-
-    //max指针
-    max = lv_obj_create(thermal_layer);
-    lv_obj_t * line1 = lv_line_create(max);
-    lv_obj_t * line2 = lv_line_create(max);
-    lv_obj_t * bg1 = lv_obj_create(max);
-    text1 = lv_label_create(bg1);
-    lv_obj_set_pos(max, 0, 0);
-    lv_obj_remove_style_all(max);
-    static lv_point_precise_t line1_points[] = {
-        {0, 6},
-        {12, 6}
-    };
-    static lv_point_precise_t line2_points[] = {
-        {6, 0},
-        {6, 12}
-    };
-    lv_line_set_points(line1, line1_points, 2);
-    lv_line_set_points(line2, line2_points, 2);
-    lv_obj_set_pos(line1, -3, -3);
-    lv_obj_set_pos(line2, -3, -3);
-    lv_obj_add_flag(max, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-    lv_obj_add_event_cb(max,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
-    lv_label_set_text(text1,"Max: 0.0");
-    lv_obj_set_pos(bg1,5,5);
-    lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_style(line1, &style_line, 0);
-    lv_obj_add_style(line2, &style_line, 0);
-    lv_obj_add_style(text1,  &text_style,  LV_STATE_DEFAULT);
-    lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
-    
-
-
-
-
-    
-    thermal_layer_group = lv_group_create();
-    lv_group_add_obj(thermal_layer_group,  thermal_layer);
-    extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  thermal_layer_group);
-    
-
-    lv_screen_load_anim(thermal_layer,  LV_SCR_LOAD_ANIM_MOVE_TOP,  100,  0,  true);
-    
-    
-}
-
-void delete_task_thermal_UI()
-{
-    lv_obj_delete(thermal_layer);
 }
 
 
@@ -140,10 +241,25 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 {
     //更新UI
     lv_lock();
-    lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
-    char string[20];
-    sprintf(string,"Max: %0.2f",  temp.max);
-    lv_label_set_text(text1,  string);
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MAX) == SETTINGS_SWITCH_ON){
+        lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
+        char string[20];
+        sprintf(string,"Max: %0.2f",  temp.max);
+        lv_label_set_text(text_max,  string);
+    }
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MIN) == SETTINGS_SWITCH_ON){
+        lv_obj_set_pos(min,  temp_pos.min_x,  temp_pos.min_y);
+        char string[20];
+        sprintf(string,"Min: %0.2f",  temp.min);
+        lv_label_set_text(text_min,  string);
+    }
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_CENTER) == SETTINGS_SWITCH_ON){
+        lv_obj_set_pos(center,  159,  119);
+        char string[20];
+        sprintf(string,"Center: %0.2f",  temp.center);
+        lv_label_set_text(text_center,  string);
+    }
+    
     lv_image_set_src(img, &thermal_img);
     lv_unlock();
 }
@@ -161,10 +277,16 @@ static void screen_key_event_cb(lv_event_t * e)
 
     if(code == LV_EVENT_CLICKED){
         create_menu();
-        task_thermal_suspend();
+        // task_thermal_suspend();
     }else{
         log_warning("未定义事件[%d]\r\n",  code);
     }
+}
+
+
+void anim_thermal_y_cb(void *obj, int32_t y)
+{
+    lv_obj_set_y(obj,  y);
 }
 
 
@@ -237,17 +359,18 @@ void create_menu()
     lv_anim_set_var(&a,  menu_layer);
     lv_anim_set_values(&a,  -240,  -120);
     lv_anim_set_duration(&a, 500);
+    anim_path_bezier3_set(0,1024,0,1024);
     lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
-    lv_anim_set_exec_cb(&a,  anim_menu_x_cb);
+    lv_anim_set_exec_cb(&a,  anim_x_cb);
     lv_anim_start(&a);
 }
 
 
 
-void delete_menu()
+void delete_menu(lv_anim_t * a)
 {
-    //lv_obj_del(menu_layer);
-    task_thermal_resume();
+    lv_obj_del(a->var);
+    // task_thermal_resume();
 }
 
 
@@ -260,7 +383,8 @@ void Thermal_button_event_cb()
     lv_anim_set_values(&a,  -120,  -240);
     lv_anim_set_duration(&a, 500);
     lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
-    lv_anim_set_exec_cb(&a,  anim_menu_x_cb);
+    lv_anim_set_exec_cb(&a,  anim_x_cb);
+    anim_path_bezier3_set(0,1024,0,1024);
     lv_anim_set_completed_cb(&a, delete_menu);
     lv_anim_start(&a);
 
@@ -270,8 +394,8 @@ void Thermal_button_event_cb()
 
 void Settings_button_event_cb()
 {
+    task_thermal_suspend();
     create_settings();
-    delete_task_thermal_UI();
     
 
     extern lv_indev_t * indev;
@@ -344,10 +468,7 @@ static void scroll_event_cb(lv_event_t * e)
     }
 }
 
-void anim_menu_x_cb(void * var, int32_t v)
-{
-    lv_obj_set_x(var,  v);
-}
+
 
 /********************** 菜单 **********************/
 
@@ -376,14 +497,56 @@ void create_settings()
     container = lv_obj_create(settings_layer);
     lv_obj_set_layout(container, LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
+    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
     label = lv_label_create(container);
     lv_label_set_text(label,  "Max");
     sw = lv_switch_create(container);
-    lv_obj_add_event_cb(sw, max_switch_event_handler, LV_EVENT_ALL, NULL);
+    lv_obj_add_event_cb(sw, max_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_group_add_obj(settings_layer_group,  sw);
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MAX) == SETTINGS_SWITCH_ON){
+        lv_obj_add_state(sw, LV_STATE_CHECKED);
+    }
 
-    lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_MOVE_TOP,  150,  0,  true);
+    container = lv_obj_create(settings_layer);
+    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
+    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
+    label = lv_label_create(container);
+    lv_label_set_text(label,  "Min");
+    sw = lv_switch_create(container);
+    lv_obj_add_event_cb(sw, min_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_group_add_obj(settings_layer_group,  sw);
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MIN) == SETTINGS_SWITCH_ON){
+        lv_obj_add_state(sw, LV_STATE_CHECKED);
+    }
+
+    container = lv_obj_create(settings_layer);
+    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
+    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
+    label = lv_label_create(container);
+    lv_label_set_text(label,  "Center");
+    sw = lv_switch_create(container);
+    lv_obj_add_event_cb(sw, center_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
+    lv_group_add_obj(settings_layer_group,  sw);
+    if(settings_get_switch_state(SETTINGS_STATE_SHOW_CENTER) == SETTINGS_SWITCH_ON){
+        lv_obj_add_state(sw, LV_STATE_CHECKED);
+    }
+
+    lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
+
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a,  settings_layer);
+    lv_anim_set_values(&a,  -240,  0);
+    lv_anim_set_duration(&a, 500);
+    anim_path_bezier3_set(0,1024,0,1024);
+    lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a,  anim_thermal_y_cb);
+    lv_anim_start(&a);
 }
 
 void delete_settings()
@@ -395,14 +558,47 @@ void back_btn_event_cb(lv_event_t * e)
 {
     task_thermal_resume();
     create_task_thermal_UI();
-    
-    //lv_screen_load(thermal_layer);
 }
 
 void max_switch_event_handler(lv_event_t * e)
 {
-
+    lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
+    bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
+    if(state == true){
+        settings_set_show_max(SETTINGS_SWITCH_ON);
+    }else if(state == false){
+        settings_set_show_max(SETTINGS_SWITCH_OFF);
+    }else{
+        log_warning("未知状态[%d]\r\n",  state);
+    }
 }
+
+void min_switch_event_handler(lv_event_t * e)
+{
+    lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
+    bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
+    if(state == true){
+        settings_set_show_min(SETTINGS_SWITCH_ON);
+    }else if(state == false){
+        settings_set_show_min(SETTINGS_SWITCH_OFF);
+    }else{
+        log_warning("未知状态[%d]\r\n",  state);
+    }
+}
+
+void center_switch_event_handler(lv_event_t * e)
+{
+    lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
+    bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
+    if(state == true){
+        settings_set_show_center(SETTINGS_SWITCH_ON);
+    }else if(state == false){
+        settings_set_show_center(SETTINGS_SWITCH_OFF);
+    }else{
+        log_warning("未知状态[%d]\r\n",  state);
+    }
+}
+
 
 
 
@@ -410,17 +606,43 @@ void max_switch_event_handler(lv_event_t * e)
 
 /********************** 动画 **********************/
 
+struct
+{
+    int32_t x1;
+    int32_t y1;
+    int32_t x2;
+    int32_t y2;
+} bezier;
+
+void anim_path_bezier3_set(int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+{
+    bezier.x1 = x1;
+    bezier.y1 = y1;
+    bezier.x2 = x2;
+    bezier.y2 = y2;
+}
+
 static int32_t anim_path_bezier3_cb(const lv_anim_t * a)
 {
     uint32_t t = lv_map(a->act_time, 0, a->duration, 0, 1024);
     
-    int32_t step = lv_cubic_bezier(t, 0, 1024, 1024, 1024);
+    int32_t step = lv_cubic_bezier(t, bezier.x1, bezier.y1, bezier.x2, bezier.y2);
     
     int32_t new_value = step * (a->end_value - a->start_value);
     new_value = new_value >> 10;
     new_value += a->start_value;
     
     return new_value;
+}
+
+void anim_x_cb(void * var, int32_t v)
+{
+    lv_obj_set_x(var,  v);
+}
+
+void anim_y_cb(void * var, int32_t v)
+{
+    lv_obj_set_y(var,  v);
 }
 
 

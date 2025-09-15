@@ -1,5 +1,6 @@
 ./objects/ui.o: ..\Apps\UI.c ..\Apps\UI.h \
-  ..\library\thermal_imagery\inc\temperature.h ..\lvgl\src\lvgl.h \
+  ..\library\thermal_imagery\inc\temperature.h \
+  ..\library\thermal_imagery\inc\scale.h ..\lvgl\src\lvgl.h \
   ..\lvgl\src\..\lvgl.h ..\lvgl\src\..\lv_version.h \
   ..\lvgl\src\..\src\lv_init.h ..\lvgl\src\..\src\lv_conf_internal.h \
   ..\lvgl\src\..\src\lv_conf_kconfig.h ..\lvgl\src\core\..\..\lv_conf.h \
@@ -386,4 +387,4 @@
   ..\lvgl\src\..\src\lv_api_map_v8.h \
   ..\lvgl\src\..\src\lv_api_map_v9_0.h \
   ..\lvgl\src\..\src\lv_api_map_v9_1.h ..\lvgl\src\lv_conf_internal.h \
-  ..\inc\log.h ..\Apps\task_thermal.h
+  ..\inc\log.h ..\Apps\settings.h ..\Apps\task_thermal.h

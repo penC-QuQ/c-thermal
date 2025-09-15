@@ -7,6 +7,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "UI.h"
+#include "settings.h"
 
 int32_t x(uint32_t index, float scale_factor);
 int32_t y(uint32_t index, float scale_factor);
@@ -48,6 +49,7 @@ void task_thermal(){
     lv_lock();
     create_task_thermal_UI();
     lv_unlock();
+    
     while(1){
         status = MLX90640_GetFrameData (0x66, mlx90640Frame);   
         tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;

@@ -25,6 +25,7 @@
 /* includes ------------------------------------------------------------------*/
 #include "at32f435_437_int.h"
 #include "xmc_lcd.h"
+#include "usb_dc.h"
 #include "main.h"
 
 /** @addtogroup AT32F435_periph_examples
@@ -143,6 +144,11 @@ void DMA1_Channel1_IRQHandler(void)
     xEventGroupSetBitsFromISR(dma_int_event,DMA1_FDT1_EVENT_BIT,&xHigherPriorityTaskWoken);
     dma_flag_clear(DMA1_FDT1_FLAG);
   }
+}
+
+void OTGFS1_IRQHandler()
+{
+	USBD_IRQHandler(0);
 }
 
 /**

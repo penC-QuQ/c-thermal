@@ -21,6 +21,7 @@
 ".\objects\at32f435_437_pwc.o"
 ".\objects\at32f435_437_adc.o"
 ".\objects\at32f435_437_flash.o"
+".\objects\at32f435_437_acc.o"
 ".\objects\system_at32f435_437.o"
 ".\objects\startup_at32f435_437.o"
 ".\objects\event_groups.o"
@@ -297,6 +298,11 @@
 ".\objects\scale.o"
 ".\objects\temperature.o"
 ".\objects\arm_bilinear_interp_q15.o"
+".\objects\usbd_core.o"
+".\objects\usb_dc_dwc2.o"
+".\objects\usb_glue_at.o"
+".\objects\usbd_video.o"
+".\objects\video_static_yuyv_template.o"
 --library_type=microlib --strict --scatter ".\objects\thermal_camera.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers

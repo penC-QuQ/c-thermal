@@ -38,7 +38,8 @@
   ..\freertos\include\deprecated_definitions.h \
   ..\freertos\include\portmacro.h ..\freertos\include\mpu_wrappers.h \
   ..\freertos\include\event_groups.h ..\freertos\include\timers.h \
-  ..\freertos\include\task.h ..\freertos\include\list.h ..\inc\main.h \
+  ..\freertos\include\task.h ..\freertos\include\list.h \
+  ..\library\CherryUSB\common\usb_dc.h ..\inc\main.h \
   ..\inc\at32f435_437_clock.h ..\inc\power.h ..\inc\log.h \
   ..\inc\encoder.h ..\lvgl\src\lvgl.h ..\lvgl\src\..\lvgl.h \
   ..\lvgl\src\..\lv_version.h ..\lvgl\src\..\src\lv_init.h \

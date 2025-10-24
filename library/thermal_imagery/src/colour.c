@@ -67,6 +67,18 @@ float HLS2RGBvalue(float n1,float n2, float hue)
         return n1;
 }
 
+YUYV_t RGB_To_YUYV(RGB888_t pixel1,  RGB888_t pixel2)
+{
+    YUYV_t yuyv = {0};
+
+    yuyv.Y0 = 0.299*pixel1.data[0] + 0.587*pixel1.data[1] + 0.114*pixel1.data[2];
+    yuyv.U0 = -0.169*pixel1.data[0] - 0.331*pixel1.data[1] + 0.5*pixel1.data[2] + 128;
+    yuyv.Y1 = 0.299*pixel2.data[0] + 0.587*pixel2.data[1] + 0.114*pixel2.data[2];
+    yuyv.V0 = 0.5*pixel1.data[0] - 0.419*pixel1.data[1] - 0.081*pixel1.data[2] + 128;
+
+    return yuyv;
+}
+
 
 
 void Map_Gradient_Ramp(uint16_t *gray_8bit,uint8_t *rgb_24bit){

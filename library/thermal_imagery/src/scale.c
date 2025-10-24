@@ -5,6 +5,7 @@
 
 #include "scale.h"
 #include "stdio.h"
+#include "colour.h"
 
 
 

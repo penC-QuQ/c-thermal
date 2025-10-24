@@ -21,6 +21,7 @@ int32_t max_x,max_y;
 
 uint16_t  img_8bit[768]={0};
 uint8_t img_rgb_24bit[2304];
+YUYV_t img_uvc_yuyv[32*24/2];
 const float scale_factor = 10;
 
 float emissivity = 0.95; 
@@ -65,6 +66,9 @@ void task_thermal(){
         }
 
         Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
+        for(uint16_t i=0;  i<768;  i+=2){
+           img_uvc_yuyv[i/2] = RGB_To_YUYV(((RGB888_t*)img_rgb_24bit)[i],((RGB888_t*)img_rgb_24bit)[i+1]);
+        }
         Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
 
         temp_pos = temperature_get_pos(amplification_img_data);

@@ -34,7 +34,6 @@ TaskHandle_t task_thermal_handle;
 
 
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
-void video_test(uint8_t busid);
 void video_init(uint8_t busid, uintptr_t reg_base);
 
 
@@ -52,7 +51,7 @@ int main(void)
 	uart_print_init(115200);
   Soft_I2C_Init();
   Encoder_Init();
-
+  video_init(0,OTGFS1_BASE);
 	
 
   lv_init();
@@ -63,22 +62,23 @@ int main(void)
   lv_indev_set_type(indev, LV_INDEV_TYPE_KEYPAD); 
   lv_indev_set_read_cb(indev, Encoder_lvgl_indev_cb); 
   
-  video_init(0,OTGFS1_BASE);
+  
 
 
 	printf("初始化完成\r\n");
 
   
-  video_test(0);
-/* 
+  
+  xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
   xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,3,NULL);
   xTaskCreate(task_lvgl,"lvgl",2000,(void*)0,3,NULL);
   xTaskCreate(task_thermal,"thermal",2000,(void*)0,2,  &task_thermal_handle);
   xTaskCreate(task_indev,"indev",100,(void*)0,3,NULL);
   xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
   
+  
 
-  vTaskStartScheduler(); */
+  vTaskStartScheduler();
 }
 
 

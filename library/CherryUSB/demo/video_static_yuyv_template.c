@@ -6,6 +6,7 @@
 #include "usbd_core.h"
 #include "usbd_video.h"
 #include "cherryusb_yuyv.h"
+#include "colour.h"
 
 #define VIDEO_IN_EP  0x81
 #define VIDEO_INT_EP 0x83
@@ -25,8 +26,8 @@
 #define VIDEO_PACKET_SIZE (unsigned int)(((MAX_PAYLOAD_SIZE / 1)) | (0x00 << 11))
 #endif
 
-#define WIDTH  (unsigned int)(64)
-#define HEIGHT (unsigned int)(48)
+#define WIDTH  (unsigned int)(32)
+#define HEIGHT (unsigned int)(24)
 
 #define CAM_FPS        (30)
 #define INTERVAL       (unsigned long)(10000000 / CAM_FPS)
@@ -289,7 +290,8 @@ void video_init(uint8_t busid, uintptr_t reg_base)
 }
 
 USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t packet_buffer[MAX_PAYLOAD_SIZE];
-USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t frame_buffer[32 * 1024];
+//USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t frame_buffer[32 * 1024];
+extern YUYV_t img_uvc_yuyv[32*24/2];
 
 void video_test(uint8_t busid)
 {
@@ -298,8 +300,7 @@ void video_test(uint8_t busid)
     while (1) {
         if (tx_flag) {
             iso_tx_busy = true;
-            memcpy(frame_buffer, cherryusb_yuyv, sizeof(cherryusb_yuyv)); // cherryusb_yuyv is a static yuyv frame buffer, so we need copy it to frame_buffer
-            usbd_video_stream_start_write(busid, VIDEO_IN_EP, packet_buffer, (uint8_t *)frame_buffer, sizeof(cherryusb_yuyv), false);
+            usbd_video_stream_start_write(busid, VIDEO_IN_EP, packet_buffer, (uint8_t *)img_uvc_yuyv, sizeof(img_uvc_yuyv), false);
             while (iso_tx_busy) {
                 if (tx_flag == 0) {
                     break;

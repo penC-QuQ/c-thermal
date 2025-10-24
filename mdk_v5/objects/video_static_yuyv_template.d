@@ -14,4 +14,5 @@
   ..\library\CherryUSB\common\usb_version.h \
   ..\library\CherryUSB\class\video\usbd_video.h \
   ..\library\CherryUSB\class\video\usb_video.h \
-  ..\library\CherryUSB\demo\cherryusb_yuyv.h
+  ..\library\CherryUSB\demo\cherryusb_yuyv.h \
+  ..\library\thermal_imagery\inc\colour.h

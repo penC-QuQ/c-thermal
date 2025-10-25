@@ -67,7 +67,7 @@ void task_thermal(){
 
         Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
         for(uint16_t i=0;  i<768;  i+=2){
-           img_uvc_yuyv[i/2] = RGB_To_YUYV(((RGB888_t*)img_rgb_24bit)[i],((RGB888_t*)img_rgb_24bit)[i+1]);
+           img_uvc_yuyv[i/2] = RGB_To_YUYV_Q(((RGB888_t*)img_rgb_24bit)[i],((RGB888_t*)img_rgb_24bit)[i+1]);
         }
         Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
 

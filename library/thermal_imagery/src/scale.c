@@ -72,14 +72,14 @@ void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t
             RGB888_t p4 = p(w_int2, h_int2);  // 右下
 
             /* 计算插值 */
-            pixel_result.data[0] = avg(	avg(p1.data[0]   ,p2.data[0]   ,w_fract)   ,
-                                        avg(p3.data[0]   ,p4.data[0]   ,w_fract)   ,
+            pixel_result.b = avg(	avg(p1.b   ,p2.b   ,w_fract)   ,
+                                        avg(p3.b   ,p4.b   ,w_fract)   ,
                                         h_fract);
-            pixel_result.data[1] = avg(	avg(p1.data[1]   ,p2.data[1]   ,w_fract)   ,
-                                        avg(p3.data[1]   ,p4.data[1]   ,w_fract)   ,
+            pixel_result.g = avg(	avg(p1.g   ,p2.g   ,w_fract)   ,
+                                        avg(p3.g   ,p4.g   ,w_fract)   ,
                                         h_fract);
-            pixel_result.data[2] = avg(	avg(p1.data[2]   ,p2.data[2]   ,w_fract)   ,
-                                        avg(p3.data[2]   ,p4.data[2]   ,w_fract)   ,
+            pixel_result.r = avg(	avg(p1.r   ,p2.r   ,w_fract)   ,
+                                        avg(p3.r   ,p4.r   ,w_fract)   ,
                                         h_fract);
             
 
@@ -98,9 +98,9 @@ void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t
 inline RGB565_t RGB888_To_RGB565(RGB888_t pixel){
     RGB565_t out;
 
-    out.b = (pixel.data[0]*((31<<8)/255))>>8;
-    out.g = (pixel.data[1]*((63<<8)/255))>>8;
-    out.r = (pixel.data[2]*((31<<8)/255))>>8;
+    out.b = (pixel.b*((31<<8)/255))>>8;
+    out.g = (pixel.g*((63<<8)/255))>>8;
+    out.r = (pixel.r*((31<<8)/255))>>8;
 
     return out;
 }

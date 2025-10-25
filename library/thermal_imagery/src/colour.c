@@ -71,13 +71,38 @@ YUYV_t RGB_To_YUYV(RGB888_t pixel1,  RGB888_t pixel2)
 {
     YUYV_t yuyv = {0};
 
-    yuyv.Y0 = 0.299*pixel1.data[0] + 0.587*pixel1.data[1] + 0.114*pixel1.data[2];
-    yuyv.U0 = -0.169*pixel1.data[0] - 0.331*pixel1.data[1] + 0.5*pixel1.data[2] + 128;
-    yuyv.Y1 = 0.299*pixel2.data[0] + 0.587*pixel2.data[1] + 0.114*pixel2.data[2];
-    yuyv.V0 = 0.5*pixel1.data[0] - 0.419*pixel1.data[1] - 0.081*pixel1.data[2] + 128;
+    yuyv.Y0 = 0.299*pixel1.r + 0.587*pixel1.g + 0.114*pixel1.b;
+    yuyv.U0 = -0.169*pixel1.r - 0.331*pixel1.g + 0.5*pixel1.b + 128;
+    yuyv.Y1 = 0.299*pixel2.r + 0.587*pixel2.g + 0.114*pixel2.b;
+    yuyv.V0 = 0.5*pixel1.r - 0.419*pixel1.g - 0.081*pixel1.b + 128;
 
     return yuyv;
 }
+
+/**
+ * @brief RGB转YUYV(定点运算版本)
+ */
+YUYV_t RGB_To_YUYV_Q(RGB888_t pixel1,  RGB888_t pixel2)
+{
+    YUYV_t yuyv = {0};
+    const int32_t yr_q8 = 0.299*(1<<8);
+    const int32_t yg_q8 = 0.587*(1<<8);
+    const int32_t yb_q8 = 0.114*(1<<8);
+    const int32_t ur_q8 = -0.169*(1<<8);
+    const int32_t ug_q8 = -0.331*(1<<8);
+    const int32_t ub_q8 = 0.5*(1<<8);
+    const int32_t vr_q8 = 0.5*(1<<8);
+    const int32_t vg_q8 = -0.419*(1<<8);
+    const int32_t vb_q8 = -0.081*(1<<8);
+
+    yuyv.Y0 = (yr_q8*pixel1.r + yg_q8*pixel1.g + yb_q8*pixel1.b)>>8;
+    yuyv.U0 = ((ur_q8*pixel1.r + ug_q8*pixel1.g + ub_q8*pixel1.b)>>8) + 128;
+    yuyv.Y1 = (yr_q8*pixel2.r + yg_q8*pixel2.g + yb_q8*pixel2.b)>>8;
+    yuyv.V0 = ((vr_q8*pixel1.r + vg_q8*pixel1.g + vb_q8*pixel1.b)>>8) + 128;
+
+    return yuyv;
+}
+
 
 
 

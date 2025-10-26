@@ -835,7 +835,7 @@ int usbd_video_stream_start_write(uint8_t busid, uint8_t ep, uint8_t *ep_buf, ui
     if ((usb_device_is_configured(busid) == 0) || (stream_len == 0)) {
         return -1;
     }
-
+    
     g_usbd_video[busid].ep_buf = ep_buf;
     g_usbd_video[busid].stream_buf = stream_buf;
     g_usbd_video[busid].stream_len = stream_len;

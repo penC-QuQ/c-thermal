@@ -426,4 +426,4 @@
   ..\library\thermal_imagery\inc\colour.h \
   ..\library\thermal_imagery\inc\scale.h \
   ..\library\thermal_imagery\inc\temperature.h ..\Apps\UI.h \
-  ..\Apps\settings.h
+  ..\Apps\settings.h ..\Apps\task_usb.h

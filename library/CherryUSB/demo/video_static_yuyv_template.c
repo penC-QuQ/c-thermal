@@ -7,6 +7,7 @@
 #include "usbd_video.h"
 #include "cherryusb_yuyv.h"
 #include "colour.h"
+#include "main.h"
 
 #define VIDEO_IN_EP  0x81
 #define VIDEO_INT_EP 0x83
@@ -88,9 +89,9 @@ static const uint8_t device_quality_descriptor[] = {
 
 static const char *string_descriptors[] = {
     (const char[]){ 0x09, 0x04 }, /* Langid */
-    "CherryUSB",                  /* Manufacturer */
-    "CherryUSB UVC DEMO",         /* Product */
-    "2022123456",                 /* Serial Number */
+    "penC_QuQ",                  /* Manufacturer */
+    "C-thermal",         /* Product */
+    "114514",                 /* Serial Number */
 };
 
 static const uint8_t *device_descriptor_callback(uint8_t speed)
@@ -295,17 +296,10 @@ extern YUYV_t img_uvc_yuyv[32*24/2];
 
 void video_test(uint8_t busid)
 {
-    memset(packet_buffer, 0, sizeof(packet_buffer));
-
-    while (1) {
-        if (tx_flag) {
+    if (tx_flag) {
+        if(!iso_tx_busy) {
             iso_tx_busy = true;
-            usbd_video_stream_start_write(busid, VIDEO_IN_EP, packet_buffer, (uint8_t *)img_uvc_yuyv, sizeof(img_uvc_yuyv), false);
-            while (iso_tx_busy) {
-                if (tx_flag == 0) {
-                    break;
-                }
-            }
+            usbd_video_stream_start_write(busid, VIDEO_IN_EP, packet_buffer, (uint8_t *)img_uvc_yuyv, sizeof(img_uvc_yuyv), true);
         }
     }
 }

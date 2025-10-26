@@ -22,12 +22,44 @@ Dialog DLL:      TCM.DLL V1.56.6.0
  
 <h2>Project:</h2>
 D:\MyProgram\MCU\c-thermal\mdk_v5\thermal_camera.uvprojx
-Project File Date:  10/25/2025
+Project File Date:  10/26/2025
 
 <h2>Output:</h2>
 *** Using Compiler 'V6.24', folder: 'D:\Program Files\Keil_v5\ARM\ARMCLANG\Bin'
 Build target 'thermal_camera'
-".\objects\thermal_camera.axf" - 0 Error(s), 0 Warning(s).
+../library/CherryUSB/demo/video_static_yuyv_template.c(97): warning: unused parameter 'speed' [-Wunused-parameter]
+   97 | static const uint8_t *device_descriptor_callback(uint8_t speed)
+      |                                                          ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(102): warning: unused parameter 'speed' [-Wunused-parameter]
+  102 | static const uint8_t *config_descriptor_callback(uint8_t speed)
+      |                                                          ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(107): warning: unused parameter 'speed' [-Wunused-parameter]
+  107 | static const uint8_t *device_quality_descriptor_callback(uint8_t speed)
+      |                                                                  ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(112): warning: unused parameter 'speed' [-Wunused-parameter]
+  112 | static const char *string_descriptor_callback(uint8_t speed, uint8_t index)
+      |                                                       ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(219): warning: unused parameter 'busid' [-Wunused-parameter]
+  219 | static void usbd_event_handler(uint8_t busid, uint8_t event)
+      |                                        ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(246): warning: unused parameter 'busid' [-Wunused-parameter]
+  246 | void usbd_video_open(uint8_t busid, uint8_t intf)
+      |                              ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(246): warning: unused parameter 'intf' [-Wunused-parameter]
+  246 | void usbd_video_open(uint8_t busid, uint8_t intf)
+      |                                             ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(252): warning: unused parameter 'busid' [-Wunused-parameter]
+  252 | void usbd_video_close(uint8_t busid, uint8_t intf)
+      |                               ^
+../library/CherryUSB/demo/video_static_yuyv_template.c(252): warning: unused parameter 'intf' [-Wunused-parameter]
+  252 | void usbd_video_close(uint8_t busid, uint8_t intf)
+      |                                              ^
+9 warnings generated.
+compiling video_static_yuyv_template.c...
+linking...
+Program Size: Code=236912 RO-data=19620 RW-data=2880 ZI-data=369632  
+FromELF: creating hex file...
+".\objects\thermal_camera.axf" - 0 Error(s), 9 Warning(s).
 
 <h2>Software Packages used:</h2>
 
@@ -40,7 +72,7 @@ Package Vendor: ArteryTek
   D:/Program Datas/keilArmPacks/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include
 
 <h2>Collection of Component Files used:</h2>
-Build Time Elapsed:  00:00:04
+Build Time Elapsed:  00:00:05
 </pre>
 </body>
 </html>

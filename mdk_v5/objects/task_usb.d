@@ -422,4 +422,5 @@
   ..\lvgl\src\..\src\lv_api_map_v9_0.h \
   ..\lvgl\src\..\src\lv_api_map_v9_1.h ..\lvgl\src\lv_conf_internal.h \
   ..\inc\i2c_application.h ..\inc\soft_i2c.h \
-  ..\lvgl\examples\porting\lv_port_disp.h ..\Apps\Apps.h
+  ..\lvgl\examples\porting\lv_port_disp.h ..\Apps\Apps.h \
+  ..\Apps\task_usb.h

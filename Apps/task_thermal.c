@@ -8,12 +8,14 @@
 #include "task.h"
 #include "UI.h"
 #include "settings.h"
+#include "task_usb.h"
 
 int32_t x(uint32_t index, float scale_factor);
 int32_t y(uint32_t index, float scale_factor);
 
 
 extern TaskHandle_t task_thermal_handle;
+extern SemaphoreHandle_t frame_finish;
 
 
 
@@ -66,9 +68,12 @@ void task_thermal(){
         }
 
         Map_Gradient_Ramp(img_8bit,img_rgb_24bit);
+
         for(uint16_t i=0;  i<768;  i+=2){
            img_uvc_yuyv[i/2] = RGB_To_YUYV_Q(((RGB888_t*)img_rgb_24bit)[i],((RGB888_t*)img_rgb_24bit)[i+1]);
         }
+        task_usb_frame_finish();
+
         Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
 
         temp_pos = temperature_get_pos(amplification_img_data);
@@ -79,7 +84,7 @@ void task_thermal(){
         
         
 
-        vTaskDelay(20);
+        //vTaskDelay(20);
     }
 }
 

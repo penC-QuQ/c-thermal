@@ -22,11 +22,33 @@ Dialog DLL:      TCM.DLL V1.56.6.0
  
 <h2>Project:</h2>
 D:\MyProgram\MCU\c-thermal\mdk_v5\thermal_camera.uvprojx
-Project File Date:  10/26/2025
+Project File Date:  10/29/2025
 
 <h2>Output:</h2>
 *** Using Compiler 'V6.24', folder: 'D:\Program Files\Keil_v5\ARM\ARMCLANG\Bin'
 Build target 'thermal_camera'
+compiling ffsystem.c...
+compiling task_print_sys_status.c...
+compiling diskio.c...
+compiling task_lvgl.c...
+compiling task_indev.c...
+compiling task_usb.c...
+compiling task_battery_monitor.c...
+../src/at32f435_437_int.c(28): warning: In file included from...
+../library/CherryUSB/common\usb_dc.h(59): warning: declaration of 'struct usb_endpoint_descriptor' will not be visible outside of this function [-Wvisibility]
+   59 | int usbd_ep_open(uint8_t busid, const struct usb_endpoint_descriptor *ep);
+      |                                              ^
+1 warning generated.
+compiling at32f435_437_int.c...
+../src/main.c(90): warning: unused parameter 'xTask' [-Wunused-parameter]
+   90 | void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName ){
+      |                                                  ^
+../src/main.c(99): warning: unused parameter 'busid' [-Wunused-parameter]
+   99 | void usb_dc_low_level_init(uint8_t busid)
+      |                                    ^
+2 warnings generated.
+compiling main.c...
+compiling task_thermal.c...
 ../library/CherryUSB/demo/video_static_yuyv_template.c(97): warning: unused parameter 'speed' [-Wunused-parameter]
    97 | static const uint8_t *device_descriptor_callback(uint8_t speed)
       |                                                          ^
@@ -56,10 +78,11 @@ Build target 'thermal_camera'
       |                                              ^
 9 warnings generated.
 compiling video_static_yuyv_template.c...
+compiling ff.c...
 linking...
-Program Size: Code=236912 RO-data=19620 RW-data=2880 ZI-data=369632  
+Program Size: Code=247524 RO-data=19620 RW-data=2880 ZI-data=371392  
 FromELF: creating hex file...
-".\objects\thermal_camera.axf" - 0 Error(s), 9 Warning(s).
+".\objects\thermal_camera.axf" - 0 Error(s), 12 Warning(s).
 
 <h2>Software Packages used:</h2>
 
@@ -72,7 +95,7 @@ Package Vendor: ArteryTek
   D:/Program Datas/keilArmPacks/ArteryTek/AT32F435_437_DFP/2.2.3/Device/Include
 
 <h2>Collection of Component Files used:</h2>
-Build Time Elapsed:  00:00:05
+Build Time Elapsed:  00:00:06
 </pre>
 </body>
 </html>

@@ -420,8 +420,9 @@
   ..\lvgl\src\..\src\lv_api_map_v8.h \
   ..\lvgl\src\..\src\lv_api_map_v9_0.h \
   ..\lvgl\src\..\src\lv_api_map_v9_1.h ..\lvgl\src\lv_conf_internal.h \
-  ..\inc\i2c_application.h ..\inc\soft_i2c.h \
-  ..\lvgl\examples\porting\lv_port_disp.h \
+  ..\inc\i2c_application.h ..\inc\soft_i2c.h ..\inc\at32_sdio.h \
+  ..\lvgl\examples\porting\lv_port_disp.h ..\library\ff16\ff.h \
+  ..\library\ff16\ffconf.h \
   ..\library\mlx90640-library-master\headers\MLX90640_API.h \
   ..\library\thermal_imagery\inc\colour.h \
   ..\library\thermal_imagery\inc\scale.h \

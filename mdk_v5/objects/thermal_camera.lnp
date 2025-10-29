@@ -9,6 +9,7 @@
 ".\objects\encoder.o"
 ".\objects\power.o"
 ".\objects\battery.o"
+".\objects\at32_sdio.o"
 ".\objects\at32f435_437_board.o"
 ".\objects\at32f435_437_crm.o"
 ".\objects\at32f435_437_usart.o"
@@ -22,6 +23,7 @@
 ".\objects\at32f435_437_adc.o"
 ".\objects\at32f435_437_flash.o"
 ".\objects\at32f435_437_acc.o"
+".\objects\at32f435_437_sdio.o"
 ".\objects\system_at32f435_437.o"
 ".\objects\startup_at32f435_437.o"
 ".\objects\event_groups.o"
@@ -304,6 +306,9 @@
 ".\objects\usb_glue_at.o"
 ".\objects\usbd_video.o"
 ".\objects\video_static_yuyv_template.o"
+".\objects\diskio.o"
+".\objects\ff.o"
+".\objects\ffsystem.o"
 --library_type=microlib --strict --scatter ".\objects\thermal_camera.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers

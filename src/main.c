@@ -33,6 +33,7 @@ lv_indev_t * indev;
 TaskHandle_t task_thermal_handle;
 
 FATFS fs;
+FRESULT fr;
 
 
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
@@ -54,27 +55,35 @@ int main(void)
 	uart_print_init(115200);
 	Soft_I2C_Init();
 	Encoder_Init();
+
+
 	video_init(0,OTGFS1_BASE);
 	
 
 	lv_init();
 	lv_port_disp_init(); 
 
+	fr = f_mount(&fs,  "1:",  1);
+	if (fr == FR_OK) {
+		printf("sdc挂载完成\r\n");
+	} else {
+		printf("sdc挂载失败[%d]\r\n", fr);
+	}
+
 	// 配置输入设备拨轮
 	indev = lv_indev_create();
 	lv_indev_set_type(indev, LV_INDEV_TYPE_KEYPAD); 
-	lv_indev_set_read_cb(indev, Encoder_lvgl_indev_cb); 
+	lv_indev_set_read_cb(indev, lvgl_indev_read_cb); 
 	
 	
 
 
 	printf("初始化完成\r\n");
 
-	fatfs_test();
 	
 	xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
 	xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,3,NULL);
-	xTaskCreate(task_lvgl,"lvgl",2000,(void*)0,3,NULL);
+	xTaskCreate(task_lvgl,"lvgl",2500,(void*)0,3,NULL);
 	xTaskCreate(task_thermal,"thermal",2000,(void*)0,2,  &task_thermal_handle);
 	xTaskCreate(task_indev,"indev",100,(void*)0,3,NULL);
 	xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
@@ -136,36 +145,3 @@ void usb_dc_low_level_init(uint8_t busid)
 	nvic_irq_enable(OTGFS1_IRQn, 0, 0);
 }
 
-
-
-void fatfs_test()
-{
-	FRESULT fr;
-	
-	FIL file;
-	uint8_t buffer[256] = {0};
-	uint32_t read_bytes = 0;
-
-	fr = f_mount(&fs,  "1:",  1);
-	if (fr == FR_OK) {
-		printf("sdc挂载完成\r\n");
-	} else {
-		printf("sdc挂载失败[%d]\r\n", fr);
-	}
-	fr = f_open(&file,  "1:config/info.txt",  FA_READ);
-	if (fr == FR_OK) {
-		printf("文件打开成功\r\n");
-	} else {
-		printf("文件打开失败[%d]\r\n", fr);
-	}
-	fr = f_read(&file,  (void*)buffer,  20,  &read_bytes);
-	if (fr == FR_OK) {
-		printf("读取完成\r\n");
-	} else {
-		printf("读取失败[%d]\r\n", fr);
-	}
-	for (uint16_t i=0;  i<20;  i++) {
-		printf("%c",  buffer[i]);
-	}
-	printf("\r\n");
-}

@@ -6,27 +6,27 @@ float HLS2RGBvalue(float n1,float n2, float hue);
 
 
 /**
- * ½«HLSÑÕÉ«¿Õ¼ä×ª»»ÎªRGBÑÕÉ«¿Õ¼ä
- * @param r Ö¸ÏòºìÉ«·ÖÁ¿µÄÖ¸Õë£¬ÓÃÓÚ·µ»Ø×ª»»ºóµÄRÖµ(0-255)
- * @param g Ö¸ÏòÂÌÉ«·ÖÁ¿µÄÖ¸Õë£¬ÓÃÓÚ·µ»Ø×ª»»ºóµÄGÖµ(0-255)
- * @param b Ö¸ÏòÀ¶É«·ÖÁ¿µÄÖ¸Õë£¬ÓÃÓÚ·µ»Ø×ª»»ºóµÄBÖµ(0-255)
- * @param h É«ÏàÖµ£¬·¶Î§Í¨³£Îª0-360¶È
- * @param l ÁÁ¶ÈÖµ£¬·¶Î§Îª0-1
- * @param s ±¥ºÍ¶ÈÖµ£¬·¶Î§Îª0-1
+ * å°†HLSé¢œè‰²ç©ºé—´è½¬æ¢ä¸ºRGBé¢œè‰²ç©ºé—´
+ * @param r æŒ‡å‘çº¢è‰²åˆ†é‡çš„æŒ‡é’ˆï¼Œç”¨äºè¿”å›è½¬æ¢åçš„Rå€¼(0-255)
+ * @param g æŒ‡å‘ç»¿è‰²åˆ†é‡çš„æŒ‡é’ˆï¼Œç”¨äºè¿”å›è½¬æ¢åçš„Gå€¼(0-255)
+ * @param b æŒ‡å‘è“è‰²åˆ†é‡çš„æŒ‡é’ˆï¼Œç”¨äºè¿”å›è½¬æ¢åçš„Bå€¼(0-255)
+ * @param h è‰²ç›¸å€¼ï¼ŒèŒƒå›´é€šå¸¸ä¸º0-360åº¦
+ * @param l äº®åº¦å€¼ï¼ŒèŒƒå›´ä¸º0-1
+ * @param s é¥±å’Œåº¦å€¼ï¼ŒèŒƒå›´ä¸º0-1
  */
 void HLS2RGB( uint8_t *r, uint8_t *g, uint8_t *b, float h, float l, float s)
 {
     float cmax,cmin;
  
-    // ¸ù¾İÁÁ¶ÈºÍ±¥ºÍ¶È¼ÆËãRGBµÄ×î´óÖµºÍ×îĞ¡Öµ
+    // æ ¹æ®äº®åº¦å’Œé¥±å’Œåº¦è®¡ç®—RGBçš„æœ€å¤§å€¼å’Œæœ€å°å€¼
     if(l <= 0.5)
         cmax = l*(1+s);
     else
         cmax = l*(1-s)+s;
     cmin = 2*l-cmax;
  
-    // Èç¹û±¥ºÍ¶ÈÎª0£¬ËµÃ÷ÊÇ»ÒÉ«£¬Ö±½Ó¼ÆËãRGBÖµ
-    // ·ñÔòÍ¨¹ıHLS2RGBvalueº¯Êı¼ÆËã¸÷¸öÑÕÉ«·ÖÁ¿
+    // å¦‚æœé¥±å’Œåº¦ä¸º0ï¼Œè¯´æ˜æ˜¯ç°è‰²ï¼Œç›´æ¥è®¡ç®—RGBå€¼
+    // å¦åˆ™é€šè¿‡HLS2RGBvalueå‡½æ•°è®¡ç®—å„ä¸ªé¢œè‰²åˆ†é‡
     if(s == 0){
         *r = *g = *b = l*255;
     }else{
@@ -38,25 +38,25 @@ void HLS2RGB( uint8_t *r, uint8_t *g, uint8_t *b, float h, float l, float s)
 
 
 /**
- * @brief ½«HLSÉ«²Ê¿Õ¼äÖĞµÄÉ«ÏàÖµ×ª»»ÎªRGBÉ«²Ê¿Õ¼äÖĞµÄÖµ
+ * @brief å°†HLSè‰²å½©ç©ºé—´ä¸­çš„è‰²ç›¸å€¼è½¬æ¢ä¸ºRGBè‰²å½©ç©ºé—´ä¸­çš„å€¼
  * 
- * ¸Ãº¯ÊıÊÇHLSµ½RGB×ª»»Ëã·¨µÄÒ»²¿·Ö£¬¸ù¾İ¸ø¶¨µÄn1¡¢n2²ÎÊıºÍÉ«ÏàÖµ£¬
- * ¼ÆËã³ö¶ÔÓ¦µÄRGBÖµµÄÒ»¸ö·ÖÁ¿
+ * è¯¥å‡½æ•°æ˜¯HLSåˆ°RGBè½¬æ¢ç®—æ³•çš„ä¸€éƒ¨åˆ†ï¼Œæ ¹æ®ç»™å®šçš„n1ã€n2å‚æ•°å’Œè‰²ç›¸å€¼ï¼Œ
+ * è®¡ç®—å‡ºå¯¹åº”çš„RGBå€¼çš„ä¸€ä¸ªåˆ†é‡
  * 
- * @param n1 HLSÉ«²Ê¿Õ¼ä×ª»»µÄ¸¨Öú²ÎÊı1
- * @param n2 HLSÉ«²Ê¿Õ¼ä×ª»»µÄ¸¨Öú²ÎÊı2
- * @param hue É«ÏàÖµ£¬·¶Î§Ó¦ÔÚ0-360¶ÈÖ®¼ä
- * @return float ·µ»Ø¼ÆËãµÃµ½µÄRGBÖµ·ÖÁ¿£¬·¶Î§ÔÚ0-1Ö®¼ä
+ * @param n1 HLSè‰²å½©ç©ºé—´è½¬æ¢çš„è¾…åŠ©å‚æ•°1
+ * @param n2 HLSè‰²å½©ç©ºé—´è½¬æ¢çš„è¾…åŠ©å‚æ•°2
+ * @param hue è‰²ç›¸å€¼ï¼ŒèŒƒå›´åº”åœ¨0-360åº¦ä¹‹é—´
+ * @return float è¿”å›è®¡ç®—å¾—åˆ°çš„RGBå€¼åˆ†é‡ï¼ŒèŒƒå›´åœ¨0-1ä¹‹é—´
  */
 float HLS2RGBvalue(float n1,float n2, float hue)
 {
-    // ±ê×¼»¯É«ÏàÖµµ½0-360¶È·¶Î§ÄÚ
+    // æ ‡å‡†åŒ–è‰²ç›¸å€¼åˆ°0-360åº¦èŒƒå›´å†…
     if(hue > 360)
         hue -= 360;
     else if(hue < 0)
         hue += 360;
         
-    // ¸ù¾İÉ«ÏàÖµËùÔÚÇø¼ä¼ÆËãRGB·ÖÁ¿Öµ
+    // æ ¹æ®è‰²ç›¸å€¼æ‰€åœ¨åŒºé—´è®¡ç®—RGBåˆ†é‡å€¼
     if(hue < 60)
         return n1+(n2-n1)*hue/60;
     else if(hue < 180)
@@ -80,7 +80,7 @@ YUYV_t RGB_To_YUYV(RGB888_t pixel1,  RGB888_t pixel2)
 }
 
 /**
- * @brief RGB×ªYUYV(¶¨µãÔËËã°æ±¾)
+ * @brief RGBè½¬YUYV(å®šç‚¹è¿ç®—ç‰ˆæœ¬)
  */
 YUYV_t RGB_To_YUYV_Q(RGB888_t pixel1,  RGB888_t pixel2)
 {
@@ -104,12 +104,50 @@ YUYV_t RGB_To_YUYV_Q(RGB888_t pixel1,  RGB888_t pixel2)
 }
 
 
+static int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out)
+{
+    
+    if(max_in >= min_in && x >= max_in) return max_out;
+    if(max_in >= min_in && x <= min_in) return min_out;
 
+    if(max_in <= min_in && x <= max_in) return max_out;
+    if(max_in <= min_in && x >= min_in) return min_out;
 
-void Map_Gradient_Ramp(uint16_t *gray_8bit,uint8_t *rgb_24bit){
+    int32_t delta_in = max_in - min_in;
+    int32_t delta_out = max_out - min_out;
+
+    return ((x - min_in) * delta_out) / delta_in + min_out;
+}
+
+void Map_Gradient_Ramp(uint16_t *gray_8bit,RGB888_t *rgb_24bit) {
+    float h,l,s;
+    
+    
     for(uint32_t i = 0;    i<768;    i++){
-        HLS2RGB(rgb_24bit+2,	rgb_24bit +1,	rgb_24bit,	((float)((240<<16)-(*gray_8bit)*(240))/(1<<16)),	((float)( (uint32_t)(0.1*(1<<16)) + ( ( (*gray_8bit) * (uint32_t)((0.5-0.1)*(1<<16)) )>>16))/(1<<16)),	1);
-        rgb_24bit += 3;
+        h = (float)((240<<16) - map(*gray_8bit,  0,  1<<16,  0,  240<<16))/(1<<16);
+        l = (float)map(*gray_8bit,  0,  1<<16,  0.05*(1<<16),  0.5*(1<<16))/(1<<16);
+        s = (float)map(*gray_8bit,  0,  1<<16,  1*(1<<16),  1*(1<<16))/(1<<16);
+
+        HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
+        
+        rgb_24bit++;
         gray_8bit++;
     }
+}
+
+unsigned long BGR_To_RGB(RGB888_t BGR) {
+    union{
+        unsigned long data;
+        struct {
+            unsigned char r;
+            unsigned char g;
+            unsigned char b;
+        } ch;
+    } RGB;
+
+    RGB.ch.r = BGR.r;
+    RGB.ch.g = BGR.g;
+    RGB.ch.b = BGR.b;
+
+    return RGB.data;
 }

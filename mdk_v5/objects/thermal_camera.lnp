@@ -309,6 +309,7 @@
 ".\objects\diskio.o"
 ".\objects\ff.o"
 ".\objects\ffsystem.o"
+".\objects\image.o"
 --library_type=microlib --strict --scatter ".\objects\thermal_camera.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers

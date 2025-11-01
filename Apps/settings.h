@@ -2,30 +2,32 @@
 #define __SETTINGS_H_
 
 typedef enum {
-    SETTINGS_STATE_SHOW_MAX = 0,
-    SETTINGS_STATE_SHOW_MIN,
-    SETTINGS_STATE_SHOW_CENTER,
-} settings_state_t;
+    SETTINGS_SWITCH_STATE_OFF = 0,
+    SETTINGS_SWITCH_STATE_ON
+} settings_switch_state_t;
+
+typedef unsigned long settings_u32_t;
 
 typedef enum {
-    SETTINGS_SWITCH_OFF = 0,
-    SETTINGS_SWITCH_ON
-} settings_switch_t;
+    SETTINGS_CONFIG_SWITCH_SHOW_MAX = 0,
+    SETTINGS_CONFIG_SWITCH_SHOW_MIN,
+    SETTINGS_CONFIG_SWITCH_SHOW_CENTER,
+    SETTINGS_CONFIG_U32_,
+} settings_config_t;
+
 
 typedef struct {
-    settings_switch_t show_max;     //显示最高温度
-    settings_switch_t show_min;     //显示最低温度
-    settings_switch_t show_center;  //显示中心温度
+    settings_u32_t show_max;     //显示最高温度
+    settings_u32_t show_min;     //显示最低温度
+    settings_u32_t show_center;  //显示中心温度
 } settings_thermal_t;
 
 typedef struct {
     settings_thermal_t thermal;
 } settings_t;
 
-settings_switch_t settings_get_switch_state(settings_state_t state);
-void settings_set_show_max(settings_switch_t enable);
-void settings_set_show_min(settings_switch_t enable);
-void settings_set_show_center(settings_switch_t enable);
+settings_u32_t settings_get_config(settings_config_t config);
+void settings_set_config(settings_config_t config,   settings_u32_t data);
 
 
 #endif

@@ -7,10 +7,18 @@
 
 #define get_power_key_status() gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)
 
-void Power_Pin_Init();
-void Power_Key_Init();
+static void Power_Pin_Init();
+static void Power_Key_Init();
 
-void Power_Init(){
+static void Power_Key_Long_Press();
+static void Power_Key_Click();
+
+
+static int8_t power_pin_last_state = 0;
+
+
+
+void Power_Init() {
     Power_Pin_Init();
     Power_Key_Init();
 	
@@ -20,7 +28,7 @@ void Power_Init(){
 /**
  * @brief 初始化电源控制引脚
  */
-void Power_Pin_Init(){
+static void Power_Pin_Init(){
     gpio_init_type gpio_initstruct;
 
     /**********使能GPIO时钟**********/
@@ -38,7 +46,7 @@ void Power_Pin_Init(){
 /**
  * @brief 初始化电源键引脚
  */
-void Power_Key_Init(){
+static void Power_Key_Init(){
     gpio_init_type gpio_initstruct;
 
     /**********使能GPIO时钟**********/
@@ -93,18 +101,52 @@ void Power_StartingUp(){
     
 }
 
+int8_t Power_Get_Key_Last_State() {
+    int8_t temp;
+
+    temp = power_pin_last_state;
+    power_pin_last_state = -1;
+    return temp;
+}
+
 /**
  * @brief 电源键逻辑处理函数
  * @param time 调用周期（ms）
  */
-void Power_Handle(uint16_t time){
+void Power_Handle(uint16_t time) {
     static uint16_t cnt = 0;
 
-    if(get_power_key_status() == SET){
+    if (get_power_key_status() == SET) {
+        power_pin_last_state = 1;
         cnt++;
-        if(cnt == 2000/time)Power_Showdown();
-    }else{
+        if (cnt >= 2000/time) {
+            Power_Key_Long_Press();
+            cnt = 0;
+        }
+    } else {
+        power_pin_last_state = 0;
+
+        if (cnt >= 5/time) {
+            Power_Key_Click();
+        }
+
         cnt = 0;
     }
+    
+}
+
+/**
+ * @brief 电源键长按回调函数
+ */
+static void Power_Key_Long_Press()
+{
+    Power_Showdown();
+}
+
+/**
+ * @brief 电源键单击回调函数
+ */
+static void Power_Key_Click()
+{
     
 }

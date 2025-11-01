@@ -35,6 +35,7 @@ typedef enum {
     LV_KEY_PREV      = 11,  /*0x0B, '*/
     LV_KEY_HOME      = 2,   /*0x02, STX*/
     LV_KEY_END       = 3,   /*0x03, ETX*/
+    LV_KEY_POWER     = 5,
 } lv_key_t;
 
 /**********************

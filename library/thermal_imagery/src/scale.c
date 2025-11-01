@@ -48,28 +48,40 @@ void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t
     RGB888_t pixel_result;
     int32_t h_max = orginal_h*scale_factor;
     int32_t w_max = orginal_w*scale_factor;
+    int32_t h_scale;
+    int32_t h_int;
+    int32_t h_fract;
+    int32_t h_int2;
+    int32_t w_scale;
+    int32_t w_int;
+    int32_t w_fract;
+    int32_t w_int2;
+    RGB888_t p1,p2,p3,p4;
 
     for(int32_t h=0; h < h_max; h++){
+        //缩放h到原图位置
+        h_scale = (h<<16)/scale_h_q; //Q8.8
+
+        //提取h的整数部分和小数部分
+        h_int = h_scale & ~0xFF;	//整数 Q.8
+        h_fract = h_scale & 0xFF;	//小数 Q.8
+        h_int2 = h_int + ((h_fract > 0) ? 1<<8 : 0);
+
         for(int32_t w=0; w < w_max; w++){
-            //缩放w,h到原图位置
-            int32_t w_scale = (w<<16)/scale_w_q; //Q8.8
-            int32_t h_scale = (h<<16)/scale_h_q; //Q8.8
+            //缩放w到原图位置
+             w_scale = (w<<16)/scale_w_q; //Q8.8
 
-            //提取w,h的整数部分和小数部分
-            int32_t w_int = w_scale & ~0xFF;  //整数 Q.8
-            int32_t h_int = h_scale & ~0xFF;	//整数 Q.8
-            int32_t w_fract = w_scale & 0xFF;  	//小数 Q.8
-            int32_t h_fract = h_scale & 0xFF;	//小数 Q.8
-
-
-            int32_t w_int2 = w_int + ((w_fract > 0) ? 1<<8 : 0);
-            int32_t h_int2 = h_int + ((h_fract > 0) ? 1<<8 : 0);
+            //提取w的整数部分和小数部分
+            w_int = w_scale & ~0xFF;  //整数 Q.8
+            w_fract = w_scale & 0xFF;  	//小数 Q.8
+            w_int2 = w_int + ((w_fract > 0) ? 1<<8 : 0);
+            
 
             //获取周围的四个点
-            RGB888_t p1 = p(w_int, h_int);    // 左上
-            RGB888_t p2 = p(w_int2, h_int);   // 右上
-            RGB888_t p3 = p(w_int, h_int2);   // 左下
-            RGB888_t p4 = p(w_int2, h_int2);  // 右下
+            p1 = p(w_int, h_int);    // 左上
+            p2 = p(w_int2, h_int);   // 右上
+            p3 = p(w_int, h_int2);   // 左下
+            p4 = p(w_int2, h_int2);  // 右下
 
             /* 计算插值 */
             pixel_result.b = avg(	avg(p1.b   ,p2.b   ,w_fract)   ,

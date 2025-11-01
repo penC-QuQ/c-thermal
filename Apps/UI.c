@@ -4,6 +4,8 @@
 #include "log.h"
 #include "settings.h"
 #include "task_thermal.h"
+#include "image.h"
+#include "colour.h"
 
 typedef enum {
     POINTER_MAX = 0,
@@ -16,24 +18,25 @@ void delete_task_thermal_UI();
 void create_pointer(pointer_t pointer);
 static void ext_draw_size_event_cb(lv_event_t * e);
 static void screen_key_event_cb(lv_event_t * e);
+static void screen_click_event_cb(lv_event_t * e);
 
 void create_menu();
 void delete_menu();
-void Thermal_button_event_cb();
-void Settings_button_event_cb();
+static void Thermal_button_event_cb();
+static void Settings_button_event_cb();
 static void scroll_event_cb(lv_event_t * e);
 
 void create_settings();
 void delete_settings();
-void back_btn_event_cb(lv_event_t * e);
-void max_switch_event_handler(lv_event_t * e);
-void min_switch_event_handler(lv_event_t * e);
-void center_switch_event_handler(lv_event_t * e);
+static void back_btn_event_cb(lv_event_t * e);
+static void max_switch_event_handler(lv_event_t * e);
+static void min_switch_event_handler(lv_event_t * e);
+static void center_switch_event_handler(lv_event_t * e);
 
-void anim_path_bezier3_set(int32_t x1, int32_t y1, int32_t x2, int32_t y2);
+static void anim_path_bezier3_set(int32_t x1, int32_t y1, int32_t x2, int32_t y2);
 static int32_t anim_path_bezier3_cb(const lv_anim_t * a);
-void anim_y_cb(void * var, int32_t v);
-void anim_x_cb(void * var, int32_t v);
+static void anim_y_cb(void * var, int32_t v);
+static void anim_x_cb(void * var, int32_t v);
 
 lv_group_t *settings_layer_group;
 
@@ -69,7 +72,8 @@ void create_task_thermal_UI()
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
     lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_KEY, NULL);
 
     //热成像图
     img = lv_image_create(thermal_layer);
@@ -77,13 +81,13 @@ void create_task_thermal_UI()
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
     //max指针
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MAX) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
         create_pointer(POINTER_MAX);
     }
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MIN) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON) {
         create_pointer(POINTER_MIN);
     }
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_CENTER) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
         create_pointer(POINTER_CENTER);
     }
 
@@ -241,19 +245,19 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 {
     //更新UI
     lv_lock();
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MAX) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
         char string[20];
         sprintf(string,"Max: %0.2f",  temp.max);
         lv_label_set_text(text_max,  string);
     }
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MIN) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(min,  temp_pos.min_x,  temp_pos.min_y);
         char string[20];
         sprintf(string,"Min: %0.2f",  temp.min);
         lv_label_set_text(text_min,  string);
     }
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_CENTER) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(center,  159,  119);
         char string[20];
         sprintf(string,"Center: %0.2f",  temp.center);
@@ -270,7 +274,7 @@ static void ext_draw_size_event_cb(lv_event_t * e)
     lv_event_set_ext_draw_size(e, 12); /* 设置 widget 周围 30px 的额外绘制区域 */
 }
 
-static void screen_key_event_cb(lv_event_t * e)
+static void screen_click_event_cb(lv_event_t * e)
 {
     lv_event_code_t code = lv_event_get_code(e);
     lv_key_t key;
@@ -283,8 +287,39 @@ static void screen_key_event_cb(lv_event_t * e)
     }
 }
 
+static void screen_key_event_cb(lv_event_t * e) {
+    lv_event_code_t code;
+    lv_key_t key;
+    char buffer[50];
+    static uint16_t cnt = 0;
 
-void anim_thermal_y_cb(void *obj, int32_t y)
+    code = lv_event_get_code(e);
+    if(code != LV_EVENT_KEY)return;
+
+    key = lv_event_get_key(e);
+    if(key == LV_KEY_POWER) {
+        log_info("LV_KEY_POWER\r\n");
+        extern uint8_t img_rgb_24bit[2304];
+        RGB888_t* origin = (RGB888_t*)img_rgb_24bit;
+        struct {
+            unsigned char r;
+            unsigned char g;
+            unsigned char b;
+        } img_rgb[32*24];
+
+        for (uint16_t i=0;  i<(32*24);  i++) {
+            img_rgb[i].r = origin[i].r;
+            img_rgb[i].g = origin[i].g;
+            img_rgb[i].b = origin[i].b;
+        }
+        sprintf(buffer,  "1:IMG_%d.jpg",  cnt);
+        image_save(buffer,  (void*)img_rgb);
+        cnt++;
+    }
+}
+
+
+static void anim_thermal_y_cb(void *obj, int32_t y)
 {
     lv_obj_set_y(obj,  y);
 }
@@ -374,7 +409,7 @@ void delete_menu(lv_anim_t * a)
 }
 
 
-void Thermal_button_event_cb()
+static void Thermal_button_event_cb()
 {
 
     lv_anim_t a;
@@ -392,7 +427,7 @@ void Thermal_button_event_cb()
     lv_indev_set_group(indev,  thermal_layer_group);
 }
 
-void Settings_button_event_cb()
+static void Settings_button_event_cb()
 {
     task_thermal_suspend();
     create_settings();
@@ -504,7 +539,7 @@ void create_settings()
     lv_obj_add_event_cb(sw, max_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_group_add_obj(settings_layer_group,  sw);
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MAX) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
 
@@ -518,7 +553,7 @@ void create_settings()
     lv_obj_add_event_cb(sw, min_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_group_add_obj(settings_layer_group,  sw);
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_MIN) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
 
@@ -532,7 +567,7 @@ void create_settings()
     lv_obj_add_event_cb(sw, center_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
     lv_group_add_obj(settings_layer_group,  sw);
-    if(settings_get_switch_state(SETTINGS_STATE_SHOW_CENTER) == SETTINGS_SWITCH_ON){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
 
@@ -554,46 +589,46 @@ void delete_settings()
     lv_obj_delete(settings_layer);
 }
 
-void back_btn_event_cb(lv_event_t * e)
+static void back_btn_event_cb(lv_event_t * e)
 {
     task_thermal_resume();
     create_task_thermal_UI();
 }
 
-void max_switch_event_handler(lv_event_t * e)
+static void max_switch_event_handler(lv_event_t * e)
 {
     lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
     bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
     if(state == true){
-        settings_set_show_max(SETTINGS_SWITCH_ON);
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX,  (settings_u32_t)SETTINGS_SWITCH_STATE_ON);
     }else if(state == false){
-        settings_set_show_max(SETTINGS_SWITCH_OFF);
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
         log_warning("未知状态[%d]\r\n",  state);
     }
 }
 
-void min_switch_event_handler(lv_event_t * e)
+static void min_switch_event_handler(lv_event_t * e)
 {
     lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
     bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
     if(state == true){
-        settings_set_show_min(SETTINGS_SWITCH_ON);
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN,  (settings_u32_t)SETTINGS_SWITCH_STATE_ON);
     }else if(state == false){
-        settings_set_show_min(SETTINGS_SWITCH_OFF);
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
         log_warning("未知状态[%d]\r\n",  state);
     }
 }
 
-void center_switch_event_handler(lv_event_t * e)
+static void center_switch_event_handler(lv_event_t * e)
 {
     lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
     bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
     if(state == true){
-        settings_set_show_center(SETTINGS_SWITCH_ON);
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER,  (settings_u32_t)SETTINGS_SWITCH_STATE_ON);
     }else if(state == false){
-        settings_set_show_center(SETTINGS_SWITCH_OFF);
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
         log_warning("未知状态[%d]\r\n",  state);
     }
@@ -614,7 +649,7 @@ struct
     int32_t y2;
 } bezier;
 
-void anim_path_bezier3_set(int32_t x1, int32_t y1, int32_t x2, int32_t y2)
+static void anim_path_bezier3_set(int32_t x1, int32_t y1, int32_t x2, int32_t y2)
 {
     bezier.x1 = x1;
     bezier.y1 = y1;
@@ -635,12 +670,12 @@ static int32_t anim_path_bezier3_cb(const lv_anim_t * a)
     return new_value;
 }
 
-void anim_x_cb(void * var, int32_t v)
+static void anim_x_cb(void * var, int32_t v)
 {
     lv_obj_set_x(var,  v);
 }
 
-void anim_y_cb(void * var, int32_t v)
+static void anim_y_cb(void * var, int32_t v)
 {
     lv_obj_set_y(var,  v);
 }

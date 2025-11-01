@@ -387,4 +387,5 @@
   ..\lvgl\src\..\src\lv_api_map_v8.h \
   ..\lvgl\src\..\src\lv_api_map_v9_0.h \
   ..\lvgl\src\..\src\lv_api_map_v9_1.h ..\lvgl\src\lv_conf_internal.h \
-  ..\inc\log.h ..\Apps\settings.h ..\Apps\task_thermal.h
+  ..\inc\log.h ..\Apps\settings.h ..\Apps\task_thermal.h \
+  ..\library\image\image.h ..\library\thermal_imagery\inc\colour.h

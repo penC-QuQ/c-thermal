@@ -1,4 +1,5 @@
 #include "Apps.h"
+#include "task_indev.h"
 #include "power.h"
 
 void task_indev(){
@@ -14,4 +15,18 @@ void task_indev(){
 
         vTaskDelay(5);
     }
+}
+
+
+void lvgl_indev_read_cb(lv_indev_t * indev, lv_indev_data_t*data) {
+
+    if (Power_Get_Key_Last_State() == 1) {
+        data->key = LV_KEY_POWER;
+        data->state = LV_INDEV_STATE_PRESSED;
+    } else if (Power_Get_Key_Last_State() == 0) {
+        data->key = LV_KEY_POWER;
+        data->state = LV_INDEV_STATE_RELEASED;
+    }
+
+    Encoder_lvgl_indev_cb(indev,  data);
 }

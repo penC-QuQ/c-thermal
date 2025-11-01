@@ -25,5 +25,6 @@ typedef struct {
 void HLS2RGB( uint8_t *r, uint8_t *g, uint8_t *b, float h, float l, float s);
 YUYV_t RGB_To_YUYV(RGB888_t pixel1,  RGB888_t pixel2);
 YUYV_t RGB_To_YUYV_Q(RGB888_t pixel1,  RGB888_t pixel2);
-void Map_Gradient_Ramp(uint16_t *gray_8bit,uint8_t *rgb_24bit);
+unsigned long BGR_To_RGB(RGB888_t BGR);
+void Map_Gradient_Ramp(uint16_t *gray_8bit,RGB888_t *rgb_24bit);
 #endif

@@ -21,45 +21,51 @@ void settings_save()
 
 }
 
-
-void settings_set_show_max(settings_switch_t enable)
-{
-    settings.thermal.show_max = enable;
-    settings_save();
-}
-
-void settings_set_show_min(settings_switch_t enable)
-{
-    settings.thermal.show_min = enable;
-    settings_save();
-}
-
-void settings_set_show_center(settings_switch_t enable)
-{
-    settings.thermal.show_center = enable;
-    settings_save();
-}
-
-settings_switch_t settings_get_switch_state(settings_state_t state)
-{
-    switch (state)
+/**
+ * @brief 从配置枚举获取配置的地址
+ * @param config_ptr    返回的地址
+ * @param config        配置枚举
+ * 
+ * @return 0 正常;  -1 未知枚举；
+ */
+static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t config) {
+    switch (config)
     {
-    case SETTINGS_STATE_SHOW_MAX:
-        return settings.thermal.show_max;
+    case SETTINGS_CONFIG_SWITCH_SHOW_MAX:
+        *config_ptr = &settings.thermal.show_max;
         break;
 
-    case SETTINGS_STATE_SHOW_MIN:
-        return settings.thermal.show_min;
+    case SETTINGS_CONFIG_SWITCH_SHOW_MIN:
+        *config_ptr = (settings_u32_t**)&settings.thermal.show_min;
         break;
 
-    case SETTINGS_STATE_SHOW_CENTER:
-        return settings.thermal.show_center;
+    case SETTINGS_CONFIG_SWITCH_SHOW_CENTER:
+        *config_ptr = (settings_u32_t**)&settings.thermal.show_center;
         break;
     
     default:
-        log_warning("未知枚举[%d]\r\n",  state);
+        log_warning("未知枚举[%d]\r\n",  config);
+        return -1;
         break;
     }
+
+    return 0;
 }
 
+
+settings_u32_t settings_get_config(settings_config_t config)
+{
+    settings_u32_t* config_ptr = 0;
+    get_config_ptr(&config_ptr, config);
+
+    return *config_ptr;
+}
+
+
+void settings_set_config(settings_config_t config,   settings_u32_t data) {
+    settings_u32_t* config_ptr = 0;
+    get_config_ptr(&config_ptr, config);
+
+    *config_ptr = data;
+}
 

@@ -339,7 +339,7 @@
               <MiscControls></MiscControls>
               <Define>AT32F435ZMT7,USE_STDPERIPH_DRIVER,AT_START_F435_V1,ARM_MATH_CM4</Define>
               <Undefine></Undefine>
-              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\inc;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\Apps;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16</IncludePath>
+              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\inc;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\Apps;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -2200,6 +2200,16 @@
               <FileName>ffsystem.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\library\ff16\ffsystem.c</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>image</GroupName>
+          <Files>
+            <File>
+              <FileName>image.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\image\image.c</FilePath>
             </File>
           </Files>
         </Group>

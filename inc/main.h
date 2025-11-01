@@ -5,6 +5,7 @@
 #include "at32f435_437_clock.h"
 #include "power.h"
 #include "log.h"
+#include "settings.h"
 #include "xmc_lcd.h"
 #include "encoder.h"
 #include "i2c_application.h"

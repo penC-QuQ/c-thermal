@@ -31,7 +31,7 @@
   ..\drivers\drivers\inc\at32f435_437_emac.h \
   ..\drivers\drivers\inc\at32f435_437_dvp.h \
   ..\drivers\drivers\inc\at32f435_437_usb.h ..\inc\at32f435_437_clock.h \
-  ..\inc\power.h ..\inc\log.h ..\inc\xmc_lcd.h \
+  ..\inc\power.h ..\inc\log.h ..\Apps\settings.h ..\inc\xmc_lcd.h \
   ..\freertos\include\FreeRTOS.h ..\freertos\include\FreeRTOSConfig.h \
   ..\freertos\include\projdefs.h ..\freertos\include\portable.h \
   ..\freertos\include\deprecated_definitions.h \
@@ -421,4 +421,4 @@
   ..\lvgl\src\..\src\lv_api_map_v9_1.h ..\lvgl\src\lv_conf_internal.h \
   ..\inc\i2c_application.h ..\inc\soft_i2c.h ..\inc\at32_sdio.h \
   ..\lvgl\examples\porting\lv_port_disp.h ..\library\ff16\ff.h \
-  ..\library\ff16\ffconf.h ..\Apps\Apps.h
+  ..\library\ff16\ffconf.h ..\Apps\Apps.h ..\Apps\task_indev.h

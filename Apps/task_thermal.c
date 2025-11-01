@@ -22,7 +22,7 @@ extern SemaphoreHandle_t frame_finish;
 int32_t max_x,max_y;
 
 uint16_t  img_8bit[768]={0};
-uint8_t img_rgb_24bit[2304];
+uint8_t img_rgb_24bit[2304];    //bgr的顺序
 YUYV_t img_uvc_yuyv[32*24/2];
 const float scale_factor = 10;
 
@@ -36,7 +36,9 @@ temp_t temp;
 temp_pos_t temp_pos;
 
 int status; 
+
 uint16_t amplification_img_data[24*10][32*10];
+uint8_t amplification_img_data_is_busy = 0;
 
 
 
@@ -61,7 +63,7 @@ void task_thermal(){
     
         temp = temperature_get(mlx90640To,  768);
 
-        //转换为8位灰度图像（同时进行坐标反转处理）
+        //转换为16位灰度图像（同时进行坐标反转处理）
         float k = ((1<<16) - 1)/(temp.max-temp.min);
         for(uint32_t i=0; i<768; i++){
             img_8bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
@@ -74,7 +76,9 @@ void task_thermal(){
         }
         task_usb_frame_finish();
 
+        amplification_img_data_is_busy = 1;
         Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
+        amplification_img_data_is_busy = 0;
 
         temp_pos = temperature_get_pos(amplification_img_data);
 
@@ -113,6 +117,11 @@ void task_thermal_suspend()
 void task_thermal_resume()
 {
     vTaskResume(task_thermal_handle);
+}
+
+uint8_t task_thermal_amplification_img_data_is_busy()
+{
+    return amplification_img_data_is_busy;
 }
 
 

@@ -41,9 +41,9 @@
   ..\freertos\include\task.h ..\freertos\include\list.h \
   ..\library\CherryUSB\common\usb_dc.h ..\inc\main.h \
   ..\inc\at32f435_437_clock.h ..\inc\power.h ..\inc\log.h \
-  ..\inc\encoder.h ..\lvgl\src\lvgl.h ..\lvgl\src\..\lvgl.h \
-  ..\lvgl\src\..\lv_version.h ..\lvgl\src\..\src\lv_init.h \
-  ..\lvgl\src\..\src\lv_conf_internal.h \
+  ..\Apps\settings.h ..\inc\encoder.h ..\lvgl\src\lvgl.h \
+  ..\lvgl\src\..\lvgl.h ..\lvgl\src\..\lv_version.h \
+  ..\lvgl\src\..\src\lv_init.h ..\lvgl\src\..\src\lv_conf_internal.h \
   ..\lvgl\src\..\src\lv_conf_kconfig.h ..\lvgl\src\core\..\..\lv_conf.h \
   ..\lvgl\src\..\src\misc\lv_types.h \
   ..\lvgl\src\..\src\misc\..\lv_conf_internal.h \
@@ -425,4 +425,4 @@
   ..\lvgl\src\..\src\lv_api_map_v9_1.h ..\lvgl\src\lv_conf_internal.h \
   ..\inc\i2c_application.h ..\inc\soft_i2c.h ..\inc\at32_sdio.h \
   ..\lvgl\examples\porting\lv_port_disp.h ..\library\ff16\ff.h \
-  ..\library\ff16\ffconf.h ..\Apps\Apps.h
+  ..\library\ff16\ffconf.h ..\Apps\Apps.h ..\Apps\task_indev.h

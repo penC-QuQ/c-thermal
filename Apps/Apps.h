@@ -2,6 +2,7 @@
 #define _APPS_H_
 
 #include "main.h"
+#include "task_indev.h"
 
 void task_print_sys_status();
 void task_lvgl();

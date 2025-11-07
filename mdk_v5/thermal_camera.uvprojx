@@ -2009,6 +2009,11 @@
               <FileType>1</FileType>
               <FilePath>..\Apps\task_usb.c</FilePath>
             </File>
+            <File>
+              <FileName>bezier3.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\bezier3.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

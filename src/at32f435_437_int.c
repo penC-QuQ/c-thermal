@@ -55,6 +55,8 @@ void HardFault_Handler(void)
   /* go to infinite loop when hard fault exception occurs */
   while (1)
   {
+    log_error("HardFault_Handler\r\n");
+    delay_ms(500);
   }
 }
 

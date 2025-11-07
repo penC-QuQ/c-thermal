@@ -22,41 +22,56 @@ Dialog DLL:      TCM.DLL V1.56.6.0
  
 <h2>Project:</h2>
 D:\MyProgram\MCU\c-thermal\mdk_v5\thermal_camera.uvprojx
-Project File Date:  11/02/2025
+Project File Date:  11/05/2025
 
 <h2>Output:</h2>
 *** Using Compiler 'V6.24', folder: 'D:\Program Files\Keil_v5\ARM\ARMCLANG\Bin'
 Build target 'thermal_camera'
-../Apps/UI.c(238): warning: illegal character encoding in string literal [-Winvalid-source-encoding]
-  238 |         log_warning("δ<B6><A8><D2><E5>ָ<D5><EB>\r\n");
+../Apps/UI.c(242): warning: illegal character encoding in string literal [-Winvalid-source-encoding]
+  242 |         log_warning("δ<B6><A8><D2><E5>ָ<D5><EB>\r\n");
       |                       ^~~~~~~~~~~~~~~~~~~~~~~~
 ../inc\log.h(13): note: expanded from macro 'log_warning'
    13 |         printf(__VA_ARGS__); \
       |                ^~~~~~~~~~~
-../Apps/UI.c(286): warning: illegal character encoding in string literal [-Winvalid-source-encoding]
-  286 |         log_warning("δ<B6><A8><D2><E5><CA>¼<FE>[%d]\r\n",  code);
+../Apps/UI.c(290): warning: illegal character encoding in string literal [-Winvalid-source-encoding]
+  290 |         log_warning("δ<B6><A8><D2><E5><CA>¼<FE>[%d]\r\n",  code);
       |                       ^~~~~~~~~~~~~~~~~~~~ ~~~~
 ../inc\log.h(13): note: expanded from macro 'log_warning'
    13 |         printf(__VA_ARGS__); \
       |                ^~~~~~~~~~~
-../Apps/UI.c(280): warning: unused variable 'key' [-Wunused-variable]
-  280 |     lv_key_t key;
+../Apps/UI.c(284): warning: unused variable 'key' [-Wunused-variable]
+  284 |     lv_key_t key;
       |              ^~~
-../Apps/UI.c(24): warning: a function declaration without a prototype is deprecated in all versions of C and is treated as a zero-parameter prototype in C23, conflicting with a subsequent definition [-Wdeprecated-non-prototype]
-   24 | void delete_menu();
+../Apps/UI.c(321): warning: incompatible pointer types passing 'uint8_t[2304]' (aka 'unsigned char[2304]') to parameter of type 'RGB888_t *' (aka 'struct RGB888 *') [-Wincompatible-pointer-types]
+  321 |         show_photo_result_window(img_rgb_24bit,  0);
+      |                                  ^~~~~~~~~~~~~
+../Apps\UI.h(9): note: passing argument to parameter 'picture_data' here
+    9 | void show_photo_result_window(RGB888_t* picture_data,  char state);
+      |                                         ^
+../Apps/UI.c(27): warning: a function declaration without a prototype is deprecated in all versions of C and is treated as a zero-parameter prototype in C23, conflicting with a subsequent definition [-Wdeprecated-non-prototype]
+   27 | void delete_menu();
       |      ^
-../Apps/UI.c(405): note: conflicting prototype is here
-  405 | void delete_menu(lv_anim_t * a)
+../Apps/UI.c(412): note: conflicting prototype is here
+  412 | void delete_menu(lv_anim_t * a)
       |      ^
-../Apps/UI.c(592): warning: unused parameter 'e' [-Wunused-parameter]
-  592 | static void back_btn_event_cb(lv_event_t * e)
+../Apps/UI.c(599): warning: unused parameter 'e' [-Wunused-parameter]
+  599 | static void back_btn_event_cb(lv_event_t * e)
       |                                            ^
-5 warnings generated.
+../Apps/UI.c(763): warning: initializing 'lv_image_dsc_t *' with an expression of type 'const void *' discards qualifiers [-Wincompatible-pointer-types-discards-qualifiers]
+  763 |     lv_image_dsc_t* img_dsc = lv_obj_get_style_bg_image_src(obj,  LV_STATE_DEFAULT);
+      |                     ^         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+../Apps/UI.c(765): warning: passing 'const uint8_t *' (aka 'const unsigned char *') to parameter of type 'void *' discards qualifiers [-Wincompatible-pointer-types-discards-qualifiers]
+  765 |         vPortFree(img_dsc->data);
+      |                   ^~~~~~~~~~~~~
+../freertos/include\portable.h(192): note: passing argument to parameter 'pv' here
+  192 | void vPortFree( void * pv ) PRIVILEGED_FUNCTION;
+      |                        ^
+8 warnings generated.
 compiling UI.c...
 linking...
-Program Size: Code=251216 RO-data=24900 RW-data=2880 ZI-data=371416  
+Program Size: Code=252896 RO-data=24920 RW-data=2880 ZI-data=387792  
 FromELF: creating hex file...
-".\objects\thermal_camera.axf" - 0 Error(s), 5 Warning(s).
+".\objects\thermal_camera.axf" - 0 Error(s), 8 Warning(s).
 
 <h2>Software Packages used:</h2>
 

@@ -295,6 +295,7 @@
 ".\objects\ui.o"
 ".\objects\settings.o"
 ".\objects\task_usb.o"
+".\objects\bezier3.o"
 ".\objects\mlx90640_i2c_driver.o"
 ".\objects\mlx90640_api.o"
 ".\objects\colour.o"

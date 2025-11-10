@@ -96,9 +96,9 @@ sd_error_status_type sd_init(void)
   gpio_init(GPIOA, &gpio_init_struct);
 
   //片选引脚
-  gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
+/*   gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
   gpio_init_struct.gpio_pins = GPIO_PINS_3;
-  gpio_init(GPIOB, &gpio_init_struct);
+  gpio_init(GPIOB, &gpio_init_struct); */
 
   gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE4, GPIO_MUX_12);
   gpio_pin_mux_config(GPIOB, GPIO_PINS_SOURCE0, GPIO_MUX_12);

@@ -160,8 +160,7 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
         dma_init(DMA1_CHANNEL1, &dma_init_struct);
 
         dma_interrupt_enable(DMA1_CHANNEL1,DMA_FDT_INT,TRUE);
-        nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
-        nvic_irq_enable(DMA1_Channel1_IRQn, 1, 0);
+        nvic_irq_enable(DMA1_Channel1_IRQn, 3, 0);
         dma_channel_enable(DMA1_CHANNEL1, TRUE);
         
         /* for(uint32_t i = 0;  i < (area->x2-area->x1+1)*(area->y2-area->y1+1)*2; i++) {

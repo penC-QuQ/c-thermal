@@ -43,6 +43,8 @@
 #ifndef FREERTOS_CONFIG_H
 #define FREERTOS_CONFIG_H
 
+#include "log.h"
+
 /******************************************************************************/
 /* Hardware description related definitions. **********************************/
 /******************************************************************************/
@@ -53,7 +55,7 @@
  * settings.  Your application will certainly need a different value so set this
  * correctly. This is very often, but not always, equal to the main system clock
  * frequency. */
-#define configCPU_CLOCK_HZ    ( ( unsigned long ) 300000000 )
+#define configCPU_CLOCK_HZ    ( ( unsigned long ) 288000000 )
 
 /* configSYSTICK_CLOCK_HZ is an optional parameter for ARM Cortex-M ports only.
  *
@@ -323,11 +325,11 @@
  * to the highest interrupt priority (0).  Not supported by all FreeRTOS ports.
  * See https://www.freertos.org/RTOS-Cortex-M3-M4.html for information specific
  * to ARM Cortex-M devices. */
-#define configMAX_SYSCALL_INTERRUPT_PRIORITY     0x10
+#define configMAX_SYSCALL_INTERRUPT_PRIORITY     0x20
 
 /* Another name for configMAX_SYSCALL_INTERRUPT_PRIORITY - the name used depends
  * on the FreeRTOS port. */
-#define configMAX_API_CALL_INTERRUPT_PRIORITY    0x20
+#define configMAX_API_CALL_INTERRUPT_PRIORITY    0x30
 
 /******************************************************************************/
 /* Hook and callback function related definitions. ****************************/
@@ -417,7 +419,8 @@
  * execution on the failing line for viewing in a debugger. */
 #define configASSERT( x )         \
     if( ( x ) == 0 )              \
-    {                             \
+    {                               \
+        log_error("ASSERT,%d\r\n",  __LINE__);   \
         taskDISABLE_INTERRUPTS(); \
         for( ; ; )                \
         ;                         \

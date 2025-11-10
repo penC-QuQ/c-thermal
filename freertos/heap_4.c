@@ -635,4 +635,39 @@ void vPortHeapResetState( void )
     xNumberOfSuccessfulAllocations = ( size_t ) 0U;
     xNumberOfSuccessfulFrees = ( size_t ) 0U;
 }
+
+
+void *pvPortRealloc(void *ptr, size_t size)
+{
+    void *new_ptr;
+
+    // 如果原始指针为空，直接使用 pvPortMalloc
+    if (ptr == NULL)
+    {
+        return pvPortMalloc(size);
+    }
+
+    // 如果新的大小为 0，释放原来的内存块并返回 NULL
+    if (size == 0)
+    {
+        vPortFree(ptr);
+        return NULL;
+    }
+
+    // 尝试分配新的内存块
+    new_ptr = pvPortMalloc(size);
+    if (new_ptr == NULL)
+    {
+        return NULL;  // 分配失败
+    }
+
+    // 如果新内存分配成功，复制原内存的内容
+    memcpy(new_ptr, ptr, size);
+
+    // 释放原内存块
+    vPortFree(ptr);
+
+    return new_ptr;
+}
+
 /*-----------------------------------------------------------*/

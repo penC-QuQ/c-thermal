@@ -31,19 +31,21 @@ uint8_t data;
 lv_indev_t * indev;
 
 TaskHandle_t task_thermal_handle;
+TaskHandle_t task_sd_handle;
 
 FATFS fs;
 FRESULT fr;
 
 
+
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
 void video_init(uint8_t busid, uintptr_t reg_base);
-void fatfs_test();
 
 
 int main(void)
 {
 	system_clock_config();
+	nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 	//flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
 	delay_init();
 	Power_Init();
@@ -56,6 +58,8 @@ int main(void)
 	Soft_I2C_Init();
 	Encoder_Init();
 
+	
+
 
 	video_init(0,OTGFS1_BASE);
 	
@@ -63,12 +67,6 @@ int main(void)
 	lv_init();
 	lv_port_disp_init(); 
 
-	fr = f_mount(&fs,  "1:",  1);
-	if (fr == FR_OK) {
-		printf("sdc挂载完成\r\n");
-	} else {
-		printf("sdc挂载失败[%d]\r\n", fr);
-	}
 
 	// 配置输入设备拨轮
 	indev = lv_indev_create();
@@ -82,11 +80,12 @@ int main(void)
 
 	
 	xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
-	xTaskCreate(task_print_sys_status,"print_sys_status",200,(void*)0,3,NULL);
-	xTaskCreate(task_lvgl,"lvgl",2500,(void*)0,3,NULL);
-	xTaskCreate(task_thermal,"thermal",2000,(void*)0,2,  &task_thermal_handle);
+	xTaskCreate(task_print_sys_status,"print_sys_status",300,(void*)0,3,NULL);
+	xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
+	xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
 	xTaskCreate(task_indev,"indev",100,(void*)0,3,NULL);
 	xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
+	xTaskCreate(task_sd,"sd",100,(void*)0,2,&task_sd_handle);
 	
 	
 

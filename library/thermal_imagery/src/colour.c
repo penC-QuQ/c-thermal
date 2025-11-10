@@ -124,9 +124,10 @@ void Map_Gradient_Ramp(uint16_t *gray_8bit,RGB888_t *rgb_24bit) {
     
     
     for(uint32_t i = 0;    i<768;    i++){
-        h = (float)((240<<16) - map(*gray_8bit,  0,  1<<16,  0,  240<<16))/(1<<16);
-        l = (float)map(*gray_8bit,  0,  1<<16,  0.05*(1<<16),  0.5*(1<<16))/(1<<16);
-        s = (float)map(*gray_8bit,  0,  1<<16,  1*(1<<16),  1*(1<<16))/(1<<16);
+        int32_t t = map(*gray_8bit,  0,  1<<16,  0,  240<<4);
+        h = ((240<<4) - t)/(float)(1<<4);
+        l = map(*gray_8bit,  0,  1<<16,  0.05*(1<<16),  0.5*(1<<16))/(float)(1<<16);
+        s = map(*gray_8bit,  0,  1<<16,  1*(1<<16),  1*(1<<16))/(float)(1<<16);
 
         HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
         

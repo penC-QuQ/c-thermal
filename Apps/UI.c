@@ -8,6 +8,7 @@
 #include "colour.h"
 #include "string.h"
 #include "bezier3.h"
+#include "ff.h"
 
 
 typedef enum {
@@ -24,7 +25,7 @@ static void screen_key_event_cb(lv_event_t * e);
 static void screen_click_event_cb(lv_event_t * e);
 
 void create_menu();
-void delete_menu();
+void delete_menu(lv_anim_t * a);
 static void Thermal_button_event_cb();
 static void Settings_button_event_cb();
 static void scroll_event_cb(lv_event_t * e);
@@ -45,7 +46,9 @@ static void anim_opa_cb(void *obj, int32_t value);
 lv_group_t *settings_layer_group;
 
 
-/********************** ÈÈ³ÉÏñ **********************/
+/******************************************** çƒ­æˆåƒ ********************************************/
+static void take_photos();
+
 lv_obj_t* thermal_layer;
 lv_group_t* thermal_layer_group;
 lv_obj_t * img;
@@ -71,7 +74,7 @@ lv_image_dsc_t thermal_img = {
 void create_task_thermal_UI()
 {
     
-    //´´½¨ÆÁÄ»
+    //åˆ›å»ºå±å¹•
     thermal_layer = lv_obj_create(NULL);
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
@@ -79,12 +82,12 @@ void create_task_thermal_UI()
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_KEY, NULL);
 
-    //ÈÈ³ÉÏñÍ¼
+    //çƒ­æˆåƒå›¾
     img = lv_image_create(thermal_layer);
     lv_image_set_src(img, &thermal_img);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
-    //maxÖ¸Õë
+    //maxæŒ‡é’ˆ
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
         create_pointer(POINTER_MAX);
     }
@@ -128,14 +131,14 @@ void delete_task_thermal_UI()
 
 void create_pointer(pointer_t pointer)
 {
-    //Ê®×Ö×¼ĞÇÑùÊ½
+    //åå­—å‡†æ˜Ÿæ ·å¼
     static lv_style_t style_line;
     lv_style_init(&style_line);
     lv_style_set_line_width(&style_line, 2);
     lv_style_set_line_color(&style_line, lv_color_hsv_to_rgb(0,0,0));
     lv_style_set_line_rounded(&style_line, true);
 
-    //ÎÄ×Ö±³¾°ÑùÊ½
+    //æ–‡å­—èƒŒæ™¯æ ·å¼
     static lv_style_t text_bg;
     lv_style_init(&text_bg);
     lv_style_set_bg_color(&text_bg,  lv_color_hsv_to_rgb(0,0,0));
@@ -145,7 +148,7 @@ void create_pointer(pointer_t pointer)
     lv_style_set_height(&text_bg,  16);
     lv_style_set_width(&text_bg,  LV_SIZE_CONTENT);
 
-    //ÎÄ×ÖÑùÊ½
+    //æ–‡å­—æ ·å¼
     static lv_style_t text_style;
     lv_style_init(&text_style);
     lv_style_set_text_color(&text_style,  lv_color_hsv_to_rgb(0,0,95));
@@ -239,7 +242,7 @@ void create_pointer(pointer_t pointer)
         lv_obj_add_style(text_center,  &text_style,  LV_STATE_DEFAULT);
         lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
     }else{
-        log_warning("Î´¶¨ÒåÖ¸Õë\r\n");
+        log_warning("æœªå®šä¹‰æŒ‡é’ˆ\r\n");
     }
     
 }
@@ -247,7 +250,7 @@ void create_pointer(pointer_t pointer)
 
 void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 {
-    //¸üĞÂUI
+    //æ›´æ–°UI
     lv_lock();
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
@@ -275,27 +278,24 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 static void ext_draw_size_event_cb(lv_event_t * e)
 {
     
-    lv_event_set_ext_draw_size(e, 12); /* ÉèÖÃ widget ÖÜÎ§ 30px µÄ¶îÍâ»æÖÆÇøÓò */
+    lv_event_set_ext_draw_size(e, 12); /* è®¾ç½® widget å‘¨å›´ 30px çš„é¢å¤–ç»˜åˆ¶åŒºåŸŸ */
 }
 
 static void screen_click_event_cb(lv_event_t * e)
 {
     lv_event_code_t code = lv_event_get_code(e);
-    lv_key_t key;
 
     if(code == LV_EVENT_CLICKED){
         create_menu();
         // task_thermal_suspend();
     }else{
-        log_warning("Î´¶¨ÒåÊÂ¼ş[%d]\r\n",  code);
+        log_warning("æœªå®šä¹‰äº‹ä»¶[%d]\r\n",  code);
     }
 }
 
 static void screen_key_event_cb(lv_event_t * e) {
     lv_event_code_t code;
     lv_key_t key;
-    char buffer[50];
-    static uint16_t cnt = 0;
 
     code = lv_event_get_code(e);
     if(code != LV_EVENT_KEY)return;
@@ -303,24 +303,41 @@ static void screen_key_event_cb(lv_event_t * e) {
     key = lv_event_get_key(e);
     if(key == LV_KEY_POWER) {
         log_info("LV_KEY_POWER\r\n");
-        extern uint8_t img_rgb_24bit[2304];
-        RGB888_t* origin = (RGB888_t*)img_rgb_24bit;
-        struct {
-            unsigned char r;
-            unsigned char g;
-            unsigned char b;
-        } img_rgb[32*24];
-
-        for (uint16_t i=0;  i<(32*24);  i++) {
-            img_rgb[i].r = origin[i].r;
-            img_rgb[i].g = origin[i].g;
-            img_rgb[i].b = origin[i].b;
-        }
-        sprintf(buffer,  "1:IMG_%d.jpg",  cnt);
-        image_save(buffer,  (void*)img_rgb);
-        show_photo_result_window(img_rgb_24bit,  0);
-        cnt++;
+        take_photos();
     }
+}
+
+static void take_photos() {
+    char path[50];
+    static uint16_t cnt = 0;
+    FRESULT fr;
+    extern uint8_t img_rgb_24bit[2304];
+    RGB888_t* origin = (RGB888_t*)img_rgb_24bit;
+    struct {
+        unsigned char r;
+        unsigned char g;
+        unsigned char b;
+    } img_rgb[32*24];
+
+    //å°†BGRé¡ºåºæ¢æˆRGB
+    for (uint16_t i=0;  i<(32*24);  i++) {
+        img_rgb[i].r = origin[i].r;
+        img_rgb[i].g = origin[i].g;
+        img_rgb[i].b = origin[i].b;
+    }
+    
+    sprintf(path,  "1:IMG_%d.jpg",  cnt);
+    fr = image_save(path,  (void*)img_rgb);
+    if (fr == FR_NO_FILESYSTEM) {
+        log_info("SDå¡æ²¡æœ‰æœ‰æ•ˆçš„FATæ–‡ä»¶ç³»ç»Ÿ\r\n");
+        return;
+    } else if (fr == FR_DISK_ERR) {
+        log_info("æœªæ’å…¥SDå¡\r\n");
+        return;
+    }
+
+    show_photo_result_window(origin,  0);
+    cnt++;
 }
 
 
@@ -332,9 +349,9 @@ static void anim_thermal_y_cb(void *obj, int32_t y)
 
 
 
-/********************** ÈÈ³ÉÏñ **********************/
+/******************************************** çƒ­æˆåƒ ********************************************/
 
-/********************** ²Ëµ¥ **********************/
+/******************************************** èœå• ********************************************/
 
 lv_obj_t * menu_layer = NULL;
 
@@ -393,7 +410,7 @@ void create_menu()
 
     lv_obj_send_event(menu_layer, LV_EVENT_SCROLL, NULL);
     
-    /*È·±£µÚ1¸ö°´Å¥Î»ÓÚÈİÆ÷ÖĞĞÄ*/
+    /*ç¡®ä¿ç¬¬1ä¸ªæŒ‰é’®ä½äºå®¹å™¨ä¸­å¿ƒ*/
     lv_obj_scroll_to_view(lv_obj_get_child(menu_layer, 0), LV_ANIM_OFF);
 
     lv_anim_t a;
@@ -447,64 +464,64 @@ static void Settings_button_event_cb()
 
 
 /**
- * @brief ¹ö¶¯ÊÂ¼ş»Øµ÷º¯Êı£¬ÊµÏÖ»·ĞÎ¹ö¶¯
+ * @brief æ»šåŠ¨äº‹ä»¶å›è°ƒå‡½æ•°ï¼Œå®ç°ç¯å½¢æ»šåŠ¨
  * 
- * @param e ÊÂ¼ş¶ÔÏóÖ¸Õë£¬°üº¬ÊÂ¼şÏà¹ØÊı¾İ
+ * @param e äº‹ä»¶å¯¹è±¡æŒ‡é’ˆï¼ŒåŒ…å«äº‹ä»¶ç›¸å…³æ•°æ®
  */
 static void scroll_event_cb(lv_event_t * e)
 {
-    // »ñÈ¡´¥·¢ÊÂ¼şµÄ¶ÔÏó£¨¼´ÈİÆ÷£©
+    // è·å–è§¦å‘äº‹ä»¶çš„å¯¹è±¡ï¼ˆå³å®¹å™¨ï¼‰
     lv_obj_t * cont = lv_event_get_target(e);
     
-    // »ñÈ¡ÈİÆ÷µÄ×ø±êÇøÓò
+    // è·å–å®¹å™¨çš„åæ ‡åŒºåŸŸ
     lv_area_t cont_a;
     lv_obj_get_coords(cont, &cont_a);
     
-    // ¼ÆËãÈİÆ÷µÄ´¹Ö±ÖĞĞÄµã
+    // è®¡ç®—å®¹å™¨çš„å‚ç›´ä¸­å¿ƒç‚¹
     int32_t cont_y_center = cont_a.y1 + lv_area_get_height(&cont_a) / 2;
     
-    // ¼ÆËãÔ²ĞÎÂ·¾¶µÄ°ë¾¶£¬ÎªÈİÆ÷¸ß¶ÈµÄ70%
+    // è®¡ç®—åœ†å½¢è·¯å¾„çš„åŠå¾„ï¼Œä¸ºå®¹å™¨é«˜åº¦çš„70%
     int32_t r = lv_obj_get_height(cont) * 5 / 10;
     
     uint32_t i;
-    // »ñÈ¡ÈİÆ÷µÄ×ÓÔªËØÊıÁ¿
+    // è·å–å®¹å™¨çš„å­å…ƒç´ æ•°é‡
     uint32_t child_cnt = lv_obj_get_child_count(cont);
     
-    // ±éÀúËùÓĞ×ÓÔªËØ
+    // éå†æ‰€æœ‰å­å…ƒç´ 
     for(i = 0; i < child_cnt; i++) {
-        // »ñÈ¡µ±Ç°×ÓÔªËØ
+        // è·å–å½“å‰å­å…ƒç´ 
         lv_obj_t * child = lv_obj_get_child(cont, i);
         
-        // »ñÈ¡×ÓÔªËØµÄ×ø±êÇøÓò
+        // è·å–å­å…ƒç´ çš„åæ ‡åŒºåŸŸ
         lv_area_t child_a;
         lv_obj_get_coords(child, &child_a);
         
-        // ¼ÆËã×ÓÔªËØµÄ´¹Ö±ÖĞĞÄµã
+        // è®¡ç®—å­å…ƒç´ çš„å‚ç›´ä¸­å¿ƒç‚¹
         int32_t child_y_center = child_a.y1 + lv_area_get_height(&child_a) / 2;
         
-        // ¼ÆËã×ÓÔªËØÖĞĞÄÓëÈİÆ÷ÖĞĞÄµÄ´¹Ö±¾àÀë£¨¾ø¶ÔÖµ£©
+        // è®¡ç®—å­å…ƒç´ ä¸­å¿ƒä¸å®¹å™¨ä¸­å¿ƒçš„å‚ç›´è·ç¦»ï¼ˆç»å¯¹å€¼ï¼‰
         int32_t diff_y = child_y_center - cont_y_center;
         diff_y = LV_ABS(diff_y);
         
-        /*¼ÆËãÔ²ĞÎÂ·¾¶ÉÏµÄx×ø±ê*/
+        /*è®¡ç®—åœ†å½¢è·¯å¾„ä¸Šçš„xåæ ‡*/
         int32_t x;
         
-        /*Èç¹û´¹Ö±¾àÀë³¬³ö°ë¾¶£¬ÔòÊ¹ÓÃ°ë¾¶×÷Îªx×ø±ê*/
+        /*å¦‚æœå‚ç›´è·ç¦»è¶…å‡ºåŠå¾„ï¼Œåˆ™ä½¿ç”¨åŠå¾„ä½œä¸ºxåæ ‡*/
         if(diff_y >= r) {
             x = r;
         }
         else {
-            /*Ê¹ÓÃ¹´¹É¶¨Àí¼ÆËãx×ø±ê£ºx? + y? = r?£¬ËùÒÔx = sqrt(r? - y?)*/
+            /*ä½¿ç”¨å‹¾è‚¡å®šç†è®¡ç®—xåæ ‡ï¼šx? + y? = r?ï¼Œæ‰€ä»¥x = sqrt(r? - y?)*/
             uint32_t x_sqr = r * r - diff_y * diff_y;
             lv_sqrt_res_t res;
-            lv_sqrt(x_sqr, &res, 0x8000);   /*Ê¹ÓÃLVGLÄÚÖÃµÄÆ½·½¸ùº¯Êı*/
+            lv_sqrt(x_sqr, &res, 0x8000);   /*ä½¿ç”¨LVGLå†…ç½®çš„å¹³æ–¹æ ¹å‡½æ•°*/
             x = r - res.i -50;
         }
         
-        /*¸ù¾İ¼ÆËãµÄx×ø±êÆ½ÒÆ×ÓÔªËØ*/
+        /*æ ¹æ®è®¡ç®—çš„xåæ ‡å¹³ç§»å­å…ƒç´ */
         lv_obj_set_style_translate_x(child, -x, 0);
         
-        /*¸ù¾İÆ½ÒÆ¾àÀëÉèÖÃÍ¸Ã÷¶È£¬Æ½ÒÆ¾àÀëÔ½´ó£¬Í¸Ã÷¶ÈÔ½¸ß*/
+        /*æ ¹æ®å¹³ç§»è·ç¦»è®¾ç½®é€æ˜åº¦ï¼Œå¹³ç§»è·ç¦»è¶Šå¤§ï¼Œé€æ˜åº¦è¶Šé«˜*/
         lv_opa_t opa = lv_map(x, 0, r, LV_OPA_TRANSP, LV_OPA_COVER);
         lv_obj_set_style_opa(child, LV_OPA_COVER - opa, 0);
     }
@@ -512,9 +529,9 @@ static void scroll_event_cb(lv_event_t * e)
 
 
 
-/********************** ²Ëµ¥ **********************/
+/******************************************** èœå• ********************************************/
 
-/********************** ÉèÖÃ **********************/
+/******************************************** è®¾ç½® ********************************************/
 lv_obj_t *settings_layer;
 
 void create_settings()
@@ -611,7 +628,7 @@ static void max_switch_event_handler(lv_event_t * e)
     }else if(state == false){
         settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
-        log_warning("Î´Öª×´Ì¬[%d]\r\n",  state);
+        log_warning("æœªçŸ¥çŠ¶æ€[%d]\r\n",  state);
     }
 }
 
@@ -624,7 +641,7 @@ static void min_switch_event_handler(lv_event_t * e)
     }else if(state == false){
         settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
-        log_warning("Î´Öª×´Ì¬[%d]\r\n",  state);
+        log_warning("æœªçŸ¥çŠ¶æ€[%d]\r\n",  state);
     }
 }
 
@@ -637,26 +654,26 @@ static void center_switch_event_handler(lv_event_t * e)
     }else if(state == false){
         settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
-        log_warning("Î´Öª×´Ì¬[%d]\r\n",  state);
+        log_warning("æœªçŸ¥çŠ¶æ€[%d]\r\n",  state);
     }
 }
 
 
 
 
-/********************** ÉèÖÃ **********************/
+/******************************************** è®¾ç½® ********************************************/
 
-/********************** ÅÄÕÕ½á¹û´°¿Ú **********************/
+/******************************************** æ‹ç…§ç»“æœçª—å£ ********************************************/
 static void anim_window_opa_completed_cd(lv_anim_t * a);
 static void anim_window_y_completed_cd (lv_anim_t *a);
 static void anim_flash_opa_completed_cd(lv_anim_t *a);
 static void anim_flash_opa_cb(void *obj, int32_t value);
 
 /**
- * @brief ÏÔÊ¾ÅÄÕÕ½á¹û´°¿Ú
+ * @brief æ˜¾ç¤ºæ‹ç…§ç»“æœçª—å£
  * 
- * @param picture_data  ÒªÏÔÊ¾µÄÕÕÆ¬
- * @param state         ×´Ì¬(0=Õı³£;1=Î´²åÈëSD¿¨;)
+ * @param picture_data  è¦æ˜¾ç¤ºçš„ç…§ç‰‡
+ * @param state         çŠ¶æ€(0=æ­£å¸¸;1=æœªæ’å…¥SDå¡;)
  */
 void show_photo_result_window(RGB888_t* picture_data,  char state) {
 
@@ -675,6 +692,9 @@ void show_photo_result_window(RGB888_t* picture_data,  char state) {
         .data_size = 32*24*3,
     };
     img_dsc->data = (uint8_t*)pvPortMalloc(32*24*3);
+    if(img_dsc->data == NULL) {
+        log_warning("è¯·æ±‚å†…å­˜å¤±è´¥\r\n");
+    }
     lv_memcpy((void*)img_dsc->data,  (void*)picture_data,  32*24*3);
 
 
@@ -760,10 +780,10 @@ static void anim_window_opa_completed_cd (lv_anim_t *a){
     lv_mem_monitor_t mem_monitor;
     lv_obj_t *obj = (lv_obj_t*)(a->var);
 
-    lv_image_dsc_t* img_dsc = lv_obj_get_style_bg_image_src(obj,  LV_STATE_DEFAULT);
+    lv_image_dsc_t* img_dsc = (lv_image_dsc_t*)lv_obj_get_style_bg_image_src(obj,  LV_STATE_DEFAULT);
     if(img_dsc != NULL) {
-        vPortFree(img_dsc->data);
-        vPortFree(img_dsc);
+        vPortFree((void*)(img_dsc->data));
+        vPortFree((void*)img_dsc);
     }else{
         log_info("lv_image_dsc_t* img_dsc == NULL\r\n");
     }
@@ -813,9 +833,16 @@ static void anim_flash_opa_cb(void *obj, int32_t value)
 
 
 
-/********************** ÅÄÕÕ½á¹û´°¿Ú **********************/
+/******************************************** æ‹ç…§ç»“æœçª—å£ ********************************************/
 
-/********************** ¶¯»­ **********************/
+/******************************************** ç¡®è®¤å¯¹è¯æ¡† ********************************************/
+void show_confirm_dialog(char* text) {
+
+}
+
+/******************************************** ç¡®è®¤å¯¹è¯æ¡† ********************************************/
+
+/******************************************** åŠ¨ç”» ********************************************/
 
 
 
@@ -840,4 +867,4 @@ static void anim_opa_cb(void *obj, int32_t value)
 }
 
 
-/********************** ¶¯»­ **********************/
+/******************************************** åŠ¨ç”» ********************************************/

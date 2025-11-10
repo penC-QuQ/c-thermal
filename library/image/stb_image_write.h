@@ -152,6 +152,7 @@ LICENSE
 #define INCLUDE_STB_IMAGE_WRITE_H
 
 #include <stdlib.h>
+#include <FreeRTOS.h>
 
 // if STB_IMAGE_WRITE_STATIC causes problems, try defining STBIWDEF to 'inline' or 'static inline'
 #ifndef STBIWDEF
@@ -225,9 +226,9 @@ STBIWDEF void stbi_flip_vertically_on_write(int flip_boolean);
 #endif
 
 #ifndef STBIW_MALLOC
-#define STBIW_MALLOC(sz)        malloc(sz)
-#define STBIW_REALLOC(p,newsz)  realloc(p,newsz)
-#define STBIW_FREE(p)           free(p)
+#define STBIW_MALLOC(sz)        pvPortMalloc(sz)
+#define STBIW_REALLOC(p,newsz)  pvPortRealloc(p,newsz)
+#define STBIW_FREE(p)           vPortFree(p)
 #endif
 
 #ifndef STBIW_REALLOC_SIZED

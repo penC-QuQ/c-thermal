@@ -1,7 +1,13 @@
 #ifndef __IMAGE_H_
 #define __IMAGE_H_
 
-void image_save(char* path,  void* data);
+#include <stdint.h>
+
+typedef enum {
+    IMAGE_STATUS_OK = 0,
+}image_status_t;
+
+int32_t image_save(char* path,  void* data);
 
 
 #endif

@@ -13,6 +13,7 @@
 
 #include <string.h>
 #include "at32_sdio.h"    /* Example: Header file of existing MMC/SDC contorl module */
+#include "log.h"
 
 /* Definitions of physical drive number for each drive */
 #define DEV_RAM    0  /* Example: Map Ramdisk to physical drive 0 */
@@ -156,7 +157,11 @@ DSTATUS disk_initialize (
 
   case DEV_MMC :
     result = sd_init();
-    stat = (DSTATUS)result;
+    if (result != 0) {
+      stat = (DSTATUS)STA_NODISK;
+    } else {
+      stat = (DSTATUS)0;
+    }
     return stat;
 
   case DEV_USB :

@@ -569,6 +569,16 @@
               <FileType>1</FileType>
               <FilePath>..\drivers\drivers\src\at32f435_437_sdio.c</FilePath>
             </File>
+            <File>
+              <FileName>at32f435_437_exint.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drivers\drivers\src\at32f435_437_exint.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_scfg.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drivers\drivers\src\at32f435_437_scfg.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -2014,6 +2024,16 @@
               <FileType>1</FileType>
               <FilePath>..\Apps\bezier3.c</FilePath>
             </File>
+            <File>
+              <FileName>task_sd.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\task_sd.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_image.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Apps\task_image.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -2145,6 +2165,11 @@
               <FileName>temperature.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\library\thermal_imagery\src\temperature.c</FilePath>
+            </File>
+            <File>
+              <FileName>RGB_gradient.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\thermal_imagery\src\RGB_gradient.c</FilePath>
             </File>
           </Files>
         </Group>

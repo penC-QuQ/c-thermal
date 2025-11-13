@@ -19,11 +19,11 @@ void task_indev(){
 
 
 void lvgl_indev_read_cb(lv_indev_t * indev, lv_indev_data_t*data) {
-
-    if (Power_Get_Key_Last_State() == 1) {
+    int8_t power_key = Power_Get_Key_Last_State();
+    if (power_key == 1) {
         data->key = LV_KEY_POWER;
         data->state = LV_INDEV_STATE_PRESSED;
-    } else if (Power_Get_Key_Last_State() == 0) {
+    } else if (power_key == 0) {
         data->key = LV_KEY_POWER;
         data->state = LV_INDEV_STATE_RELEASED;
     }

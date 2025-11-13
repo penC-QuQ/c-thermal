@@ -1,4 +1,5 @@
 #include "Apps.h"
+#include "snackbar.h"
 
 extern TaskHandle_t task_sd_handle;
 extern FATFS fs;
@@ -63,7 +64,6 @@ void task_sd() {
     FRESULT fr;
     sd_card_detect_init();
     flag_status data = gpio_input_data_bit_read(GPIOB,  GPIO_PINS_3);
-    taskENTER_CRITICAL();
     if(data == SET) {
         log_info("SD卡拔出\r\n");
         f_mount(NULL,  "1:",  0);
@@ -74,21 +74,20 @@ void task_sd() {
             log_warning("sd卡挂载失败[%d]\r\n", fr);
         }
     }
-    taskEXIT_CRITICAL();
 
     while(1) {
         state = ulTaskNotifyTake(pdTRUE,  portMAX_DELAY);
-        taskENTER_CRITICAL();
         if(state == CARD_INSERTED) {
             log_info("SD卡插入\r\n");
+            // snackbar_show("SD卡插入\r\n",  500);
             fr = f_mount(&fs,  "1:",  1);
             if (fr != FR_OK){
                 log_warning("sd卡挂载失败[%d]\r\n", fr);
             }
         }else if(state == CARD_REMOVED) {
             log_info("SD卡拔出\r\n");
-            f_mount(NULL,  "1:",  0);
+            // snackbar_show("SD卡拔出\r\n",  500);
+            f_unmount("1:");
         }
-        taskEXIT_CRITICAL();
     }
 }

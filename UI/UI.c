@@ -8,7 +8,9 @@
 #include "colour.h"
 #include "string.h"
 #include "bezier3.h"
+#include "snackbar.h"
 #include "ff.h"
+#include "main.h"
 
 
 typedef enum {
@@ -80,7 +82,7 @@ void create_task_thermal_UI()
     lv_obj_set_size(thermal_layer,320,240);
     lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_KEY, NULL);
+    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_POWER_KEY_CLICKED, NULL);
 
     //热成像图
     img = lv_image_create(thermal_layer);
@@ -106,6 +108,7 @@ void create_task_thermal_UI()
     lv_group_add_obj(thermal_layer_group,  thermal_layer);
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  thermal_layer_group);
+    lv_group_focus_obj(thermal_layer);
     
 
     lv_screen_load_anim(thermal_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
@@ -295,16 +298,11 @@ static void screen_click_event_cb(lv_event_t * e)
 
 static void screen_key_event_cb(lv_event_t * e) {
     lv_event_code_t code;
-    lv_key_t key;
 
     code = lv_event_get_code(e);
-    if(code != LV_EVENT_KEY)return;
+    if(code != LV_EVENT_POWER_KEY_CLICKED)return;
 
-    key = lv_event_get_key(e);
-    if(key == LV_KEY_POWER) {
-        log_info("LV_KEY_POWER\r\n");
-        take_photos();
-    }
+    take_photos();
 }
 
 static void take_photos() {
@@ -331,8 +329,13 @@ static void take_photos() {
     if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
         return;
-    } else if (fr == FR_DISK_ERR) {
+    } else if (fr == FR_NOT_ENABLED) {
         log_info("未插入SD卡\r\n");
+        snackbar_show("No SD card inserted",  500);
+        return;
+    } else if (fr != FR_OK) {
+        log_info("保存图片错误[%d]\r\n",  fr);
+        snackbar_show("保存图片错误\r\n",  500);
         return;
     }
 

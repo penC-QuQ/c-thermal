@@ -4,6 +4,9 @@
 
 #include "power.h"
 #include "at32f435_437_board.h"
+#include "lvgl.h"
+#include "main.h"
+
 
 #define get_power_key_status() gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)
 
@@ -148,5 +151,19 @@ static void Power_Key_Long_Press()
  */
 static void Power_Key_Click()
 {
-    
+    lv_lock();
+
+    void async_call_cb(void* val);
+    lv_async_call(async_call_cb, NULL);
+
+    lv_unlock();
 }
+
+void async_call_cb(void* val) {
+    extern lv_indev_t * indev;
+    lv_group_t* group = lv_indev_get_group(indev);
+    lv_obj_t* obj =  lv_group_get_focused(group);
+    lv_obj_send_event(obj,  LV_EVENT_POWER_KEY_CLICKED,  NULL);
+}
+
+

@@ -22,4 +22,6 @@
 
 #include "Apps.h"
 
+extern lv_event_code_t LV_EVENT_POWER_KEY_CLICKED;
+
 #endif 

@@ -36,6 +36,8 @@ TaskHandle_t task_sd_handle;
 FATFS fs;
 FRESULT fr;
 
+lv_event_code_t LV_EVENT_POWER_KEY_CLICKED;
+
 
 
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
@@ -58,8 +60,6 @@ int main(void)
 	Soft_I2C_Init();
 	Encoder_Init();
 
-	
-
 
 	video_init(0,OTGFS1_BASE);
 	
@@ -72,6 +72,7 @@ int main(void)
 	indev = lv_indev_create();
 	lv_indev_set_type(indev, LV_INDEV_TYPE_KEYPAD); 
 	lv_indev_set_read_cb(indev, lvgl_indev_read_cb); 
+	LV_EVENT_POWER_KEY_CLICKED = (lv_event_code_t)lv_event_register_id();
 	
 	
 
@@ -83,9 +84,9 @@ int main(void)
 	xTaskCreate(task_print_sys_status,"print_sys_status",300,(void*)0,3,NULL);
 	xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
 	xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
-	xTaskCreate(task_indev,"indev",100,(void*)0,3,NULL);
+	xTaskCreate(task_indev,"indev",250,(void*)0,3,NULL);
 	xTaskCreate(task_battery_monitor,"battery_monitor",200,(void*)0,2,NULL);
-	xTaskCreate(task_sd,"sd",100,(void*)0,2,&task_sd_handle);
+	xTaskCreate(task_sd,"sd",500,(void*)0,2,&task_sd_handle);
 	
 	
 

@@ -2251,6 +2251,11 @@
               <FileType>1</FileType>
               <FilePath>..\UI\snackbar.c</FilePath>
             </File>
+            <File>
+              <FileName>dialog.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\dialog.c</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

@@ -9,6 +9,7 @@
 #include "string.h"
 #include "bezier3.h"
 #include "snackbar.h"
+#include "dialog.h"
 #include "ff.h"
 #include "main.h"
 
@@ -52,7 +53,7 @@ lv_group_t *settings_layer_group;
 static void take_photos();
 
 lv_obj_t* thermal_layer;
-lv_group_t* thermal_layer_group;
+lv_group_t* thermal_layer_group = NULL;
 lv_obj_t * img;
 lv_obj_t * max = NULL;
 lv_obj_t* text_max;
@@ -103,8 +104,9 @@ void create_task_thermal_UI()
 
 
 
-    
-    thermal_layer_group = lv_group_create();
+    if (thermal_layer_group == NULL) {
+        thermal_layer_group = lv_group_create();
+    }
     lv_group_add_obj(thermal_layer_group,  thermal_layer);
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  thermal_layer_group);
@@ -305,6 +307,8 @@ static void screen_key_event_cb(lv_event_t * e) {
     take_photos();
 }
 
+static void format_sdcard();
+static void not_format_sdcard();
 static void take_photos() {
     char path[50];
     static uint16_t cnt = 0;
@@ -324,10 +328,11 @@ static void take_photos() {
         img_rgb[i].b = origin[i].b;
     }
     
-    sprintf(path,  "1:IMG_%d.jpg",  cnt);
+    snprintf(path,  50,  "1:IMG_%d.jpg",  cnt);
     fr = image_save(path,  (void*)img_rgb);
     if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
+        confirm_dialog_show("Invalid File System",  "SD card lacks valid FAT. Format it?",  format_sdcard,  not_format_sdcard);
         return;
     } else if (fr == FR_NOT_ENABLED) {
         log_info("未插入SD卡\r\n");
@@ -335,12 +340,22 @@ static void take_photos() {
         return;
     } else if (fr != FR_OK) {
         log_info("保存图片错误[%d]\r\n",  fr);
-        snackbar_show("保存图片错误\r\n",  500);
+        char buffer[35];
+        snprintf(buffer,  35,  "Error saving image [%d]",  fr);
+        snackbar_show(buffer,  500);
         return;
     }
 
     show_photo_result_window(origin,  0);
     cnt++;
+}
+
+static void format_sdcard() {
+    log_info("format_sdcard\r\n");
+}
+
+static void not_format_sdcard() {
+    log_info("not_format_sdcard\r\n");
 }
 
 
@@ -838,12 +853,7 @@ static void anim_flash_opa_cb(void *obj, int32_t value)
 
 /******************************************** 拍照结果窗口 ********************************************/
 
-/******************************************** 确认对话框 ********************************************/
-void show_confirm_dialog(char* text) {
 
-}
-
-/******************************************** 确认对话框 ********************************************/
 
 /******************************************** 动画 ********************************************/
 

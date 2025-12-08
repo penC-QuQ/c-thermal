@@ -2613,7 +2613,7 @@ sd_error_status_type scr_find(void)
   uint32_t index = 0, sts_reg = 0;
   sd_error_status_type status = SD_OK;
   uint32_t *tempscr;
-  uint32_t time_out = 0x10000;
+  uint32_t time_out = 0x100000;
 
   tempscr = (uint32_t *) &(sd_card_info.sd_scr_reg);
 

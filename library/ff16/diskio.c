@@ -158,6 +158,7 @@ DSTATUS disk_initialize (
   case DEV_MMC :
     result = sd_init();
     if (result != 0) {
+      log_error("disk_initialize [%d]\r\n",  result);
       stat = (DSTATUS)STA_NODISK;
     } else {
       stat = (DSTATUS)0;
@@ -195,6 +196,9 @@ DRESULT disk_read (
 
   case DEV_MMC :
     result = sd_read_disk(buff, sector, count);
+    if (result != SD_OK) {
+      log_error("disk_read [%d]\r\n",  result);
+    }
     res = (DRESULT)result;
     return res;
 
@@ -232,6 +236,9 @@ DRESULT disk_write (
 
   case DEV_MMC :
     result = sd_write_disk(buff, sector, count);
+    if (result != SD_OK) {
+      log_error("disk_write [%d]\r\n",  result);
+    }
     res = (DRESULT)result;
     return res;
 
@@ -285,6 +292,9 @@ DRESULT disk_ioctl (
       default:
         result = RES_PARERR;
         break;
+    }
+    if (result != SD_OK) {
+      log_error("disk_ioctl [%d]\r\n",  result);
     }
     res = (DRESULT)result;
     return res;

@@ -81,7 +81,7 @@ int main(void)
 
 	
 	xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
-	xTaskCreate(task_print_sys_status,"print_sys_status",300,(void*)0,3,NULL);
+	// xTaskCreate(task_print_sys_status,"print_sys_status",300,(void*)0,3,NULL);
 	xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
 	xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
 	xTaskCreate(task_indev,"indev",250,(void*)0,3,NULL);

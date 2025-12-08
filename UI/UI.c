@@ -307,8 +307,7 @@ static void screen_key_event_cb(lv_event_t * e) {
     take_photos();
 }
 
-static void format_sdcard();
-static void not_format_sdcard();
+
 static void take_photos() {
     char path[50];
     static uint16_t cnt = 0;
@@ -332,7 +331,7 @@ static void take_photos() {
     fr = image_save(path,  (void*)img_rgb);
     if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
-        confirm_dialog_show("Invalid File System",  "SD card lacks valid FAT. Format it?",  format_sdcard,  not_format_sdcard);
+        show_format_SDcard_dialog();
         return;
     } else if (fr == FR_NOT_ENABLED) {
         log_info("未插入SD卡\r\n");
@@ -350,13 +349,7 @@ static void take_photos() {
     cnt++;
 }
 
-static void format_sdcard() {
-    log_info("format_sdcard\r\n");
-}
 
-static void not_format_sdcard() {
-    log_info("not_format_sdcard\r\n");
-}
 
 
 static void anim_thermal_y_cb(void *obj, int32_t y)
@@ -852,9 +845,33 @@ static void anim_flash_opa_cb(void *obj, int32_t value)
 
 
 /******************************************** 拍照结果窗口 ********************************************/
+/******************************************** 格式化SD卡对话框 ********************************************/
 
+static void format_sdcard();
+static void not_format_sdcard();
+void show_format_SDcard_dialog() {
+    confirm_dialog_show("Invalid File System",  "SD card lacks valid FAT. Format it?",  format_sdcard,  not_format_sdcard);
+}
 
+static void format_sdcard() {
+    uint8_t work[FF_MAX_SS];
+    FRESULT fr;
 
+    log_info("确认格式化SD卡\r\n");
+
+    fr = f_mkfs("1:",  NULL,  work,  FF_MAX_SS);
+    if (fr == FR_OK) {
+        log_info("格式化SD卡,成功!\r\n");
+    } else {
+        log_info("格式化SD卡,失败[%d]\r\n",  fr);
+    }
+}
+
+static void not_format_sdcard() {
+    log_info("取消格式化SD卡\r\n");
+}
+
+/******************************************** 格式化SD卡对话框 ********************************************/
 /******************************************** 动画 ********************************************/
 
 

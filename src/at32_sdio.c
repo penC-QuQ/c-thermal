@@ -2613,6 +2613,7 @@ sd_error_status_type scr_find(void)
   uint32_t index = 0, sts_reg = 0;
   sd_error_status_type status = SD_OK;
   uint32_t *tempscr;
+  uint32_t time_out = 0x10000;
 
   tempscr = (uint32_t *) &(sd_card_info.sd_scr_reg);
 
@@ -2681,7 +2682,7 @@ sd_error_status_type scr_find(void)
 
   sts_reg = SDIOx->sts;
 
-  while(!(sts_reg & (SDIO_RXERRO_FLAG | SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_DTBLKCMPL_FLAG | SDIO_SBITERR_FLAG)))
+  while(!(((sts_reg & (SDIO_RXERRO_FLAG | SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_DTBLKCMPL_FLAG | SDIO_SBITERR_FLAG))) || time_out == 0))
   {
     if(sdio_flag_get(SDIOx, SDIO_RXBUF_FLAG) != RESET)
     {
@@ -2689,6 +2690,7 @@ sd_error_status_type scr_find(void)
       index++;
     }
     sts_reg = SDIOx->sts;
+    time_out--;
   }
 
   if(sdio_flag_get(SDIOx, SDIO_DTTIMEOUT_FLAG) != RESET)

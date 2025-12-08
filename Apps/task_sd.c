@@ -70,7 +70,9 @@ void task_sd() {
     }else if(data == RESET) {
         log_info("SD卡插入\r\n");
         fr = f_mount(&fs,  "1:",  1);
-        if (fr != FR_OK){
+        if (fr == FR_OK) {
+            log_warning("sd卡挂载成功\r\n", fr);
+        } else if (fr != FR_OK){
             log_warning("sd卡挂载失败[%d]\r\n", fr);
         }
     }
@@ -81,7 +83,9 @@ void task_sd() {
             log_info("SD卡插入\r\n");
             // snackbar_show("SD卡插入\r\n",  500);
             fr = f_mount(&fs,  "1:",  1);
-            if (fr != FR_OK){
+            if (fr == FR_OK) {
+                log_warning("sd卡挂载成功\r\n", fr);
+            } else if (fr != FR_OK){
                 log_warning("sd卡挂载失败[%d]\r\n", fr);
             }
         }else if(state == CARD_REMOVED) {

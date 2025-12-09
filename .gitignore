@@ -1,3 +1,4 @@
-mdk_v5/.vscode/
-mdk_v5/objects/
 *.o
+
+mdk_v5/*
+!mdk_v5/thermal_camera.uvprojx

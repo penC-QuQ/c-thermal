@@ -12,6 +12,7 @@
 #include "dialog.h"
 #include "ff.h"
 #include "main.h"
+#include <stdbool.h>
 
 
 typedef enum {
@@ -134,17 +135,41 @@ void delete_task_thermal_UI()
     lv_obj_delete(thermal_layer);
 }
 
+
+static lv_style_t style_line;
+static lv_style_t text_style;
+static lv_style_t text_bg;
+static void init_pointer_style();
+static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label);
+
 void create_pointer(pointer_t pointer)
 {
+    init_pointer_style();
+
+    if(pointer == POINTER_MAX){
+        _create_pointer(&max,  &text_max);
+    }else if(pointer == POINTER_MIN){
+        _create_pointer(&min,  &text_min);
+    }else if(pointer == POINTER_CENTER){
+        _create_pointer(&center,  &text_center);
+    }else{
+        log_warning("未定义指针\r\n");
+    }
+    
+}
+
+static void init_pointer_style() {
+    static bool styles_initialized = false;
+
+    if (styles_initialized)return;
+
     //十字准星样式
-    static lv_style_t style_line;
     lv_style_init(&style_line);
     lv_style_set_line_width(&style_line, 2);
     lv_style_set_line_color(&style_line, lv_color_hsv_to_rgb(0,0,0));
     lv_style_set_line_rounded(&style_line, true);
 
     //文字背景样式
-    static lv_style_t text_bg;
     lv_style_init(&text_bg);
     lv_style_set_bg_color(&text_bg,  lv_color_hsv_to_rgb(0,0,0));
     lv_style_set_bg_opa(&text_bg,  LV_OPA_90);
@@ -154,102 +179,42 @@ void create_pointer(pointer_t pointer)
     lv_style_set_width(&text_bg,  LV_SIZE_CONTENT);
 
     //文字样式
-    static lv_style_t text_style;
     lv_style_init(&text_style);
     lv_style_set_text_color(&text_style,  lv_color_hsv_to_rgb(0,0,95));
     lv_style_set_align(&text_style,  LV_ALIGN_LEFT_MID);
 
-    if(pointer == POINTER_MAX){
-        max = lv_obj_create(thermal_layer);
-        lv_obj_t * line1 = lv_line_create(max);
-        lv_obj_t * line2 = lv_line_create(max);
-        lv_obj_t * bg1 = lv_obj_create(max);
-        text_max = lv_label_create(bg1);
-        lv_obj_set_pos(max, 0, 0);
-        lv_obj_remove_style_all(max);
-        static lv_point_precise_t line1_points[] = {
-            {0, 6},
-            {12, 6}
-        };
-        static lv_point_precise_t line2_points[] = {
-            {6, 0},
-            {6, 12}
-        };
-        lv_line_set_points(line1, line1_points, 2);
-        lv_line_set_points(line2, line2_points, 2);
-        lv_obj_set_pos(line1, -3, -3);
-        lv_obj_set_pos(line2, -3, -3);
-        lv_obj_add_flag(max, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-        lv_obj_add_event_cb(max,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
-        lv_label_set_text(text_max,"Max: 0.0");
-        lv_obj_set_pos(bg1,5,5);
-        lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
-        lv_obj_add_style(line1, &style_line, 0);
-        lv_obj_add_style(line2, &style_line, 0);
-        lv_obj_add_style(text_max,  &text_style,  LV_STATE_DEFAULT);
-        lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
-    }else if(pointer == POINTER_MIN){
-        min = lv_obj_create(thermal_layer);
-        lv_obj_t * line1 = lv_line_create(min);
-        lv_obj_t * line2 = lv_line_create(min);
-        lv_obj_t * bg1 = lv_obj_create(min);
-        text_min = lv_label_create(bg1);
-        lv_obj_set_pos(min, 0, 0);
-        lv_obj_remove_style_all(min);
-        static lv_point_precise_t line1_points[] = {
-            {0, 6},
-            {12, 6}
-        };
-        static lv_point_precise_t line2_points[] = {
-            {6, 0},
-            {6, 12}
-        };
-        lv_line_set_points(line1, line1_points, 2);
-        lv_line_set_points(line2, line2_points, 2);
-        lv_obj_set_pos(line1, -3, -3);
-        lv_obj_set_pos(line2, -3, -3);
-        lv_obj_add_flag(min, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-        lv_obj_add_event_cb(min,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
-        lv_label_set_text(text_min,"Min: 0.0");
-        lv_obj_set_pos(bg1,5,5);
-        lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
-        lv_obj_add_style(line1, &style_line, 0);
-        lv_obj_add_style(line2, &style_line, 0);
-        lv_obj_add_style(text_min,  &text_style,  LV_STATE_DEFAULT);
-        lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
-    }else if(pointer == POINTER_CENTER){
-        center = lv_obj_create(thermal_layer);
-        lv_obj_t * line1 = lv_line_create(center);
-        lv_obj_t * line2 = lv_line_create(center);
-        lv_obj_t * bg1 = lv_obj_create(center);
-        text_center = lv_label_create(bg1);
-        lv_obj_set_pos(center, 0, 0);
-        lv_obj_remove_style_all(center);
-        static lv_point_precise_t line1_points[] = {
-            {0, 6},
-            {12, 6}
-        };
-        static lv_point_precise_t line2_points[] = {
-            {6, 0},
-            {6, 12}
-        };
-        lv_line_set_points(line1, line1_points, 2);
-        lv_line_set_points(line2, line2_points, 2);
-        lv_obj_set_pos(line1, -3, -3);
-        lv_obj_set_pos(line2, -3, -3);
-        lv_obj_add_flag(center, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-        lv_obj_add_event_cb(center,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
-        lv_label_set_text(text_center,"Center: 0.0");
-        lv_obj_set_pos(bg1,5,5);
-        lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
-        lv_obj_add_style(line1, &style_line, 0);
-        lv_obj_add_style(line2, &style_line, 0);
-        lv_obj_add_style(text_center,  &text_style,  LV_STATE_DEFAULT);
-        lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
-    }else{
-        log_warning("未定义指针\r\n");
-    }
-    
+    styles_initialized = true;
+}
+
+static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label) {
+    *pointer_obj = lv_obj_create(thermal_layer);
+    lv_obj_t * line1 = lv_line_create(*pointer_obj);
+    lv_obj_t * line2 = lv_line_create(*pointer_obj);
+    lv_obj_t * bg1 = lv_obj_create(*pointer_obj);
+    *pointer_text_label = lv_label_create(bg1);
+    lv_obj_set_pos(*pointer_obj, 0, 0);
+    lv_obj_remove_style_all(*pointer_obj);
+    static lv_point_precise_t line1_points[] = {
+        {0, 6},
+        {12, 6}
+    };
+    static lv_point_precise_t line2_points[] = {
+        {6, 0},
+        {6, 12}
+    };
+    lv_line_set_points(line1, line1_points, 2);
+    lv_line_set_points(line2, line2_points, 2);
+    lv_obj_set_pos(line1, -3, -3);
+    lv_obj_set_pos(line2, -3, -3);
+    lv_obj_add_flag(*pointer_obj, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_add_event_cb(*pointer_obj,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
+    lv_label_set_text(*pointer_text_label,"Max: 0.0");
+    lv_obj_set_pos(bg1,5,5);
+    lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_add_style(line1, &style_line, 0);
+    lv_obj_add_style(line2, &style_line, 0);
+    lv_obj_add_style(*pointer_text_label,  &text_style,  LV_STATE_DEFAULT);
+    lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
 }
 
 

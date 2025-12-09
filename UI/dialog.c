@@ -1,51 +1,22 @@
 #include "dialog.h"
 #include "lvgl.h"
+#include <stdbool.h>
 
 static lv_obj_t* dialog;
 static lv_group_t* previous_group;
 
+static lv_style_t style_dialog;
+static lv_style_t style_title_layer;
+
+static void init_styles();
 static void button_click_cb(lv_event_t * e);
 
 
 void confirm_dialog_show(const char *title, const char *message,  void (*confirm_cb)(void),  void (*cancel_cb)(void)) {
-    static lv_color_t colors[2];
-    colors[0] = lv_color_hsv_to_rgb(90,  74,  100);
-    colors[1] = lv_color_hsv_to_rgb(90,  0,  10);
-
-    const uint8_t fracs[2] = {19,20};
-
-    lv_group_t* group = lv_group_create();
-    extern lv_indev_t * indev;
-    previous_group = lv_indev_get_group(indev);
-    lv_indev_set_group(indev,  group);
-    lv_group_set_default(group);
-
-    static lv_grad_dsc_t grad;
-    lv_gradient_init_stops(&grad,  colors,  NULL,  fracs,  2);
-    lv_grad_linear_init(&grad,  lv_pct(0),  lv_pct(50),  lv_pct(100),  lv_pct(50),  LV_GRAD_EXTEND_PAD);
-
-    static lv_style_t style_dialog;
-    lv_style_init(&style_dialog);
-    lv_style_set_radius(&style_dialog,  10);
-    lv_style_set_clip_corner(&style_dialog,  true);
-    lv_style_set_border_width(&style_dialog,  0);
-    lv_style_set_bg_color(&style_dialog,  lv_color_hsv_to_rgb(90,  0,  10));
-    lv_style_set_align(&style_dialog,  LV_ALIGN_CENTER);
-    lv_style_set_height(&style_dialog,  lv_pct(80));
-    lv_style_set_width(&style_dialog,  lv_pct(80));
-
-    static lv_style_t style_title_layer;
-    lv_style_init(&style_title_layer);
-    lv_style_set_radius(&style_title_layer,  0);
-    lv_style_set_border_width(&style_title_layer,  0);
-    lv_style_set_bg_grad(&style_title_layer,  &grad);
-    lv_style_set_height(&style_title_layer,  LV_SIZE_CONTENT);
-    lv_style_set_width(&style_title_layer,  lv_pct(100));
-    lv_style_set_align(&style_title_layer,  LV_ALIGN_TOP_MID);
+    init_styles();
 
     
     dialog = lv_obj_create(lv_screen_active());
-    lv_obj_set_style_pad_all(dialog,  0,  LV_STATE_DEFAULT);
     lv_obj_add_style(dialog,  &style_dialog,  LV_STATE_DEFAULT);
 
     lv_obj_t* title_layer = lv_obj_create(dialog);
@@ -87,6 +58,50 @@ void confirm_dialog_show(const char *title, const char *message,  void (*confirm
     lv_label_set_text(label_cancel,  "cancel");
 
     
+}
+
+static void init_styles() {
+    static bool styles_initialized = false;
+
+
+    if(styles_initialized)return;
+
+
+    static lv_color_t colors[2];
+    colors[0] = lv_color_hsv_to_rgb(90,  74,  100);
+    colors[1] = lv_color_hsv_to_rgb(90,  0,  10);
+
+    const uint8_t fracs[2] = {19,20};
+
+    lv_group_t* group = lv_group_create();
+    extern lv_indev_t * indev;
+    previous_group = lv_indev_get_group(indev);
+    lv_indev_set_group(indev,  group);
+    lv_group_set_default(group);
+
+    static lv_grad_dsc_t grad;
+    lv_gradient_init_stops(&grad,  colors,  NULL,  fracs,  2);
+    lv_grad_linear_init(&grad,  lv_pct(0),  lv_pct(50),  lv_pct(100),  lv_pct(50),  LV_GRAD_EXTEND_PAD);
+
+    lv_style_init(&style_dialog);
+    lv_style_set_radius(&style_dialog,  10);
+    lv_style_set_clip_corner(&style_dialog,  true);
+    lv_style_set_border_width(&style_dialog,  0);
+    lv_style_set_pad_all(&style_dialog,  0);
+    lv_style_set_bg_color(&style_dialog,  lv_color_hsv_to_rgb(90,  0,  10));
+    lv_style_set_align(&style_dialog,  LV_ALIGN_CENTER);
+    lv_style_set_height(&style_dialog,  lv_pct(80));
+    lv_style_set_width(&style_dialog,  lv_pct(80));
+
+    lv_style_init(&style_title_layer);
+    lv_style_set_radius(&style_title_layer,  0);
+    lv_style_set_border_width(&style_title_layer,  0);
+    lv_style_set_bg_grad(&style_title_layer,  &grad);
+    lv_style_set_height(&style_title_layer,  LV_SIZE_CONTENT);
+    lv_style_set_width(&style_title_layer,  lv_pct(100));
+    lv_style_set_align(&style_title_layer,  LV_ALIGN_TOP_MID);
+
+    styles_initialized = true;
 }
 
 static void button_click_cb(lv_event_t * e) {

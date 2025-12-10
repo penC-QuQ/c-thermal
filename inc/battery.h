@@ -3,18 +3,18 @@
 
 #include "at32f435_437.h"
 
-/******** ºê¶¨Òå ********/
-#define INTERNAL_REFERENCE_VOLTAGE 1.186 //ÄÚ²¿²Î¿¼µçÑ¹
+/******** å®å®šä¹‰ ********/
+#define INTERNAL_REFERENCE_VOLTAGE 1.186 //å†…éƒ¨å‚è€ƒç”µå‹
 
 
 typedef enum {
-    BATTERY_STATE_CHARGING = 0,   //³äµçÖĞ
-    BATTERY_STATE_DISCHARGING,    //·ÅµçÖĞ
+    BATTERY_STATE_CHARGING = 0,   //å……ç”µä¸­
+    BATTERY_STATE_DISCHARGING,    //æ”¾ç”µä¸­
 }battery_state_t;
 
 typedef struct {
-    battery_state_t state;    //µç³Ø×´Ì¬
-    float V;  //µç³ØµçÑ¹
+    battery_state_t state;    //ç”µæ± çŠ¶æ€
+    float V;  //ç”µæ± ç”µå‹
 }battery_t;
 
 void Battery_Init();

@@ -2256,6 +2256,11 @@
               <FileType>1</FileType>
               <FilePath>..\UI\dialog.c</FilePath>
             </File>
+            <File>
+              <FileName>status_bar.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\status_bar.c</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

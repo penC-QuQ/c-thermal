@@ -2,15 +2,15 @@
 #include "stdio.h"
 #include "log.h"
 
-void Battery_Adc_Init();
-void Battery_State_Pin_Init();
+static void Battery_Adc_Init();
+static void Battery_State_Pin_Init();
 
-void Battery_Init(){
+void Battery_Init() {
     Battery_Adc_Init();
     Battery_State_Pin_Init();
 }
 
-void Battery_Adc_Init()
+static void Battery_Adc_Init()
 {
     adc_common_config_type adc_common_struct;
     adc_base_config_type adc_base_struct;
@@ -68,7 +68,7 @@ void Battery_Adc_Init()
 }
 
 
-void Battery_State_Pin_Init()
+static void Battery_State_Pin_Init()
 {
     gpio_init_type gpio_initstruct;
 

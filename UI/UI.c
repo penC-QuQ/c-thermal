@@ -1,6 +1,5 @@
 #include "UI.h"
 #include "stdio.h"
-#include "lvgl.h"
 #include "log.h"
 #include "settings.h"
 #include "task_thermal.h"
@@ -13,6 +12,7 @@
 #include "ff.h"
 #include "main.h"
 #include <stdbool.h>
+#include "status_bar.h"
 
 
 typedef enum {
@@ -23,7 +23,7 @@ typedef enum {
 
 void create_task_thermal_UI();
 void delete_task_thermal_UI();
-void create_pointer(pointer_t pointer);
+static void create_pointer();
 static void ext_draw_size_event_cb(lv_event_t * e);
 static void screen_key_event_cb(lv_event_t * e);
 static void screen_click_event_cb(lv_event_t * e);
@@ -53,15 +53,15 @@ lv_group_t *settings_layer_group;
 /******************************************** 热成像 ********************************************/
 static void take_photos();
 
-lv_obj_t* thermal_layer;
-lv_group_t* thermal_layer_group = NULL;
-lv_obj_t * img;
-lv_obj_t * max = NULL;
-lv_obj_t* text_max;
-lv_obj_t * center = NULL;
-lv_obj_t* text_center;
-lv_obj_t * min = NULL;
-lv_obj_t* text_min;
+static lv_obj_t* thermal_layer;
+static lv_obj_t* thermal_layer_group = NULL;
+static lv_obj_t * img;
+static lv_obj_t * max = NULL;
+static lv_obj_t* text_max;
+static lv_obj_t * center = NULL;
+static lv_obj_t* text_center;
+static lv_obj_t * min = NULL;
+static lv_obj_t* text_min;
 
 lv_image_dsc_t thermal_img = {
     .header.cf = LV_COLOR_FORMAT_RGB565,
@@ -91,19 +91,9 @@ void create_task_thermal_UI()
     lv_image_set_src(img, &thermal_img);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
-    //max指针
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
-        create_pointer(POINTER_MAX);
-    }
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON) {
-        create_pointer(POINTER_MIN);
-    }
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
-        create_pointer(POINTER_CENTER);
-    }
+    create_pointer();
 
-
-
+    status_bar_create();
 
     if (thermal_layer_group == NULL) {
         thermal_layer_group = lv_group_create();
@@ -113,7 +103,6 @@ void create_task_thermal_UI()
     lv_indev_set_group(indev,  thermal_layer_group);
     lv_group_focus_obj(thermal_layer);
     
-
     lv_screen_load_anim(thermal_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
     lv_anim_t a;
@@ -136,26 +125,28 @@ void delete_task_thermal_UI()
 }
 
 
+
+
+
 static lv_style_t style_line;
 static lv_style_t text_style;
 static lv_style_t text_bg;
 static void init_pointer_style();
 static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label);
 
-void create_pointer(pointer_t pointer)
+static void create_pointer()
 {
     init_pointer_style();
 
-    if(pointer == POINTER_MAX){
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
         _create_pointer(&max,  &text_max);
-    }else if(pointer == POINTER_MIN){
-        _create_pointer(&min,  &text_min);
-    }else if(pointer == POINTER_CENTER){
-        _create_pointer(&center,  &text_center);
-    }else{
-        log_warning("未定义指针\r\n");
     }
-    
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON) {
+        _create_pointer(&min,  &text_min);
+    }
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
+        _create_pointer(&center,  &text_center);
+    }    
 }
 
 static void init_pointer_style() {
@@ -322,6 +313,9 @@ static void anim_thermal_y_cb(void *obj, int32_t y)
     lv_obj_set_y(obj,  y);
 }
 
+lv_obj_t* get_thermal_layer() {
+    return thermal_layer;
+}
 
 
 

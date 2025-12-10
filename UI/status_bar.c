@@ -7,12 +7,23 @@ static void init_styles();
 static lv_style_t bar_style;
 static lv_obj_t* bar;
 static lv_obj_t* battery_text;
+static lv_obj_t* sd_ico;
 
 void status_bar_create() {
     init_styles();
 
     bar = lv_obj_create(get_thermal_layer());
+    lv_obj_set_layout(bar,  LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(bar,  LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(bar,  LV_FLEX_ALIGN_END,  LV_FLEX_ALIGN_END,  LV_FLEX_ALIGN_END);
     lv_obj_add_style(bar,  &bar_style,  LV_STATE_DEFAULT);
+
+    sd_ico = lv_image_create(bar);
+    LV_IMG_DECLARE(img_SD_card);
+    lv_image_set_src(sd_ico,  &img_SD_card);
+    lv_image_set_scale(sd_ico,  256*(16.0/32));
+    lv_obj_set_size(sd_ico,  16,  16);
+    lv_obj_add_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
 
     battery_text = lv_label_create(bar);
     lv_label_set_text(battery_text,  "3.2V");
@@ -27,7 +38,7 @@ static void init_styles() {
     lv_style_init(&bar_style);
     lv_style_set_pad_all(&bar_style,  0);
     lv_style_set_width(&bar_style,  lv_pct(100));
-    lv_style_set_height(&bar_style,  20);
+    lv_style_set_height(&bar_style,  LV_SIZE_CONTENT);
     lv_style_set_align(&bar_style,  LV_ALIGN_TOP_MID);
 
 
@@ -49,4 +60,12 @@ void status_bar_updata_battery_ico(float battery_voltage,  battery_state_t batte
     }
 
     lv_unlock();
+}
+
+void status_bar_updata_sd_card_ico(bool inserted) {
+    if (inserted) {
+        lv_obj_remove_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
+    }
 }

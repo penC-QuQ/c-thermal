@@ -6,6 +6,7 @@
 
 void status_bar_create();
 void status_bar_updata_battery_ico(float battery_voltage,  battery_state_t battery_state);
+void status_bar_updata_sd_card_ico(bool inserted);
 
 
 #endif

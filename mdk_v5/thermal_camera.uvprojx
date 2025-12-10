@@ -2263,6 +2263,16 @@
             </File>
           </Files>
         </Group>
+        <Group>
+          <GroupName>image_resource</GroupName>
+          <Files>
+            <File>
+              <FileName>img_SD_card.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\image_resource\img_SD_card.c</FilePath>
+            </File>
+          </Files>
+        </Group>
       </Groups>
     </Target>
   </Targets>

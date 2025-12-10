@@ -1,6 +1,7 @@
 #include "Apps.h"
 #include "UI.h"
 #include <stdbool.h>
+#include "status_bar.h"
 
 extern TaskHandle_t task_sd_handle;
 extern FATFS fs;
@@ -89,6 +90,7 @@ static void card_inserted_handle() {
     FRESULT fr;
 
     log_info("SD卡插入\r\n");
+
     fr = f_mount(&fs,  "1:",  1);
     if (fr == FR_OK) {
         log_info("sd卡挂载成功\r\n");
@@ -98,9 +100,13 @@ static void card_inserted_handle() {
     } else if (fr != FR_OK){
         log_warning("sd卡挂载失败[%d]\r\n", fr);
     }
+
+    status_bar_updata_sd_card_ico(true);
 }
 
 static void card_removed_handle() {
     log_info("SD卡拔出\r\n");
     f_unmount("1:");
+
+    status_bar_updata_sd_card_ico(false);
 }

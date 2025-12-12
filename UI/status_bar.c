@@ -6,19 +6,21 @@ static void init_styles();
 
 static lv_style_t bar_style;
 static lv_obj_t* bar;
-static lv_obj_t* battery_text;
-static lv_obj_t* sd_ico;
+static lv_obj_t* battery_text = NULL;
+static lv_obj_t* sd_ico = NULL;
 
 void status_bar_create() {
     init_styles();
 
     bar = lv_obj_create(get_thermal_layer());
+    lv_obj_null_on_delete(&bar);
     lv_obj_set_layout(bar,  LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(bar,  LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(bar,  LV_FLEX_ALIGN_END,  LV_FLEX_ALIGN_END,  LV_FLEX_ALIGN_END);
     lv_obj_add_style(bar,  &bar_style,  LV_STATE_DEFAULT);
 
     sd_ico = lv_image_create(bar);
+    lv_obj_null_on_delete(&sd_ico);
     LV_IMG_DECLARE(img_SD_card);
     lv_image_set_src(sd_ico,  &img_SD_card);
     lv_image_set_scale(sd_ico,  256*(16.0/32));
@@ -26,6 +28,7 @@ void status_bar_create() {
     lv_obj_add_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
 
     battery_text = lv_label_create(bar);
+    lv_obj_null_on_delete(&battery_text);
     lv_label_set_text(battery_text,  "3.2V");
 }
 
@@ -49,6 +52,9 @@ static void init_styles() {
 
 
 void status_bar_updata_battery_ico(float battery_voltage,  battery_state_t battery_state) {
+    if (battery_text == NULL)return;
+    
+
     lv_lock();
 
     if (battery_state == BATTERY_STATE_DISCHARGING) {
@@ -63,9 +69,16 @@ void status_bar_updata_battery_ico(float battery_voltage,  battery_state_t batte
 }
 
 void status_bar_updata_sd_card_ico(bool inserted) {
+    if (sd_ico == NULL)return;
+
+
+    lv_lock();
+
     if (inserted) {
         lv_obj_remove_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
     }
+    
+    lv_unlock();
 }

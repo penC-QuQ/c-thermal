@@ -5,12 +5,15 @@
  */
 #include "usbd_core.h"
 #include "usbd_video.h"
-#include "cherryusb_yuyv.h"
+#include "usbd_msc.h"
 #include "colour.h"
+#include "at32_sdio.h"
 #include "main.h"
 
 #define VIDEO_IN_EP  0x81
 #define VIDEO_INT_EP 0x83
+#define MSC_IN_EP  0x84
+#define MSC_OUT_EP 0x04
 
 #ifdef CONFIG_USB_HS
 #define MAX_PAYLOAD_SIZE  1024 // for high speed with one transcations every one micro frame
@@ -46,6 +49,14 @@
                                            9 +                            \
                                            7)
 
+#ifdef CONFIG_USB_HS
+#define MSC_MAX_MPS 512
+#else
+#define MSC_MAX_MPS 8
+#endif
+
+#define USB_CONFIG_DESC_SIZ (USB_VIDEO_DESC_SIZ + MSC_DESCRIPTOR_LEN)
+
 #define USBD_VID           0xffff
 #define USBD_PID           0xffff
 #define USBD_MAX_POWER     100
@@ -57,7 +68,7 @@ static const uint8_t device_descriptor[] = {
 };
 
 static const uint8_t config_descriptor[] = {
-    USB_CONFIG_DESCRIPTOR_INIT(USB_VIDEO_DESC_SIZ, 0x02, 0x01, USB_CONFIG_BUS_POWERED, USBD_MAX_POWER),
+    USB_CONFIG_DESCRIPTOR_INIT(USB_CONFIG_DESC_SIZ, 0x03, 0x01, USB_CONFIG_BUS_POWERED, USBD_MAX_POWER),
     //VIDEO_VC_DESCRIPTOR_INIT(0x00, VIDEO_INT_EP, 0x0100, VIDEO_VC_TERMINAL_LEN, 48000000, 0x02),
     VIDEO_VC_NOEP_DESCRIPTOR_INIT(0x00, VIDEO_INT_EP, 0x0100, VIDEO_VC_TERMINAL_LEN, 48000000, 0x02),
     VIDEO_VS_DESCRIPTOR_INIT(0x01, 0x00, 0x00),
@@ -69,6 +80,7 @@ static const uint8_t config_descriptor[] = {
     /* 1.2.2.2 Standard VideoStream Isochronous Video Data Endpoint Descriptor */
     USB_ENDPOINT_DESCRIPTOR_INIT(VIDEO_IN_EP, 0x05, VIDEO_PACKET_SIZE, 0x01),
 
+    MSC_DESCRIPTOR_INIT(0x02, MSC_OUT_EP, MSC_IN_EP, MSC_MAX_MPS, 0x02)
 };
 
 static const uint8_t device_quality_descriptor[] = {
@@ -273,19 +285,68 @@ static struct usbd_endpoint video_in_ep = {
     .ep_addr = VIDEO_IN_EP
 };
 
+
+
+sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt);
+sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t cnt);
+
+void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t *block_size)
+{
+    DWORD nclst;
+    FATFS *fs;
+    FRESULT fr = FR_OK;
+
+    fr = f_getfree("1:",  &nclst,  &fs);
+    if(fr == FR_OK) {
+        log_info("usbd_msc_get_cap\r\n");
+        *block_num = sd_card_info.card_capacity/512; 
+        // *block_num = 1000000000;
+        *block_size = 512;
+    } else {
+        *block_num = 0;
+        *block_size = 512;
+    }
+}
+int usbd_msc_sector_read(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *buffer, uint32_t length)
+{
+    sd_error_status_type result = SD_ERROR;
+    
+
+    result = sd_read_disk(buffer, sector, length>>9);
+    if (result != SD_OK) {
+      log_error("usbd_msc_sector_read [%d]\r\n",  result);
+      return -1;
+    }
+    return 0;
+}
+
+int usbd_msc_sector_write(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *buffer, uint32_t length)
+{
+    sd_error_status_type result = SD_ERROR;
+
+
+    result = sd_write_disk(buffer,  sector,  length>>9);
+    if (result != SD_OK) {
+      log_error("usbd_msc_sector_write [%d]\r\n",  result);
+      return -1;
+    }
+    return 0;
+}
+
+
 struct usbd_interface intf0;
 struct usbd_interface intf1;
+struct usbd_interface intf2;
 
-void video_init(uint8_t busid, uintptr_t reg_base)
+void usbd_init(uint8_t busid, uintptr_t reg_base)
 {
-#ifdef CONFIG_USBDEV_ADVANCE_DESC
     usbd_desc_register(busid, &video_descriptor);
-#else
-    usbd_desc_register(busid, video_descriptor);
-#endif
+
     usbd_add_interface(busid, usbd_video_init_intf(busid, &intf0, INTERVAL, MAX_FRAME_SIZE, MAX_PAYLOAD_SIZE));
     usbd_add_interface(busid, usbd_video_init_intf(busid, &intf1, INTERVAL, MAX_FRAME_SIZE, MAX_PAYLOAD_SIZE));
     usbd_add_endpoint(busid, &video_in_ep);
+
+    usbd_add_interface(busid, usbd_msc_init_intf(busid, &intf2, MSC_OUT_EP, MSC_IN_EP));
 
     usbd_initialize(busid, reg_base, usbd_event_handler);
 }

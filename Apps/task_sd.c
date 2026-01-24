@@ -11,6 +11,8 @@ typedef enum {
     CARD_INSERTED = 2   // 卡已插入
 } card_state_t;
 
+void usbd_init(uint8_t busid, uintptr_t reg_base);
+
 static bool card_state_changed();
 static card_state_t get_card_state();
 static void card_inserted_handle();
@@ -94,6 +96,7 @@ static void card_inserted_handle() {
     fr = f_mount(&fs,  "1:",  1);
     if (fr == FR_OK) {
         log_info("sd卡挂载成功\r\n");
+        usbd_init(0,OTGFS1_BASE);
     } else if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
         show_format_SDcard_dialog();

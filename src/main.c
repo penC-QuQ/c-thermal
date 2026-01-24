@@ -41,7 +41,7 @@ lv_event_code_t LV_EVENT_POWER_KEY_CLICKED;
 
 
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
-void video_init(uint8_t busid, uintptr_t reg_base);
+void usbd_init(uint8_t busid, uintptr_t reg_base);
 
 
 int main(void)
@@ -61,7 +61,7 @@ int main(void)
 	Encoder_Init();
 
 
-	video_init(0,OTGFS1_BASE);
+	usbd_init(0,OTGFS1_BASE);
 	
 
 	lv_init();

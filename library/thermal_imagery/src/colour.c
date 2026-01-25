@@ -1,4 +1,5 @@
 #include "colour.h"
+#include "RGB_gradient.h"
 
 uint32_t gradient_ramp[256] = {0};
 
@@ -104,7 +105,7 @@ YUYV_t RGB_To_YUYV_Q(RGB888_t pixel1,  RGB888_t pixel2)
 }
 
 
-static int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out)
+static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out)
 {
     
     if(max_in >= min_in && x >= max_in) return max_out;
@@ -119,20 +120,29 @@ static int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, i
     return ((x - min_in) * delta_out) / delta_in + min_out;
 }
 
-void Map_Gradient_Ramp(uint16_t *gray_8bit,RGB888_t *rgb_24bit) {
+static inline void HLS_Gradient_Ramp(uint16_t *gray_8bit,RGB888_t *rgb_24bit) {
     float h,l,s;
     
-    
-    for(uint32_t i = 0;    i<768;    i++){
-        int32_t t = map(*gray_8bit,  0,  1<<16,  0,  240<<4);
-        h = ((240<<4) - t)/(float)(1<<4);
-        l = map(*gray_8bit,  0,  1<<16,  0.05*(1<<16),  0.5*(1<<16))/(float)(1<<16);
-        s = map(*gray_8bit,  0,  1<<16,  1*(1<<16),  1*(1<<16))/(float)(1<<16);
+    int32_t t = map(*gray_8bit,  0,  1<<16,  0,  240<<4);
+    h = ((240<<4) - t)/(float)(1<<4);
+    l = map(*gray_8bit,  0,  1<<16,  0.05*(1<<16),  0.5*(1<<16))/(float)(1<<16);
+    s = map(*gray_8bit,  0,  1<<16,  1*(1<<16),  1*(1<<16))/(float)(1<<16);
 
-        HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
-        
+    HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
+}
+
+void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
+    static const RGB_gradient_stop_t stops[] = {
+        {0.0,(RGB888_t){.r=0,.g=0,.b=50}},
+        {0.8,(RGB888_t){.r=255,.g=0,.b=0}},
+        {1.0,(RGB888_t){.r=255,.g=255,.b=255}},
+    };
+
+    for(uint32_t i = 0;    i<768;    i++){
+        // HLS_Gradient_Ramp(gray_8bit,  rgb_24bit);
+        *rgb_24bit = RGB_gradient_get_color(stops,  3, (*gray_16bit)/(float)(1<<16));
         rgb_24bit++;
-        gray_8bit++;
+        gray_16bit++;
     }
 }
 

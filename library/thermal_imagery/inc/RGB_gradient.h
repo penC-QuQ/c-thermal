@@ -3,15 +3,12 @@
 
 #include "colour.h"
 
-typedef struct RGB_gradient_color_t{
+typedef struct RGB_gradient_stop_t{
+    float position;
     RGB888_t color;
-    uint32_t postion;
-} RGB_gradient_color_t;
-
-typedef struct {
-    RGB_gradient_color_t color;
-} RGB_gradient_t;
+} RGB_gradient_stop_t;
 
 
+RGB888_t  RGB_gradient_get_color(RGB_gradient_stop_t *stops,  uint32_t stop_count,  float t);
 
 #endif

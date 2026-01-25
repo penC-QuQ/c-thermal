@@ -120,17 +120,23 @@ static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min
     return ((x - min_in) * delta_out) / delta_in + min_out;
 }
 
-static inline void HLS_Gradient_Ramp(uint16_t *gray_8bit,RGB888_t *rgb_24bit) {
+static inline void HLS_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
     float h,l,s;
     
-    int32_t t = map(*gray_8bit,  0,  1<<16,  0,  240<<4);
-    h = ((240<<4) - t)/(float)(1<<4);
-    l = map(*gray_8bit,  0,  1<<16,  0.05*(1<<16),  0.5*(1<<16))/(float)(1<<16);
-    s = map(*gray_8bit,  0,  1<<16,  1*(1<<16),  1*(1<<16))/(float)(1<<16);
+    int32_t t = map(*gray_16bit,  0,  1<<16,  240<<4,  360<<4);
+    h = t / (float)(1<<4);
+    l = map(*gray_16bit,  0,  1<<16,  0.00*(1<<16),  1*(1<<16)) / (float)(1<<16);
+    s = map(*gray_16bit,  0,  1<<16,  1*(1<<16),  1*(1<<16)) / (float)(1<<16);
 
     HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
 }
 
+/**
+ * @brief 色彩映射
+ * 
+ * @param gray_16bit 输入
+ * @param rgb_24bit 输出
+ */
 void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
     static const RGB_gradient_stop_t stops[] = {
         {0.0,(RGB888_t){.r=0,.g=0,.b=50}},
@@ -139,8 +145,8 @@ void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
     };
 
     for(uint32_t i = 0;    i<768;    i++){
-        // HLS_Gradient_Ramp(gray_8bit,  rgb_24bit);
-        *rgb_24bit = RGB_gradient_get_color(stops,  3, (*gray_16bit)/(float)(1<<16));
+        HLS_Gradient_Ramp(gray_16bit,  rgb_24bit);
+        // *rgb_24bit = RGB_gradient_get_color(stops,  3, (*gray_16bit)/(float)(1<<16));
         rgb_24bit++;
         gray_16bit++;
     }

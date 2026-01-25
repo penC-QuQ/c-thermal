@@ -43,9 +43,30 @@ lv_event_code_t LV_EVENT_POWER_KEY_CLICKED;
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
 void usbd_init(uint8_t busid, uintptr_t reg_base);
 
+static void system_init();
+
 
 int main(void)
 {
+	system_init();
+
+	
+	xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
+	// xTaskCreate(task_print_sys_status,"print_sys_status",300,(void*)0,3,NULL);
+	xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
+	xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
+	xTaskCreate(task_indev,"indev",250,(void*)0,3,NULL);
+	xTaskCreate(task_battery_monitor,"battery_monitor",500,(void*)0,2,NULL);
+	xTaskCreate(task_sd,"sd",500,(void*)0,2,&task_sd_handle);
+	
+	
+
+	vTaskStartScheduler();
+}
+
+
+
+static void system_init() {
 	system_clock_config();
 	nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 	//flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
@@ -78,19 +99,6 @@ int main(void)
 
 
 	printf("初始化完成\r\n");
-
-	
-	xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
-	// xTaskCreate(task_print_sys_status,"print_sys_status",300,(void*)0,3,NULL);
-	xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
-	xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
-	xTaskCreate(task_indev,"indev",250,(void*)0,3,NULL);
-	xTaskCreate(task_battery_monitor,"battery_monitor",500,(void*)0,2,NULL);
-	xTaskCreate(task_sd,"sd",500,(void*)0,2,&task_sd_handle);
-	
-	
-
-	vTaskStartScheduler();
 }
 
 

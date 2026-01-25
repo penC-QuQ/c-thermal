@@ -2,7 +2,7 @@
 #include "main.h"
 #include "task_usb.h"
 
-void video_test(uint8_t busid);
+void usbd_video_send_frame(uint8_t busid);
 
 SemaphoreHandle_t frame_finish;
 
@@ -17,7 +17,7 @@ void task_usb()
     
     while(1) {
         xSemaphoreTake(frame_finish,  portMAX_DELAY);
-        video_test(0);
+        usbd_video_send_frame(0);
     }
 }
 

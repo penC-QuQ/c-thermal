@@ -355,7 +355,7 @@ USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t packet_buffer[MAX_PAYLOAD_SIZE];
 //USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t frame_buffer[32 * 1024];
 extern YUYV_t img_uvc_yuyv[32*24/2];
 
-void video_test(uint8_t busid)
+void usbd_video_send_frame(uint8_t busid)
 {
     if (tx_flag) {
         if(!iso_tx_busy) {

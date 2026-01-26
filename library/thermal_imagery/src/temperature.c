@@ -11,25 +11,25 @@ static inline uint16_t get_hue(uint16_t pixel);
 static temp_t temp_data;
 
 /**
- * @brief ´ÓÎÂ¶ÈÊı×éÖĞ»ñÈ¡×îĞ¡Öµ¡¢×î´óÖµºÍÖĞĞÄµãÎÂ¶ÈÖµ
- * @param p_temp Ö¸ÏòÎÂ¶ÈÊı¾İÊı×éµÄÖ¸Õë
- * @param num    ÎÂ¶ÈÊı¾İÊı×éµÄÔªËØ¸öÊı
- * @return temp_t °üº¬×îĞ¡Öµ¡¢×î´óÖµºÍÖĞĞÄµãÎÂ¶ÈÖµµÄ½á¹¹Ìå
+ * @brief ä»æ¸©åº¦æ•°ç»„ä¸­è·å–æœ€å°å€¼ã€æœ€å¤§å€¼å’Œä¸­å¿ƒç‚¹æ¸©åº¦å€¼
+ * @param p_temp æŒ‡å‘æ¸©åº¦æ•°æ®æ•°ç»„çš„æŒ‡é’ˆ
+ * @param num    æ¸©åº¦æ•°æ®æ•°ç»„çš„å…ƒç´ ä¸ªæ•°
+ * @return temp_t åŒ…å«æœ€å°å€¼ã€æœ€å¤§å€¼å’Œä¸­å¿ƒç‚¹æ¸©åº¦å€¼çš„ç»“æ„ä½“
  */
 temp_t temperature_get(float *p_temp,  uint16_t num)
 {
-    temp_t temp = {0.0f, 0.0f, 0.0f}; // ³õÊ¼»¯·µ»ØÖµ
+    temp_t temp = {0.0f, 0.0f, 0.0f}; // åˆå§‹åŒ–è¿”å›å€¼
     
-    // ²ÎÊıÓĞĞ§ĞÔ¼ì²é
+    // å‚æ•°æœ‰æ•ˆæ€§æ£€æŸ¥
     if (p_temp == NULL || num == 0) {
         return temp;
     }
     
-    // ³õÊ¼»¯×î´óÖµºÍ×îĞ¡Öµ
+    // åˆå§‹åŒ–æœ€å¤§å€¼å’Œæœ€å°å€¼
     temp.min = p_temp[0];
     temp.max = p_temp[0];
     
-    // Ò»´Î±éÀúÍ¬Ê±Ñ°ÕÒ×î´óÖµºÍ×îĞ¡Öµ
+    // ä¸€æ¬¡éå†åŒæ—¶å¯»æ‰¾æœ€å¤§å€¼å’Œæœ€å°å€¼
     for(uint32_t i=1; i<num; i++){
         if(p_temp[i] < temp.min){
             temp.min = p_temp[i];
@@ -40,7 +40,7 @@ temp_t temperature_get(float *p_temp,  uint16_t num)
 
     temp.center = p_temp[367];
     
-    // ¸üĞÂÈ«¾Ö±äÁ¿
+    // æ›´æ–°å…¨å±€å˜é‡
     temp_data = temp;
 
     return temp;
@@ -53,92 +53,34 @@ temp_t temperature_get_last_temp() {
 
 
 
-temp_pos_t temperature_get_pos(uint16_t img_data[][320])
+temp_pos_t temperature_get_pos(uint16_t *img_16bit)
 {
-    temp_pos_t pos;
-    uint16_t h;
-    uint16_t h_max;
-    uint16_t h_min;
+    temp_pos_t pos = {0};
+    uint16_t pixel;
+    uint16_t max_pixel;
+    uint16_t min_pixel;
 
+    if(img_16bit == NULL) return pos;
 
-    h_max = get_hue(img_data[0][0]);
-    h_min = get_hue(img_data[0][0]);
+    max_pixel = img_16bit[0];
+    min_pixel = img_16bit[0];
 
-
-    for(uint32_t y=0; y<240; y++)
+    for(uint32_t y=0; y<24; y++)
     {
-        for(uint32_t x=0; x<320; x++){
-            h = get_hue(img_data[y][x]);
-            if(h > h_max){
-                h_max = h;
-                pos.min_x = x;
-                pos.min_y = y;
-            }else if(h < h_min){
-                h_min = h;
-                pos.max_x = x;
-                pos.max_y = y;
+        for(uint32_t x=0; x<32; x++){
+            pixel = img_16bit[y*32+x];
+
+            if(pixel > max_pixel) {
+                max_pixel = pixel;
+                pos.max_x = x * 10;
+                pos.max_y = y * 10;
+            }else if(pixel < min_pixel) {
+                min_pixel = pixel;
+                pos.min_x = x * 10;
+                pos.min_y = y * 10;
             }
         }
     }
 
     return pos;
-}
-
-
-
-// Ô¤¼ÆËãRGB565µ½8Î»RGBµÄ×ª»»±í
-static const uint8_t R8_table[32] = {
-    0, 8, 16, 24, 33, 41, 49, 57,
-    66, 74, 82, 90, 99, 107, 115, 123,
-    132, 140, 148, 156, 165, 173, 181, 189,
-    198, 206, 214, 222, 231, 239, 247, 255
-};
-
-static const uint8_t G6_table[64] = {
-    0, 4, 8, 12, 16, 20, 24, 28,
-    32, 36, 40, 44, 48, 52, 56, 60,
-    65, 69, 73, 77, 81, 85, 89, 93,
-    97, 101, 105, 109, 113, 117, 121, 125,
-    130, 134, 138, 142, 146, 150, 154, 158,
-    162, 166, 170, 174, 178, 182, 186, 190,
-    195, 199, 203, 207, 211, 215, 219, 223,
-    227, 231, 235, 239, 244, 248, 252, 255
-};
-
-static const uint8_t B5_table[32] = {
-    0, 8, 16, 24, 33, 41, 49, 57,
-    66, 74, 82, 90, 99, 107, 115, 123,
-    132, 140, 148, 156, 165, 173, 181, 189,
-    198, 206, 214, 222, 231, 239, 247, 255
-};
-
-static inline uint16_t get_hue(uint16_t pixel) {
-    // ÌáÈ¡RGB565·ÖÁ¿
-    uint8_t R5 = (pixel >> 11) & 0x1F;
-    uint8_t G6 = (pixel >> 5) & 0x3F;
-    uint8_t B5 = pixel & 0x1F;
-
-    // Í¨¹ı²é±í¿ìËÙ×ª»»Îª8Î»RGB
-    uint8_t R8 = R8_table[R5];
-    uint8_t G8 = G6_table[G6];
-    uint8_t B8 = B5_table[B5];
-
-    // ¼ÆËã×î´óÖµºÍ×îĞ¡Öµ£¨Ê¹ÓÃÌõ¼şÒÆ¶¯Ö¸Áî±ÜÃâ·ÖÖ§£©
-    uint8_t max = (R8 > G8) ? ((R8 > B8) ? R8 : B8) : ((G8 > B8) ? G8 : B8);
-    uint8_t min = (R8 < G8) ? ((R8 < B8) ? R8 : B8) : ((G8 < B8) ? G8 : B8);
-
-    uint8_t delta = max - min;
-    if (delta == 0) return 0; // »ÒÉ«Ö±½Ó·µ»Ø0
-
-    // È·¶¨Ö÷µ¼Í¨µÀ²¢¼ÆËã²îÖµ
-    int index = (max == R8) ? 0 : (max == G8 ? 1 : 2);
-    int diff = (index == 0) ? (G8 - B8) : (index == 1 ? (B8 - R8) : (R8 - G8));
-
-    // ¼ÆËãÉ«ÏàÖµ£¨ÕûÊıÔËËã£©
-    int hue = (diff * 60) / delta + index * 120;
-
-    // ¹éÒ»»¯µ½[0, 359]·¶Î§
-    hue %= 360;
-    if (hue < 0) hue += 360;
-    return (uint16_t)hue;
 }

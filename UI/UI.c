@@ -93,7 +93,6 @@ void create_task_thermal_UI()
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
     create_pointer();
-
     status_bar_create();
     temperature_scale_create(thermal_layer);
 

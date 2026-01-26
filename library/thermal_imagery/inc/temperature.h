@@ -6,9 +6,9 @@
 
 typedef struct 
 {
-    float max; //×î¸ßÎÂ¶È
-    float min; //×îµÍÎÂ¶È
-    float center; //ÖĞĞÄÎÂ¶È
+    float max; //æœ€é«˜æ¸©åº¦
+    float min; //æœ€ä½æ¸©åº¦
+    float center; //ä¸­å¿ƒæ¸©åº¦
 } temp_t;
 
 
@@ -25,7 +25,7 @@ typedef struct
 
 temp_t temperature_get(float *p_temp,  uint16_t num);
 temp_t temperature_get_last_temp();
-temp_pos_t temperature_get_pos(uint16_t img_data[][320]);
+temp_pos_t temperature_get_pos(uint16_t *img_16bit);
 
 
 #endif

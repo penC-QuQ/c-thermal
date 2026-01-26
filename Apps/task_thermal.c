@@ -80,7 +80,7 @@ void task_thermal(){
         Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
         amplification_img_data_is_busy = 0;
 
-        temp_pos = temperature_get_pos(amplification_img_data);
+        temp_pos = temperature_get_pos(img_16bit);
 
         updata_task_thermal_UI(temp_pos,  temp);
 

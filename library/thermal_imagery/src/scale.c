@@ -104,15 +104,3 @@ void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t
 
 
 
-/**
- * @brief RGB888转RGB565
- */
-inline RGB565_t RGB888_To_RGB565(RGB888_t pixel){
-    RGB565_t out;
-
-    out.b = (pixel.b*((31<<8)/255))>>8;
-    out.g = (pixel.g*((63<<8)/255))>>8;
-    out.r = (pixel.r*((31<<8)/255))>>8;
-
-    return out;
-}

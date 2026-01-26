@@ -105,6 +105,21 @@ YUYV_t RGB_To_YUYV_Q(RGB888_t pixel1,  RGB888_t pixel2)
 }
 
 
+
+/**
+ * @brief RGB888转RGB565
+ */
+RGB565_t RGB888_To_RGB565(RGB888_t pixel){
+    RGB565_t out;
+
+    out.b = (pixel.b*((31<<8)/255))>>8;
+    out.g = (pixel.g*((63<<8)/255))>>8;
+    out.r = (pixel.r*((31<<8)/255))>>8;
+
+    return out;
+}
+
+
 static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out)
 {
     
@@ -120,13 +135,13 @@ static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min
     return ((x - min_in) * delta_out) / delta_in + min_out;
 }
 
-static inline void HLS_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
+void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
     float h,l,s;
     
-    int32_t t = map(*gray_16bit,  0,  1<<16,  240<<4,  360<<4);
+    int32_t t = map(*gray_16bit,  0,  1<<16,  240<<4,  420<<4);
     h = t / (float)(1<<4);
-    l = map(*gray_16bit,  0,  1<<16,  0.00*(1<<16),  1*(1<<16)) / (float)(1<<16);
-    s = map(*gray_16bit,  0,  1<<16,  1*(1<<16),  1*(1<<16)) / (float)(1<<16);
+    l = map(*gray_16bit,  0,  1<<16,  0*(1<<16),  1*(1<<16)) / (float)(1<<16);
+    s = 1;
 
     HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
 }
@@ -139,7 +154,7 @@ static inline void HLS_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
  */
 void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
     static const RGB_gradient_stop_t stops[] = {
-        {0.0,(RGB888_t){.r=0,.g=0,.b=50}},
+        {0.0,(RGB888_t){.r=0,.g=0,.b=0}},
         {0.8,(RGB888_t){.r=255,.g=0,.b=0}},
         {1.0,(RGB888_t){.r=255,.g=255,.b=255}},
     };

@@ -432,7 +432,7 @@ static void Thermal_button_event_cb()
 
 static void Settings_button_event_cb()
 {
-    delete_task_thermal_UI();
+    task_thermal_suspend();
     create_settings();
 
     extern lv_indev_t * indev;
@@ -593,7 +593,6 @@ void delete_settings()
 
 static void back_btn_event_cb(lv_event_t * e)
 {
-    delete_settings();
     create_task_thermal_UI();
 }
 

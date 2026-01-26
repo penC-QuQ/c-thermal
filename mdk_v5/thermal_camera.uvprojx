@@ -2266,6 +2266,11 @@
               <FileType>1</FileType>
               <FilePath>..\UI\status_bar.c</FilePath>
             </File>
+            <File>
+              <FileName>temperature_scale.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UI\temperature_scale.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

@@ -13,6 +13,7 @@
 #include "main.h"
 #include <stdbool.h>
 #include "status_bar.h"
+#include "temperature_scale.h"
 
 
 typedef enum {
@@ -94,6 +95,7 @@ void create_task_thermal_UI()
     create_pointer();
 
     status_bar_create();
+    temperature_scale_create(thermal_layer);
 
     if (thermal_layer_group == NULL) {
         thermal_layer_group = lv_group_create();
@@ -214,6 +216,7 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 {
     //更新UI
     lv_lock();
+
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
         char string[20];
@@ -232,8 +235,12 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
         sprintf(string,"Center: %0.2f",  temp.center);
         lv_label_set_text(text_center,  string);
     }
+
+    temperature_scale_update(temperature_get_last_temp());
     
     lv_image_set_src(img, &thermal_img);
+
+
     lv_unlock();
 }
 
@@ -317,6 +324,8 @@ static void anim_thermal_y_cb(void *obj, int32_t y)
 lv_obj_t* get_thermal_layer() {
     return thermal_layer;
 }
+
+
 
 
 

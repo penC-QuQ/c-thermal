@@ -8,7 +8,7 @@
 
 static inline uint16_t get_hue(uint16_t pixel);
 
-
+static temp_t temp_data;
 
 /**
  * @brief 从温度数组中获取最小值、最大值和中心点温度值
@@ -39,8 +39,16 @@ temp_t temperature_get(float *p_temp,  uint16_t num)
     }
 
     temp.center = p_temp[367];
+    
+    // 更新全局变量
+    temp_data = temp;
 
     return temp;
+}
+
+
+temp_t temperature_get_last_temp() {
+    return temp_data;
 }
 
 

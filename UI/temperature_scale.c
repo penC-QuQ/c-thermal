@@ -45,7 +45,7 @@ void temperature_scale_create(lv_obj_t *parent) {
     
     RGB888_t color;
     for(uint16_t i = 0;  i < 128;  i++) {
-        HLS_Gradient_Ramp(&(uint16_t){(1<<16)-1 - (1<<9)*i},  &color);
+        color = Gradient_Ramp_Pixel((1<<16)-1 - (1<<9)*i, GRADIENT_STYLE_IRON);
         img_temperature_scale_data[i] = RGB888_To_RGB565(color);
     }
 

@@ -3,14 +3,17 @@
 
 #include "colour.h"
 
-typedef struct RGB_gradient_stop_t{
-    float position;
-    RGB888_t color;
-} RGB_gradient_stop_t;
 
 
-void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
-void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit);
+typedef enum gradient_style_t {
+    GRADIENT_STYLE_IRON = 0,
+    GRADIENT_STYLE_WHITE_HOT
+} gradient_style_t;
+
+
+
+RGB888_t Gradient_Ramp_Pixel(uint16_t gray_16bit,  gradient_style_t style);
+void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit,  gradient_style_t style);
 
 
 

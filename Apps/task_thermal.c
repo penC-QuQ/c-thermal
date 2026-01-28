@@ -70,7 +70,7 @@ void task_thermal(){
             img_16bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
         }
 
-        Map_Gradient_Ramp(img_16bit,img_rgb_24bit);
+        Map_Gradient_Ramp(img_16bit, img_rgb_24bit, GRADIENT_STYLE_IRON);
 
         for(uint16_t i=0;  i<768;  i+=2){
            img_uvc_yuyv[i/2] = RGB_To_YUYV_Q(((RGB888_t*)img_rgb_24bit)[i],((RGB888_t*)img_rgb_24bit)[i+1]);

@@ -1,8 +1,77 @@
 #include "gradient.h"
 
+typedef RGB888_t (*gradient_ramp_func_t)(uint16_t gray_16bit);
+
+typedef struct RGB_gradient_stop_t{
+    float position;
+    RGB888_t color;
+} RGB_gradient_stop_t;
+
+
 
 static inline uint8_t lerp(uint8_t start,  uint8_t end,  float t);
 static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out);
+static RGB888_t gradient_ramp_iron(uint16_t gray_16bit);
+static RGB888_t gradient_ramp_white_hot(uint16_t gray_16bit);
+
+
+
+gradient_ramp_func_t gradient_ramp_func_look_up_table[] = {
+    [GRADIENT_STYLE_IRON] = gradient_ramp_iron,
+    [GRADIENT_STYLE_WHITE_HOT] = gradient_ramp_white_hot
+};
+
+
+
+RGB888_t Gradient_Ramp_Pixel(uint16_t gray_16bit,  gradient_style_t style) {
+    return gradient_ramp_func_look_up_table[style](gray_16bit);
+}
+
+
+
+
+
+/**
+ * @brief …´≤ ”≥…‰
+ * 
+ * @param gray_16bit  ‰»Î
+ * @param rgb_24bit  ‰≥ˆ
+ */
+void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit,  gradient_style_t style) {
+    for(uint32_t i = 0;    i<768;    i++){
+        *rgb_24bit = Gradient_Ramp_Pixel(*gray_16bit,  style);
+        rgb_24bit++;
+        gray_16bit++;
+    }
+}
+
+
+
+
+static inline uint8_t lerp(uint8_t start,  uint8_t end,  float t) {
+    return (uint8_t)(start + (end - start) * t);
+}
+
+
+
+
+static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out)
+{
+    
+    if(max_in >= min_in && x >= max_in) return max_out;
+    if(max_in >= min_in && x <= min_in) return min_out;
+
+    if(max_in <= min_in && x <= max_in) return max_out;
+    if(max_in <= min_in && x >= min_in) return min_out;
+
+    int32_t delta_in = max_in - min_in;
+    int32_t delta_out = max_out - min_out;
+
+    return ((x - min_in) * delta_out) / delta_in + min_out;
+}
+
+
+
 
 
 
@@ -39,7 +108,7 @@ static RGB888_t  RGB_gradient_get_color(RGB_gradient_stop_t *stops,  uint32_t st
 
 
 
-void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
+static void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
     float h,l,s;
     
     int32_t t = map(*gray_16bit,  0,  1<<16,  240<<4,  420<<4);
@@ -55,49 +124,24 @@ void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
 
 
 
+static RGB888_t gradient_ramp_iron(uint16_t gray_16bit) {
+    RGB888_t rgb_24bit = {0};
 
-/**
- * @brief …´≤ ”≥…‰
- * 
- * @param gray_16bit  ‰»Î
- * @param rgb_24bit  ‰≥ˆ
- */
-void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
+    HLS_Gradient_Ramp(&gray_16bit,  &rgb_24bit);
+
+    return rgb_24bit;
+}
+
+static RGB888_t gradient_ramp_white_hot(uint16_t gray_16bit) {
     static const RGB_gradient_stop_t stops[] = {
         {0.0,(RGB888_t){.r=0,.g=0,.b=0}},
         {0.8,(RGB888_t){.r=255,.g=0,.b=0}},
         {1.0,(RGB888_t){.r=255,.g=255,.b=255}},
     };
 
-    for(uint32_t i = 0;    i<768;    i++){
-        HLS_Gradient_Ramp(gray_16bit,  rgb_24bit);
-        // *rgb_24bit = RGB_gradient_get_color(stops,  3, (*gray_16bit)/(float)(1<<16));
-        rgb_24bit++;
-        gray_16bit++;
-    }
-}
+    RGB888_t rgb_24bit;
 
+    rgb_24bit = RGB_gradient_get_color(stops,  3, (gray_16bit)/(float)(1<<16));
 
-
-
-static inline uint8_t lerp(uint8_t start,  uint8_t end,  float t) {
-    return (uint8_t)(start + (end - start) * t);
-}
-
-
-
-
-static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out)
-{
-    
-    if(max_in >= min_in && x >= max_in) return max_out;
-    if(max_in >= min_in && x <= min_in) return min_out;
-
-    if(max_in <= min_in && x <= max_in) return max_out;
-    if(max_in <= min_in && x >= min_in) return min_out;
-
-    int32_t delta_in = max_in - min_in;
-    int32_t delta_out = max_out - min_out;
-
-    return ((x - min_in) * delta_out) / delta_in + min_out;
+    return rgb_24bit;
 }

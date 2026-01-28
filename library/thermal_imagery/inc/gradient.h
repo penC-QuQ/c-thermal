@@ -9,6 +9,9 @@ typedef struct RGB_gradient_stop_t{
 } RGB_gradient_stop_t;
 
 
-RGB888_t  RGB_gradient_get_color(RGB_gradient_stop_t *stops,  uint32_t stop_count,  float t);
+void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
+void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit);
+
+
 
 #endif

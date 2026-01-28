@@ -1,9 +1,8 @@
 #include "colour.h"
-#include "RGB_gradient.h"
 
 uint32_t gradient_ramp[256] = {0};
 
-float HLS2RGBvalue(float n1,float n2, float hue);
+static inline float HLS2RGBvalue(float n1,float n2, float hue);
 
 
 /**
@@ -49,7 +48,7 @@ void HLS2RGB( uint8_t *r, uint8_t *g, uint8_t *b, float h, float l, float s)
  * @param hue 色相值，范围应在0-360度之间
  * @return float 返回计算得到的RGB值分量，范围在0-1之间
  */
-float HLS2RGBvalue(float n1,float n2, float hue)
+static inline float HLS2RGBvalue(float n1,float n2, float hue)
 {
     // 标准化色相值到0-360度范围内
     if(hue > 360)
@@ -120,52 +119,11 @@ RGB565_t RGB888_To_RGB565(RGB888_t pixel){
 }
 
 
-static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out)
-{
-    
-    if(max_in >= min_in && x >= max_in) return max_out;
-    if(max_in >= min_in && x <= min_in) return min_out;
 
-    if(max_in <= min_in && x <= max_in) return max_out;
-    if(max_in <= min_in && x >= min_in) return min_out;
 
-    int32_t delta_in = max_in - min_in;
-    int32_t delta_out = max_out - min_out;
 
-    return ((x - min_in) * delta_out) / delta_in + min_out;
-}
 
-void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
-    float h,l,s;
-    
-    int32_t t = map(*gray_16bit,  0,  1<<16,  240<<4,  420<<4);
-    h = t / (float)(1<<4);
-    l = map(*gray_16bit,  0,  1<<16,  0*(1<<16),  1*(1<<16)) / (float)(1<<16);
-    s = 1;
 
-    HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
-}
-
-/**
- * @brief 色彩映射
- * 
- * @param gray_16bit 输入
- * @param rgb_24bit 输出
- */
-void Map_Gradient_Ramp(uint16_t *gray_16bit,RGB888_t *rgb_24bit) {
-    static const RGB_gradient_stop_t stops[] = {
-        {0.0,(RGB888_t){.r=0,.g=0,.b=0}},
-        {0.8,(RGB888_t){.r=255,.g=0,.b=0}},
-        {1.0,(RGB888_t){.r=255,.g=255,.b=255}},
-    };
-
-    for(uint32_t i = 0;    i<768;    i++){
-        HLS_Gradient_Ramp(gray_16bit,  rgb_24bit);
-        // *rgb_24bit = RGB_gradient_get_color(stops,  3, (*gray_16bit)/(float)(1<<16));
-        rgb_24bit++;
-        gray_16bit++;
-    }
-}
 
 unsigned long BGR_To_RGB(RGB888_t BGR) {
     union{

@@ -2,6 +2,7 @@
 #include "Apps.h"
 #include "MLX90640_API.h"
 #include "colour.h"
+#include "gradient.h"
 #include "scale.h"
 #include "temperature.h"
 #include "FreeRTOS.h"

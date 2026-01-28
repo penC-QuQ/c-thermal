@@ -2157,9 +2157,9 @@
               <FilePath>..\library\thermal_imagery\src\temperature.c</FilePath>
             </File>
             <File>
-              <FileName>RGB_gradient.c</FileName>
+              <FileName>gradient.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\library\thermal_imagery\src\RGB_gradient.c</FilePath>
+              <FilePath>..\library\thermal_imagery\src\gradient.c</FilePath>
             </File>
           </Files>
         </Group>

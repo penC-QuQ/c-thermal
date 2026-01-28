@@ -1,5 +1,6 @@
 #include "temperature_scale.h"
 #include "colour.h"
+#include "gradient.h"
 
 
 

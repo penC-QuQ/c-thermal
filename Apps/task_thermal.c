@@ -23,7 +23,7 @@ extern SemaphoreHandle_t frame_finish;
 int32_t max_x,max_y;
 
 uint16_t  img_16bit[768]={0};
-uint8_t img_rgb_24bit[2304];    //bgr的顺序
+RGB888_t img_rgb_24bit[768];    //bgr的顺序
 YUYV_t img_uvc_yuyv[32*24/2];
 const float scale_factor = 10;
 
@@ -70,10 +70,10 @@ void task_thermal(){
             img_16bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
         }
 
-        Map_Gradient_Ramp(img_16bit, img_rgb_24bit, GRADIENT_STYLE_IRON);
+        Map_Gradient_Ramp(img_16bit, img_rgb_24bit, GRADIENT_STYLE_RAINBOW);
 
         for(uint16_t i=0;  i<768;  i+=2){
-           img_uvc_yuyv[i/2] = RGB_To_YUYV_Q(((RGB888_t*)img_rgb_24bit)[i],((RGB888_t*)img_rgb_24bit)[i+1]);
+           img_uvc_yuyv[i/2] = RGB_To_YUYV_Q((img_rgb_24bit)[i],(img_rgb_24bit)[i+1]);
         }
         task_usb_frame_finish();
 

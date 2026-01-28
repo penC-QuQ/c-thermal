@@ -13,12 +13,16 @@ static inline uint8_t lerp(uint8_t start,  uint8_t end,  float t);
 static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min_out, int32_t max_out);
 static RGB888_t gradient_ramp_iron(uint16_t gray_16bit);
 static RGB888_t gradient_ramp_white_hot(uint16_t gray_16bit);
+static RGB888_t gradient_ramp_black_hot(uint16_t gray_16bit);
+static RGB888_t gradient_ramp_rainbow(uint16_t gray_16bit);
 
 
 
 gradient_ramp_func_t gradient_ramp_func_look_up_table[] = {
     [GRADIENT_STYLE_IRON] = gradient_ramp_iron,
-    [GRADIENT_STYLE_WHITE_HOT] = gradient_ramp_white_hot
+    [GRADIENT_STYLE_RAINBOW] = gradient_ramp_rainbow,
+    [GRADIENT_STYLE_WHITE_HOT] = gradient_ramp_white_hot,
+    [GRADIENT_STYLE_BLACK_HOT] = gradient_ramp_black_hot,
 };
 
 
@@ -75,7 +79,7 @@ static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min
 
 
 
-static RGB888_t  RGB_gradient_get_color(RGB_gradient_stop_t *stops,  uint32_t stop_count,  float t) {
+static RGB888_t  RGB_gradient_get_color(const RGB_gradient_stop_t *stops,  uint32_t stop_count,  float t) {
     RGB888_t RGB = {0};
 
     if(stop_count == 0) return (RGB888_t){0,0,0};
@@ -108,40 +112,66 @@ static RGB888_t  RGB_gradient_get_color(RGB_gradient_stop_t *stops,  uint32_t st
 
 
 
-static void HLS_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
-    float h,l,s;
-    
-    int32_t t = map(*gray_16bit,  0,  1<<16,  240<<4,  420<<4);
-    h = t / (float)(1<<4);
-    l = map(*gray_16bit,  0,  1<<16,  0*(1<<16),  1*(1<<16)) / (float)(1<<16);
-    s = 1;
-
-    HLS2RGB(&(rgb_24bit->r),	&(rgb_24bit->g),	&(rgb_24bit->b),	h,	l,	s);
-}
-
-
-
-
-
 
 static RGB888_t gradient_ramp_iron(uint16_t gray_16bit) {
     RGB888_t rgb_24bit = {0};
 
-    HLS_Gradient_Ramp(&gray_16bit,  &rgb_24bit);
+    float h,l,s;
+    
+    int32_t t = map(gray_16bit,  0,  1<<16,  240<<4,  420<<4);
+    h = t / (float)(1<<4);
+    l = map(gray_16bit,  0,  1<<16,  0*(1<<16),  1*(1<<16)) / (float)(1<<16);
+    s = 1;
+
+    HLS2RGB(&(rgb_24bit.r),	&(rgb_24bit.g),	&(rgb_24bit.b),	h,	l,	s);
 
     return rgb_24bit;
 }
 
+
+
+static RGB888_t gradient_ramp_rainbow(uint16_t gray_16bit) {
+    RGB888_t rgb_24bit = {0};
+
+    float h,l,s;
+    
+    int32_t t = map(gray_16bit,  0,  1<<16,  240<<4,  -120*(1<<4));
+    h = t / (float)(1<<4);
+    l = map(gray_16bit,  0,  1<<16,  0*(1<<16),  1*(1<<16)) / (float)(1<<16);
+    s = 1;
+
+    HLS2RGB(&(rgb_24bit.r),	&(rgb_24bit.g),	&(rgb_24bit.b),	h,	l,	s);
+
+    return rgb_24bit;
+}
+
+
+
+
 static RGB888_t gradient_ramp_white_hot(uint16_t gray_16bit) {
     static const RGB_gradient_stop_t stops[] = {
         {0.0,(RGB888_t){.r=0,.g=0,.b=0}},
-        {0.8,(RGB888_t){.r=255,.g=0,.b=0}},
         {1.0,(RGB888_t){.r=255,.g=255,.b=255}},
     };
 
     RGB888_t rgb_24bit;
 
-    rgb_24bit = RGB_gradient_get_color(stops,  3, (gray_16bit)/(float)(1<<16));
+    rgb_24bit = RGB_gradient_get_color(stops,  sizeof(stops)/sizeof(RGB_gradient_stop_t), (gray_16bit)/(float)(1<<16));
+
+    return rgb_24bit;
+}
+
+
+
+static RGB888_t gradient_ramp_black_hot(uint16_t gray_16bit) {
+    static const RGB_gradient_stop_t stops[] = {
+        {0.0,(RGB888_t){.r=255,.g=255,.b=255}},
+        {1.0,(RGB888_t){.r=0,.g=0,.b=0}},
+    };
+
+    RGB888_t rgb_24bit;
+
+    rgb_24bit = RGB_gradient_get_color(stops,  sizeof(stops)/sizeof(RGB_gradient_stop_t), (gray_16bit)/(float)(1<<16));
 
     return rgb_24bit;
 }

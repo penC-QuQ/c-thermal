@@ -7,7 +7,9 @@
 
 typedef enum gradient_style_t {
     GRADIENT_STYLE_IRON = 0,
-    GRADIENT_STYLE_WHITE_HOT
+    GRADIENT_STYLE_RAINBOW,
+    GRADIENT_STYLE_WHITE_HOT,
+    GRADIENT_STYLE_BLACK_HOT
 } gradient_style_t;
 
 

@@ -91,8 +91,8 @@ static void system_init() {
 
 	// 配置输入设备拨轮
 	indev = lv_indev_create();
-	lv_indev_set_type(indev, LV_INDEV_TYPE_KEYPAD); 
-	lv_indev_set_read_cb(indev, lvgl_indev_read_cb); 
+	lv_indev_set_type(indev, LV_INDEV_TYPE_ENCODER); 
+	lv_indev_set_read_cb(indev, Encoder_lvgl_indev_cb); 
 	LV_EVENT_POWER_KEY_CLICKED = (lv_event_code_t)lv_event_register_id();
 	
 	

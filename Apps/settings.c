@@ -43,6 +43,10 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
         *config_ptr = (settings_u32_t**)&settings.thermal.show_center;
         break;
     
+    case SETTINGS_CONFIG_U32_GRADIENT_STYLE:
+        *config_ptr = (settings_u32_t**)&settings.thermal.gradient_style;
+        break;
+    
     default:
         log_warning("Î´ÖªÃ¶¾Ù[%d]\r\n",  config);
         return -1;

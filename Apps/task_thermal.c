@@ -11,9 +11,8 @@
 #include "settings.h"
 #include "task_usb.h"
 
-int32_t x(uint32_t index, float scale_factor);
-int32_t y(uint32_t index, float scale_factor);
 
+static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
 
 extern TaskHandle_t task_thermal_handle;
 extern SemaphoreHandle_t frame_finish;
@@ -70,7 +69,7 @@ void task_thermal(){
             img_16bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
         }
 
-        Map_Gradient_Ramp(img_16bit, img_rgb_24bit, GRADIENT_STYLE_RAINBOW);
+        Map_Gradient_Ramp(img_16bit, img_rgb_24bit);
 
         for(uint16_t i=0;  i<768;  i+=2){
            img_uvc_yuyv[i/2] = RGB_To_YUYV_Q((img_rgb_24bit)[i],(img_rgb_24bit)[i+1]);
@@ -95,17 +94,23 @@ void task_thermal(){
 
 
 
+/**
+ * @brief 色彩映射
+ * 
+ * @param gray_16bit 输入
+ * @param rgb_24bit 输出
+ */
+static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
+    gradient_style_t style;
 
-
-int32_t x(uint32_t index, float scale_factor) 
-{
-    return (index%32)*scale_factor;
+    style = (gradient_style_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
+    for(uint32_t i = 0;    i<768;    i++){
+        *rgb_24bit = Gradient_Ramp_Pixel(*gray_16bit,  style);
+        rgb_24bit++;
+        gray_16bit++;
+    }
 }
 
-int32_t y(uint32_t index, float scale_factor) 
-{
-    return index/32*scale_factor;
-}
 
 
 

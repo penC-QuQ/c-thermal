@@ -14,6 +14,7 @@
 #include <stdbool.h>
 #include "status_bar.h"
 #include "temperature_scale.h"
+#include "gradient.h"
 
 
 typedef enum {
@@ -26,8 +27,9 @@ void create_task_thermal_UI();
 void delete_task_thermal_UI();
 static void create_pointer();
 static void ext_draw_size_event_cb(lv_event_t * e);
-static void screen_key_event_cb(lv_event_t * e);
+static void screen_power_key_event_cb(lv_event_t * e);
 static void screen_click_event_cb(lv_event_t * e);
+static void take_photos();
 
 void create_menu();
 void delete_menu(lv_anim_t * a);
@@ -41,6 +43,7 @@ static void back_btn_event_cb(lv_event_t * e);
 static void max_switch_event_handler(lv_event_t * e);
 static void min_switch_event_handler(lv_event_t * e);
 static void center_switch_event_handler(lv_event_t * e);
+static void thermal_style_event_handler(lv_event_t *e);
 
 
 static void anim_y_cb(void * var, int32_t v);
@@ -52,10 +55,8 @@ lv_group_t *settings_layer_group;
 
 
 /******************************************** 热成像 ********************************************/
-static void take_photos();
-
 static lv_obj_t* thermal_layer;
-static lv_obj_t* thermal_layer_group = NULL;
+static lv_group_t* thermal_layer_group = NULL;
 static lv_obj_t * img;
 static lv_obj_t * max = NULL;
 static lv_obj_t* text_max;
@@ -84,8 +85,8 @@ void create_task_thermal_UI()
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
     lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_add_event_cb(thermal_layer, screen_key_event_cb, LV_EVENT_POWER_KEY_CLICKED, NULL);
+    lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_KEY, NULL);
+    lv_obj_add_event_cb(thermal_layer, screen_power_key_event_cb, LV_EVENT_POWER_KEY_CLICKED, NULL);
 
     //热成像图
     img = lv_image_create(thermal_layer);
@@ -103,6 +104,7 @@ void create_task_thermal_UI()
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  thermal_layer_group);
     lv_group_focus_obj(thermal_layer);
+    lv_group_set_editing(thermal_layer_group,  true);
     
     lv_screen_load_anim(thermal_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
@@ -252,16 +254,19 @@ static void ext_draw_size_event_cb(lv_event_t * e)
 static void screen_click_event_cb(lv_event_t * e)
 {
     lv_event_code_t code = lv_event_get_code(e);
+    lv_key_t key =  lv_event_get_key(e);
 
-    if(code == LV_EVENT_CLICKED){
-        create_menu();
-        // task_thermal_suspend();
-    }else{
+    if(code != LV_EVENT_KEY) {
         log_warning("未定义事件[%d]\r\n",  code);
+        return;
+    }
+
+    if(key == LV_KEY_ENTER) {
+        create_menu();
     }
 }
 
-static void screen_key_event_cb(lv_event_t * e) {
+static void screen_power_key_event_cb(lv_event_t * e) {
     lv_event_code_t code;
 
     code = lv_event_get_code(e);
@@ -517,13 +522,16 @@ void create_settings()
     lv_obj_t *sw;
     lv_obj_t *label;
     lv_obj_t *btn;
+    lv_obj_t *dropdown;
     lv_obj_t *container;
 
     settings_layer = lv_obj_create(NULL);
     lv_obj_set_flex_flow(settings_layer,  LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(settings_layer,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_scroll_snap_y(settings_layer,  LV_SCROLL_SNAP_CENTER);
 
     settings_layer_group = lv_group_create();
+    lv_group_set_default(settings_layer_group);
 
     btn = lv_button_create(settings_layer);
     label = lv_label_create(btn);
@@ -572,6 +580,19 @@ void create_settings()
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
+
+    container = lv_obj_create(settings_layer);
+    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
+    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
+    label = lv_label_create(container);
+    lv_label_set_text(label,  "style");
+    dropdown = lv_dropdown_create(container);
+    lv_obj_set_style_text_font(dropdown,  &lv_font_montserrat_14,  LV_STATE_DEFAULT);
+    const char *list = "Iron\nRainbow\nWhite hot\nBlack hot";
+    lv_dropdown_set_options_static(dropdown,  list);
+    lv_dropdown_set_selected(dropdown,  (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE));
+    lv_obj_add_event_cb(dropdown, thermal_style_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
 
     lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
@@ -632,6 +653,24 @@ static void center_switch_event_handler(lv_event_t * e)
         settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
         log_warning("未知状态[%d]\r\n",  state);
+    }
+}
+
+static void thermal_style_event_handler(lv_event_t *e) {
+    char buffer[10];
+
+    lv_obj_t *obj = lv_event_get_target_obj(e);
+
+    lv_dropdown_get_selected_str(obj,  buffer,  sizeof(buffer));
+    log_printf("%s\r\n",  buffer);
+    if(strcmp(buffer, "Iron") == 0) {
+        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_IRON);
+    }else if(strcmp(buffer, "Rainbow") == 0) {
+        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_RAINBOW);
+    }else if(strcmp(buffer, "White hot") == 0) {
+        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_WHITE_HOT);
+    }else if(strcmp(buffer, "Black hot") == 0) {
+        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_BLACK_HOT);
     }
 }
 

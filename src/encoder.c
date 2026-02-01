@@ -16,7 +16,7 @@ typedef struct encoder {
 	encoder_pin_t			last_pin;
 }encoder_t;
 
-encoder_t encoder;
+static encoder_t encoder;
 
 /**
  * @brief 初始化拨轮
@@ -38,16 +38,16 @@ void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state){
 	// taskENTER_CRITICAL();
 
 	if(pin == ENCODER_PIN_LEFT){
-		if(encoder.left != state)return;
+		if(encoder.left == state)return;
 		encoder.last_pin = pin;
 		encoder.left = state;
 	}else if(pin == ENCODER_PIN_RIGHT){
-		if(encoder.right != state)return;
+		if(encoder.right == state)return;
 		encoder.last_pin = pin;
 		encoder.right = state;
 	}
 	else if(pin == ENCODER_PIN_UP){
-		if(encoder.up != state)return;
+		if(encoder.up == state)return;
 		encoder.last_pin = pin;
 		encoder.up = state;
 	}else{
@@ -70,7 +70,8 @@ void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	encoder_pin_t			last_pin = 0;
 	encoder_pin_state_t		last_pin_state = 1;
 	
-	
+	data->enc_diff = 0;
+	data->state = !encoder.up;
 	
 	last_pin = Encoder_GetLastPin();
 
@@ -78,13 +79,12 @@ void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	if(last_pin == ENCODER_PIN_NULL)return; 
 
 	if(last_pin == ENCODER_PIN_LEFT){
-		data->key = LV_KEY_PREV;
-		data->state = !encoder.left;
+		if(encoder.left == ENCODER_PIN_STATE_RELEASED) return;
+		data->enc_diff = -1;
 	}else if(last_pin == ENCODER_PIN_RIGHT){
-		data->key = LV_KEY_NEXT;	
-		data->state = !encoder.right;
+		if(encoder.right == ENCODER_PIN_STATE_RELEASED) return;
+		data->enc_diff = 1;	
 	}else if(last_pin == ENCODER_PIN_UP){
-		data->key = LV_KEY_ENTER;	
 		data->state = !encoder.up;
 	}else{
 		log_warning("未知引脚 [%d]\r\n",  last_pin);

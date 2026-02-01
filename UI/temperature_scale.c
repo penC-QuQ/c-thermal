@@ -1,13 +1,14 @@
 #include "temperature_scale.h"
 #include "colour.h"
 #include "gradient.h"
+#include "settings.h"
 
 
 
 
-RGB565_t img_temperature_scale_data[1 * 128] = {0};
+static RGB565_t img_temperature_scale_data[1 * 128] = {0};
 
-lv_image_dsc_t img_temperature_scale = {
+static lv_image_dsc_t img_temperature_scale = {
   .header.cf = LV_COLOR_FORMAT_RGB565,
   .header.magic = LV_IMAGE_HEADER_MAGIC,
   .header.w = 1,
@@ -24,7 +25,7 @@ static lv_obj_t *max_label;
 static lv_obj_t *min_label;
 
 static void init_styles();
-
+static void generate_img_temperature_scale_data();
 
 void temperature_scale_create(lv_obj_t *parent) {
     init_styles();
@@ -43,11 +44,7 @@ void temperature_scale_create(lv_obj_t *parent) {
     lv_obj_set_scrollbar_mode(temperature_scale, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_style(temperature_scale,  &temperature_scale_style,  LV_STATE_DEFAULT);
     
-    RGB888_t color;
-    for(uint16_t i = 0;  i < 128;  i++) {
-        color = Gradient_Ramp_Pixel((1<<16)-1 - (1<<9)*i, GRADIENT_STYLE_RAINBOW);
-        img_temperature_scale_data[i] = RGB888_To_RGB565(color);
-    }
+    generate_img_temperature_scale_data();
 
     lv_obj_t *img = lv_image_create(temperature_scale);
     lv_image_set_src(img, &img_temperature_scale);
@@ -79,6 +76,18 @@ static void init_styles() {
 
 
     styles_initialized = true;
+}
+
+static void generate_img_temperature_scale_data() {
+    RGB888_t color;
+    gradient_style_t style;
+    
+    style = (gradient_style_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
+
+    for(uint16_t i = 0;  i < 128;  i++) {
+        color = Gradient_Ramp_Pixel((1<<16)-1 - (1<<9)*i, style);
+        img_temperature_scale_data[i] = RGB888_To_RGB565(color);
+    }
 }
 
 

@@ -35,19 +35,7 @@ RGB888_t Gradient_Ramp_Pixel(uint16_t gray_16bit,  gradient_style_t style) {
 
 
 
-/**
- * @brief É«²ÊÓ³Éä
- * 
- * @param gray_16bit ÊäÈë
- * @param rgb_24bit Êä³ö
- */
-void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit,  gradient_style_t style) {
-    for(uint32_t i = 0;    i<768;    i++){
-        *rgb_24bit = Gradient_Ramp_Pixel(*gray_16bit,  style);
-        rgb_24bit++;
-        gray_16bit++;
-    }
-}
+
 
 
 
@@ -68,8 +56,8 @@ static inline int32_t map(int32_t x, int32_t min_in, int32_t max_in, int32_t min
     if(max_in <= min_in && x <= max_in) return max_out;
     if(max_in <= min_in && x >= min_in) return min_out;
 
-    int32_t delta_in = max_in - min_in;
-    int32_t delta_out = max_out - min_out;
+    int64_t delta_in = max_in - min_in;
+    int64_t delta_out = max_out - min_out;
 
     return ((x - min_in) * delta_out) / delta_in + min_out;
 }

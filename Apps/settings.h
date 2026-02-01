@@ -12,7 +12,7 @@ typedef enum {
     SETTINGS_CONFIG_SWITCH_SHOW_MAX = 0,
     SETTINGS_CONFIG_SWITCH_SHOW_MIN,
     SETTINGS_CONFIG_SWITCH_SHOW_CENTER,
-    SETTINGS_CONFIG_U32_,
+    SETTINGS_CONFIG_U32_GRADIENT_STYLE,
 } settings_config_t;
 
 
@@ -20,6 +20,7 @@ typedef struct {
     settings_u32_t show_max;     //显示最高温度
     settings_u32_t show_min;     //显示最低温度
     settings_u32_t show_center;  //显示中心温度
+    settings_u32_t gradient_style; 
 } settings_thermal_t;
 
 typedef struct {

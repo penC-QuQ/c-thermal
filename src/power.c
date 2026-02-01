@@ -105,11 +105,7 @@ void Power_StartingUp(){
 }
 
 int8_t Power_Get_Key_Last_State() {
-    int8_t temp;
-
-    temp = power_pin_last_state;
-    power_pin_last_state = -1;
-    return temp;
+    return power_pin_last_state;
 }
 
 /**
@@ -118,8 +114,10 @@ int8_t Power_Get_Key_Last_State() {
  */
 void Power_Handle(uint16_t time) {
     static uint16_t cnt = 0;
+    flag_status status;
 
-    if (get_power_key_status() == SET) {
+    status = get_power_key_status();
+    if (status == SET) {
         power_pin_last_state = 1;
         cnt++;
         if (cnt >= 2000/time) {

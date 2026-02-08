@@ -1,8 +1,0 @@
-{
-    "files.associations": {
-        "xmc_lcd.h": "c",
-        "at32f435_437_clock.h": "c",
-        "at32f435_437.h": "c",
-        "at32f435_437_board.h": "c"
-    }
-}

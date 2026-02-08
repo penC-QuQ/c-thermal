@@ -15,7 +15,6 @@
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
 
 extern TaskHandle_t task_thermal_handle;
-extern SemaphoreHandle_t frame_finish;
 
 
 

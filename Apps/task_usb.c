@@ -4,7 +4,7 @@
 
 void usbd_video_send_frame(uint8_t busid);
 
-SemaphoreHandle_t frame_finish;
+SemaphoreHandle_t frame_finish = NULL;
 
 
 void task_usb()
@@ -23,5 +23,7 @@ void task_usb()
 
 void task_usb_frame_finish()
 {
+    if(frame_finish == NULL) return;
+
     xSemaphoreGive(frame_finish);
 }

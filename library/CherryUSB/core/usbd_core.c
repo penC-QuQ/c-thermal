@@ -602,10 +602,14 @@ static bool usbd_std_device_req_handler(uint8_t busid, struct usb_setup_packet *
             if (value == USB_FEATURE_REMOTE_WAKEUP) {
                 if (setup->bRequest == USB_REQUEST_SET_FEATURE) {
                     g_usbd_core[busid].remote_wakeup_enabled = true;
-                    g_usbd_core[busid].event_handler(busid, USBD_EVENT_SET_REMOTE_WAKEUP);
+                    if (g_usbd_core[busid].event_handler) {
+                        g_usbd_core[busid].event_handler(busid, USBD_EVENT_SET_REMOTE_WAKEUP);
+                    }
                 } else {
                     g_usbd_core[busid].remote_wakeup_enabled = false;
-                    g_usbd_core[busid].event_handler(busid, USBD_EVENT_CLR_REMOTE_WAKEUP);
+                    if (g_usbd_core[busid].event_handler) {
+                        g_usbd_core[busid].event_handler(busid, USBD_EVENT_CLR_REMOTE_WAKEUP);
+                    }
                 }
             } else if (value == USB_FEATURE_TEST_MODE) {
 #ifdef CONFIG_USBDEV_TEST_MODE
@@ -645,7 +649,9 @@ static bool usbd_std_device_req_handler(uint8_t busid, struct usb_setup_packet *
                 g_usbd_core[busid].configuration = value;
                 g_usbd_core[busid].is_suspend = false;
                 usbd_class_event_notify_handler(busid, USBD_EVENT_CONFIGURED, NULL);
-                g_usbd_core[busid].event_handler(busid, USBD_EVENT_CONFIGURED);
+                if (g_usbd_core[busid].event_handler) {
+                    g_usbd_core[busid].event_handler(busid, USBD_EVENT_CONFIGURED);
+                }
             }
             *len = 0;
             break;
@@ -1115,31 +1121,41 @@ static void usbd_class_event_notify_handler(uint8_t busid, uint8_t event, void *
 
 void usbd_event_sof_handler(uint8_t busid)
 {
-    g_usbd_core[busid].event_handler(busid, USBD_EVENT_SOF);
+    if (g_usbd_core[busid].event_handler) {
+        g_usbd_core[busid].event_handler(busid, USBD_EVENT_SOF);
+    }
 }
 
 void usbd_event_connect_handler(uint8_t busid)
 {
-    g_usbd_core[busid].event_handler(busid, USBD_EVENT_CONNECTED);
+    if (g_usbd_core[busid].event_handler) {
+        g_usbd_core[busid].event_handler(busid, USBD_EVENT_CONNECTED);
+    }
 }
 
 void usbd_event_disconnect_handler(uint8_t busid)
 {
     g_usbd_core[busid].configuration = 0;
-    g_usbd_core[busid].event_handler(busid, USBD_EVENT_DISCONNECTED);
+    if (g_usbd_core[busid].event_handler) {
+        g_usbd_core[busid].event_handler(busid, USBD_EVENT_DISCONNECTED);
+    }
 }
 
 void usbd_event_resume_handler(uint8_t busid)
 {
     g_usbd_core[busid].is_suspend = false;
-    g_usbd_core[busid].event_handler(busid, USBD_EVENT_RESUME);
+    if (g_usbd_core[busid].event_handler) {
+        g_usbd_core[busid].event_handler(busid, USBD_EVENT_RESUME);
+    }
 }
 
 void usbd_event_suspend_handler(uint8_t busid)
 {
     if (g_usbd_core[busid].device_address > 0) {
         g_usbd_core[busid].is_suspend = true;
-        g_usbd_core[busid].event_handler(busid, USBD_EVENT_SUSPEND);
+        if (g_usbd_core[busid].event_handler) {
+            g_usbd_core[busid].event_handler(busid, USBD_EVENT_SUSPEND);
+        }
     }
 }
 
@@ -1166,7 +1182,9 @@ void usbd_event_reset_handler(uint8_t busid)
     usbd_ep_open(busid, &ep0);
 
     usbd_class_event_notify_handler(busid, USBD_EVENT_RESET, NULL);
-    g_usbd_core[busid].event_handler(busid, USBD_EVENT_RESET);
+    if (g_usbd_core[busid].event_handler) {
+        g_usbd_core[busid].event_handler(busid, USBD_EVENT_RESET);
+    }
 }
 
 static void __usbd_event_ep0_setup_complete_handler(uint8_t busid, struct usb_setup_packet *setup)
@@ -1575,7 +1593,9 @@ int usbd_deinitialize(uint8_t busid)
         }
     }
 
-    g_usbd_core[busid].event_handler(busid, USBD_EVENT_DEINIT);
+    if (g_usbd_core[busid].event_handler) {
+        g_usbd_core[busid].event_handler(busid, USBD_EVENT_DEINIT);
+    }
     usbd_class_event_notify_handler(busid, USBD_EVENT_DEINIT, NULL);
     usb_dc_deinit(busid);
     g_usbd_core[busid].intf_offset = 0;

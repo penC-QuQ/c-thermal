@@ -9,11 +9,31 @@
 #include "FreeRTOS.h"
 #include "semphr.h"
 
-typedef struct encoder {
+typedef enum {
+    ENCODER_DEBOUNCE_IDLE = 0,      // 空闲状态（默认释放状态）
+    ENCODER_DEBOUNCE_DELAY,      // 按下消抖中（检测到电平变化，正在确认）
+    ENCODER_DEBOUNCE_PRESSED,       // 已确认按下（稳定按下状态）
+	ENCODER_DEBOUNCE_END,
+} encoder_debounce_state_t;
+
+/* typedef struct encoder {
 	encoder_pin_state_t 	left:1;
 	encoder_pin_state_t		right:1;
 	encoder_pin_state_t		up:1;
 	encoder_pin_t			last_pin;
+}encoder_t; */
+
+typedef struct {
+	encoder_pin_state_t state;
+	encoder_debounce_state_t debounce_state;
+	uint16_t debounce_timer;
+} encoder_key_t;
+
+typedef struct encoder {
+	encoder_key_t left;
+	encoder_key_t right;
+	encoder_key_t up;
+	encoder_pin_t last_pin;
 }encoder_t;
 
 static encoder_t encoder;
@@ -34,33 +54,51 @@ void Encoder_Init(){
 	gpio_init(GPIOB,&gpio_init_struct);
 }
 
-void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state){
-	// taskENTER_CRITICAL();
 
-	if(pin == ENCODER_PIN_LEFT){
-		if(encoder.left == state)return;
-		encoder.last_pin = pin;
-		encoder.left = state;
-	}else if(pin == ENCODER_PIN_RIGHT){
-		if(encoder.right == state)return;
-		encoder.last_pin = pin;
-		encoder.right = state;
+static encoder_key_t* get_key(encoder_pin_t pin) {
+	if(pin == ENCODER_PIN_LEFT) return &encoder.left;
+	else if(pin == ENCODER_PIN_UP) return &encoder.up;
+	else if(pin == ENCODER_PIN_RIGHT) return &encoder.right;
+	else log_error("未知的编码器引脚: %d", pin);
+}
+
+void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state) {
+	encoder_key_t *key = get_key(pin);
+	switch(key->debounce_state) {
+		case ENCODER_DEBOUNCE_IDLE:
+			if(key->state != state) {
+				key->debounce_state = ENCODER_DEBOUNCE_DELAY;
+			}
+			break;
+
+		case ENCODER_DEBOUNCE_DELAY:
+			if(key->debounce_timer < 2) {
+				key->debounce_timer++;
+			} else {
+				key->debounce_state = ENCODER_DEBOUNCE_PRESSED;
+			}
+			break;
+
+		case ENCODER_DEBOUNCE_PRESSED:
+			if(key->state != state) {
+				key->state = state;
+				encoder.last_pin = pin;
+			}
+			key->debounce_state = ENCODER_DEBOUNCE_END;
+			break;
+		
+		case ENCODER_DEBOUNCE_END:
+			key->debounce_timer = 0;
+			key->debounce_state = ENCODER_DEBOUNCE_IDLE;
+		default:
+			log_warning("未知的编码器引脚消抖状态: %d",  key->debounce_state);
 	}
-	else if(pin == ENCODER_PIN_UP){
-		if(encoder.up == state)return;
-		encoder.last_pin = pin;
-		encoder.up = state;
-	}else{
-		log_warning("未知引脚\n");
-	}
-	
-	// taskEXIT_CRITICAL();
 }
 
 /**
  * @brief 获取最后一个更新状态的引脚
  */
-encoder_pin_t Encoder_GetLastPin(){
+static encoder_pin_t Encoder_GetLastPin(){
 	encoder_pin_t temp =  encoder.last_pin;
 	encoder.last_pin = ENCODER_PIN_NULL;
 	return temp;
@@ -71,7 +109,7 @@ void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	encoder_pin_state_t		last_pin_state = 1;
 	
 	data->enc_diff = 0;
-	data->state = !encoder.up;
+	data->state = !encoder.up.state;
 	
 	last_pin = Encoder_GetLastPin();
 
@@ -79,13 +117,13 @@ void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	if(last_pin == ENCODER_PIN_NULL)return; 
 
 	if(last_pin == ENCODER_PIN_LEFT){
-		if(encoder.left == ENCODER_PIN_STATE_RELEASED) return;
+		if(encoder.left.state == ENCODER_PIN_STATE_RELEASED) return;
 		data->enc_diff = -1;
 	}else if(last_pin == ENCODER_PIN_RIGHT){
-		if(encoder.right == ENCODER_PIN_STATE_RELEASED) return;
+		if(encoder.right.state == ENCODER_PIN_STATE_RELEASED) return;
 		data->enc_diff = 1;	
 	}else if(last_pin == ENCODER_PIN_UP){
-		data->state = !encoder.up;
+		data->state = !encoder.up.state;
 	}else{
 		log_warning("未知引脚 [%d]\r\n",  last_pin);
 	}

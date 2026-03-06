@@ -3,8 +3,8 @@
 
 #include "lvgl.h"
 
-#define LEFT_PIN    GPIO_PINS_10
-#define RIGHT_PIN   GPIO_PINS_11
+#define LEFT_PIN    GPIO_PINS_11
+#define RIGHT_PIN   GPIO_PINS_10
 #define UP_PIN      GPIO_PINS_12
 
 typedef enum encoder_pin {
@@ -21,7 +21,6 @@ typedef enum encoder_pin_state {
 
 void Encoder_Init();
 void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state);
-encoder_pin_t Encoder_GetLastPin();
 void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data);
 
 #endif

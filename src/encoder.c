@@ -59,11 +59,16 @@ static encoder_key_t* get_key(encoder_pin_t pin) {
 	if(pin == ENCODER_PIN_LEFT) return &encoder.left;
 	else if(pin == ENCODER_PIN_UP) return &encoder.up;
 	else if(pin == ENCODER_PIN_RIGHT) return &encoder.right;
-	else log_error("未知的编码器引脚: %d", pin);
+	
+	log_error("未知的编码器引脚: %d", pin);
+	return NULL;
 }
 
 void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state) {
 	encoder_key_t *key = get_key(pin);
+
+	if(key == NULL) return;
+
 	switch(key->debounce_state) {
 		case ENCODER_DEBOUNCE_IDLE:
 			if(key->state != state) {

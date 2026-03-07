@@ -294,14 +294,14 @@ int MLX90640_GetCurResolution(uint8_t slaveAddr)
 }
 
 //------------------------------------------------------------------------------
-/* 0x00 ¨C 0.5Hz
-o 0x01 ¨C 1Hz
-o 0x02 ¨C 2Hz
-o 0x03 ¨C 4Hz
-o 0x04 ¨C 8Hz
-o 0x05 ¨C 16Hz
-o 0x06 ¨C 32Hz
-o 0x07 ¨C 64Hz */
+/* 0x00 â€“ 0.5Hz
+o 0x01 â€“ 1Hz
+o 0x02 â€“ 2Hz
+o 0x03 â€“ 4Hz
+o 0x04 â€“ 8Hz
+o 0x05 â€“ 16Hz
+o 0x06 â€“ 32Hz
+o 0x07 â€“ 64Hz */
 int MLX90640_SetRefreshRate(uint8_t slaveAddr, uint8_t refreshRate)
 {
     uint16_t controlRegister1;

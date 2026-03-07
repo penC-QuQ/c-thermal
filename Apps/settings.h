@@ -13,14 +13,16 @@ typedef enum {
     SETTINGS_CONFIG_SWITCH_SHOW_MIN,
     SETTINGS_CONFIG_SWITCH_SHOW_CENTER,
     SETTINGS_CONFIG_U32_GRADIENT_STYLE,
+    SETTINGS_CONFIG_U32_FPS,
 } settings_config_t;
 
 
 typedef struct {
-    settings_u32_t show_max;     //ÏÔÊ¾×î¸ßÎÂ¶È
-    settings_u32_t show_min;     //ÏÔÊ¾×îµÍÎÂ¶È
-    settings_u32_t show_center;  //ÏÔÊ¾ÖÐÐÄÎÂ¶È
+    settings_u32_t show_max;     //æ˜¾ç¤ºæœ€é«˜æ¸©åº¦
+    settings_u32_t show_min;     //æ˜¾ç¤ºæœ€ä½Žæ¸©åº¦
+    settings_u32_t show_center;  //æ˜¾ç¤ºä¸­å¿ƒæ¸©åº¦
     settings_u32_t gradient_style; 
+    settings_u32_t fps;
 } settings_thermal_t;
 
 typedef struct {

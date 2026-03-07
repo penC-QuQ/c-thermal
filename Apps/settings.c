@@ -1,10 +1,12 @@
 #include "settings.h"
 #include "log.h"
 
-static settings_t settings;
+static settings_t settings = {
+    .thermal.fps = 0x04,
+};
 
 /**
- * @brief ´ÓÉÁ´æ¼ÓÔØÉèÖÃ
+ * @brief ä»é—ªå­˜åŠ è½½è®¾ç½®
  * 
  */
 void settings_load()
@@ -13,7 +15,7 @@ void settings_load()
 }
 
 /**
- * @brief ±£´æÉèÖÃµ½ÉÁ´æ
+ * @brief ä¿å­˜è®¾ç½®åˆ°é—ªå­˜
  * 
  */
 void settings_save()
@@ -22,11 +24,11 @@ void settings_save()
 }
 
 /**
- * @brief ´ÓÅäÖÃÃ¶¾Ù»ñÈ¡ÅäÖÃµÄµØÖ·
- * @param config_ptr    ·µ»ØµÄµØÖ·
- * @param config        ÅäÖÃÃ¶¾Ù
+ * @brief ä»é…ç½®æšä¸¾è·å–é…ç½®çš„åœ°å€
+ * @param config_ptr    è¿”å›çš„åœ°å€
+ * @param config        é…ç½®æšä¸¾
  * 
- * @return 0 Õı³£;  -1 Î´ÖªÃ¶¾Ù£»
+ * @return 0 æ­£å¸¸;  -1 æœªçŸ¥æšä¸¾ï¼›
  */
 static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t config) {
     switch (config)
@@ -47,8 +49,12 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
         *config_ptr = (settings_u32_t**)&settings.thermal.gradient_style;
         break;
     
+    case SETTINGS_CONFIG_U32_FPS:
+        *config_ptr = (settings_u32_t**)&settings.thermal.fps;
+        break;
+    
     default:
-        log_warning("Î´ÖªÃ¶¾Ù[%d]\r\n",  config);
+        log_warning("æœªçŸ¥æšä¸¾[%d]\r\n",  config);
         return -1;
         break;
     }

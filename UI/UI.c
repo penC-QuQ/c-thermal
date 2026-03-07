@@ -15,6 +15,7 @@
 #include "status_bar.h"
 #include "temperature_scale.h"
 #include "gradient.h"
+#include "MLX90640_API.h"
 
 
 typedef enum {
@@ -44,6 +45,7 @@ static void max_switch_event_handler(lv_event_t * e);
 static void min_switch_event_handler(lv_event_t * e);
 static void center_switch_event_handler(lv_event_t * e);
 static void thermal_style_event_handler(lv_event_t *e);
+static void fps_event_handler(lv_event_t *e);
 
 
 static void anim_y_cb(void * var, int32_t v);
@@ -524,6 +526,7 @@ void create_settings()
     lv_obj_t *btn;
     lv_obj_t *dropdown;
     lv_obj_t *container;
+    const char *list;
 
     settings_layer = lv_obj_create(NULL);
     lv_obj_set_flex_flow(settings_layer,  LV_FLEX_FLOW_COLUMN);
@@ -589,10 +592,23 @@ void create_settings()
     lv_label_set_text(label,  "style");
     dropdown = lv_dropdown_create(container);
     lv_obj_set_style_text_font(dropdown,  &lv_font_montserrat_14,  LV_STATE_DEFAULT);
-    const char *list = "Iron\nRainbow\nWhite hot\nBlack hot";
+    list = "Iron\nRainbow\nWhite hot\nBlack hot";
     lv_dropdown_set_options_static(dropdown,  list);
     lv_dropdown_set_selected(dropdown,  (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE));
     lv_obj_add_event_cb(dropdown, thermal_style_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
+
+    container = lv_obj_create(settings_layer);
+    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
+    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
+    label = lv_label_create(container);
+    lv_label_set_text(label,  "FPS");
+    dropdown = lv_dropdown_create(container);
+    lv_obj_set_style_text_font(dropdown,  &lv_font_montserrat_14,  LV_STATE_DEFAULT);
+    list = "0.5Hz\n1Hz\n2Hz\n4Hz\n8Hz\n16Hz\n32Hz\n64Hz";
+    lv_dropdown_set_options_static(dropdown,  list);
+    lv_dropdown_set_selected(dropdown,  (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
+    lv_obj_add_event_cb(dropdown, fps_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
 
     lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
@@ -672,6 +688,21 @@ static void thermal_style_event_handler(lv_event_t *e) {
     }else if(strcmp(buffer, "Black hot") == 0) {
         settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_BLACK_HOT);
     }
+}
+
+static void fps_event_handler(lv_event_t *e) {
+    char buffer[10];
+    uint32_t index = 0;
+
+    lv_obj_t *obj = lv_event_get_target_obj(e);
+
+    lv_dropdown_get_selected_str(obj,  buffer,  sizeof(buffer));
+    log_printf("%s\r\n",  buffer);
+
+    index = lv_dropdown_get_selected(obj);
+    settings_set_config(SETTINGS_CONFIG_U32_FPS,  (settings_u32_t)index);
+
+    MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
 }
 
 

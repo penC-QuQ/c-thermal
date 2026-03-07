@@ -48,7 +48,7 @@ void task_thermal(){
     status = MLX90640_DumpEE (0x66, eeMLX90640);   
     status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
     vPortFree(eeMLX90640);
-    MLX90640_SetRefreshRate(0x66,0x04);
+    MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
     
     lv_lock();
     create_task_thermal_UI();

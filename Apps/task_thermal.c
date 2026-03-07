@@ -76,7 +76,7 @@ void task_thermal(){
         task_usb_frame_finish();
 
         amplification_img_data_is_busy = 1;
-        Scale_BilinearInterpolation(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor);
+        Scale_Image(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor,  SCALE_ALGORITHM_NEAREST_NEIGHBOR);
         amplification_img_data_is_busy = 0;
 
         temp_pos = temperature_get_pos(img_16bit);

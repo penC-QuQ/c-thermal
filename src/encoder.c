@@ -95,8 +95,9 @@ void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state) {
 		case ENCODER_DEBOUNCE_END:
 			key->debounce_timer = 0;
 			key->debounce_state = ENCODER_DEBOUNCE_IDLE;
+			break;
 		default:
-			log_warning("未知的编码器引脚消抖状态: %d",  key->debounce_state);
+			log_warning("未知的编码器引脚消抖状态: %d\r\n",  key->debounce_state);
 	}
 }
 

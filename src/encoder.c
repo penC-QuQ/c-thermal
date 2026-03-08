@@ -36,7 +36,11 @@ typedef struct encoder {
 	encoder_pin_t last_pin;
 }encoder_t;
 
-static encoder_t encoder;
+static encoder_t encoder = {
+	.left.state = ENCODER_PIN_STATE_RELEASED,
+	.up.state = ENCODER_PIN_STATE_RELEASED,
+	.right.state = ENCODER_PIN_STATE_RELEASED,
+};
 
 /**
  * @brief 初始化拨轮

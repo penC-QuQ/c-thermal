@@ -2,6 +2,8 @@
 #include "UI.h"
 #include <stdbool.h>
 #include "status_bar.h"
+#include "usbd_core.h"
+#include "usbd.h"
 
 extern TaskHandle_t task_sd_handle;
 extern FATFS fs;
@@ -11,7 +13,6 @@ typedef enum {
     CARD_INSERTED = 2   // 卡已插入
 } card_state_t;
 
-void usbd_init(uint8_t busid, uintptr_t reg_base);
 
 static bool card_state_changed();
 static card_state_t get_card_state();
@@ -96,7 +97,9 @@ static void card_inserted_handle() {
     fr = f_mount(&fs,  "1:",  1);
     if (fr == FR_OK) {
         log_info("sd卡挂载成功\r\n");
-        usbd_init(0,OTGFS1_BASE);
+
+        log_info("usb_reset\r\n");
+        usbd_reset();
     } else if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
         show_format_SDcard_dialog();
@@ -110,6 +113,9 @@ static void card_inserted_handle() {
 static void card_removed_handle() {
     log_info("SD卡拔出\r\n");
     f_unmount("1:");
+
+    log_info("usb_reset\r\n");
+    usbd_reset();
 
     status_bar_updata_sd_card_ico(false);
 }

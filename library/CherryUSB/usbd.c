@@ -298,11 +298,10 @@ void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t 
 
     fr = f_getfree("1:",  &nclst,  &fs);
     if(fr == FR_OK) {
-        log_info("usbd_msc_get_cap\r\n");
         *block_num = sd_card_info.card_capacity/512; 
-        // *block_num = 1000000000;
         *block_size = 512;
     } else {
+        log_error("获取SD卡容量失败\r\n");
         *block_num = 0;
         *block_size = 512;
     }
@@ -338,8 +337,10 @@ struct usbd_interface intf0;
 struct usbd_interface intf1;
 struct usbd_interface intf2;
 
-void usbd_init(uint8_t busid, uintptr_t reg_base)
+void usbd_init()
 {
+    uint8_t busid = 0;
+    uintptr_t reg_base = OTGFS1_BASE;
     usbd_desc_register(busid, &video_descriptor);
 
     usbd_add_interface(busid, usbd_video_init_intf(busid, &intf0, INTERVAL, MAX_FRAME_SIZE, MAX_PAYLOAD_SIZE));
@@ -349,6 +350,12 @@ void usbd_init(uint8_t busid, uintptr_t reg_base)
     usbd_add_interface(busid, usbd_msc_init_intf(busid, &intf2, MSC_OUT_EP, MSC_IN_EP));
 
     usbd_initialize(busid, reg_base, usbd_event_handler);
+}
+
+
+void usbd_reset() {
+    usbd_deinitialize(0);
+    usbd_init();
 }
 
 USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t packet_buffer[MAX_PAYLOAD_SIZE];

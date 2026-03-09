@@ -10,7 +10,7 @@
       <TargetName>thermal_camera</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
-      <pCCUsed>6240000::V6.24::ARMCLANG</pCCUsed>
+      <pCCUsed>6230000::V6.23::ARMCLANG</pCCUsed>
       <uAC6>1</uAC6>
       <TargetOption>
         <TargetCommonOption>
@@ -578,6 +578,11 @@
               <FileName>at32f435_437_scfg.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\drivers\drivers\src\at32f435_437_scfg.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_usb.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drivers\drivers\src\at32f435_437_usb.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -2197,14 +2202,14 @@
               <FilePath>..\library\CherryUSB\class\video\usbd_video.c</FilePath>
             </File>
             <File>
-              <FileName>video_static_yuyv_template.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\library\CherryUSB\demo\video_static_yuyv_template.c</FilePath>
-            </File>
-            <File>
               <FileName>usbd_msc.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\library\CherryUSB\class\msc\usbd_msc.c</FilePath>
+            </File>
+            <File>
+              <FileName>usbd.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\CherryUSB\usbd.c</FilePath>
             </File>
           </Files>
         </Group>

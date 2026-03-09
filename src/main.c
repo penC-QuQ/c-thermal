@@ -41,7 +41,6 @@ lv_event_code_t LV_EVENT_POWER_KEY_CLICKED;
 
 
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName );
-void usbd_init(uint8_t busid, uintptr_t reg_base);
 
 static void system_init();
 
@@ -82,8 +81,7 @@ static void system_init() {
 	Encoder_Init();
 
 
-	usbd_init(0,OTGFS1_BASE);
-	
+	usbd_init();
 
 	lv_init();
 	lv_port_disp_init(); 
@@ -151,5 +149,13 @@ void usb_dc_low_level_init(uint8_t busid)
 	crm_periph_clock_enable(CRM_OTGFS1_PERIPH_CLOCK, TRUE);
 	/* enable otg irq */
 	nvic_irq_enable(OTGFS1_IRQn, 0, 0);
+	usb_connect(OTG1_GLOBAL);
+}
+
+void usb_dc_low_level_deinit(uint8_t busid)
+{
+	nvic_irq_disable(OTGFS1_IRQn);
+	crm_periph_clock_enable(CRM_OTGFS1_PERIPH_CLOCK, FALSE);
+	usb_disconnect(OTG1_GLOBAL);
 }
 

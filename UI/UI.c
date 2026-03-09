@@ -674,20 +674,28 @@ static void center_switch_event_handler(lv_event_t * e)
 
 static void thermal_style_event_handler(lv_event_t *e) {
     char buffer[10];
+    uint32_t index = 0;
 
     lv_obj_t *obj = lv_event_get_target_obj(e);
 
     lv_dropdown_get_selected_str(obj,  buffer,  sizeof(buffer));
-    log_printf("%s\r\n",  buffer);
-    if(strcmp(buffer, "Iron") == 0) {
-        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_IRON);
-    }else if(strcmp(buffer, "Rainbow") == 0) {
-        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_RAINBOW);
-    }else if(strcmp(buffer, "White hot") == 0) {
-        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_WHITE_HOT);
-    }else if(strcmp(buffer, "Black hot") == 0) {
-        settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)GRADIENT_STYLE_BLACK_HOT);
+    log_info("设置热成像显示风格 [%s]\r\n",  buffer);
+
+    index = lv_dropdown_get_selected(obj);
+    settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)index);
+}
+
+static int32_t mlx90640_set_fps_with_retry(uint8_t fps_index) {
+    int32_t err = -1;
+    uint8_t retry_count;
+
+    for(retry_count=1;  retry_count<=10;  retry_count++){
+        err = MLX90640_SetRefreshRate(0x66, (settings_u32_t)fps_index);
+        if(err == 0) return 0;
+        log_error("MLX90640_SetRefreshRate failed, err: %d, retry count: %d/10\r\n", err, retry_count);
     }
+
+    return err;
 }
 
 static void fps_event_handler(lv_event_t *e) {
@@ -697,12 +705,15 @@ static void fps_event_handler(lv_event_t *e) {
     lv_obj_t *obj = lv_event_get_target_obj(e);
 
     lv_dropdown_get_selected_str(obj,  buffer,  sizeof(buffer));
-    log_printf("%s\r\n",  buffer);
+    log_info("设置刷新率 [%s]\r\n",  buffer);
 
     index = lv_dropdown_get_selected(obj);
     settings_set_config(SETTINGS_CONFIG_U32_FPS,  (settings_u32_t)index);
 
-    MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
+    if(mlx90640_set_fps_with_retry((uint8_t)index) != 0) {
+        log_error("尝试 10 次后仍无法设置刷新率\r\n");
+        snackbar_show("Failed to set sensor FPS!",  500);
+    }
 }
 
 

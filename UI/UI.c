@@ -722,10 +722,12 @@ static void fps_event_handler(lv_event_t *e) {
 /******************************************** 设置 ********************************************/
 
 /******************************************** 拍照结果窗口 ********************************************/
+static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data);
 static void anim_window_opa_completed_cd(lv_anim_t * a);
 static void anim_window_y_completed_cd (lv_anim_t *a);
 static void anim_flash_opa_completed_cd(lv_anim_t *a);
 static void anim_flash_opa_cb(void *obj, int32_t value);
+static void anim_up_cb(void * var, int32_t v);
 
 /**
  * @brief 显示拍照结果窗口
@@ -734,27 +736,8 @@ static void anim_flash_opa_cb(void *obj, int32_t value);
  * @param state         状态(0=正常;1=未插入SD卡;)
  */
 void show_photo_result_window(RGB888_t* picture_data,  char state) {
-
-    if (state == 1) {
-        return;
-    } else if(state != 0) {
-        return;
-    }
-
-    lv_image_dsc_t *img_dsc = pvPortMalloc(sizeof(lv_image_dsc_t));
-    *img_dsc = (lv_image_dsc_t){
-        .header.cf = LV_COLOR_FORMAT_RGB888,
-        .header.magic = LV_IMAGE_HEADER_MAGIC,
-        .header.w = 32,
-        .header.h = 24,
-        .data_size = 32*24*3,
-    };
-    img_dsc->data = (uint8_t*)pvPortMalloc(32*24*3);
-    if(img_dsc->data == NULL) {
-        log_warning("请求内存失败\r\n");
-    }
-    lv_memcpy((void*)img_dsc->data,  (void*)picture_data,  32*24*3);
-
+    lv_image_dsc_t *img_dsc = img_dsc_create(picture_data);
+    if(img_dsc == NULL) return;
 
     static lv_style_t bg;
     lv_style_init(&bg);
@@ -808,10 +791,29 @@ void show_photo_result_window(RGB888_t* picture_data,  char state) {
     anim_path_bezier3_create(&y,100,0,300,1024);
     lv_anim_set_path_cb(&y,  anim_path_bezier3_cb);
     lv_anim_set_exec_cb(&y,  anim_y_cb);
-    lv_anim_set_completed_cb(&y,  anim_window_y_completed_cd);
+
+    lv_anim_t up;
+    lv_anim_init(&up);
+    lv_anim_set_var(&up, window);
+    lv_anim_set_values(&up,  y.end_value,  y.end_value-100);
+    lv_anim_set_duration(&up,  500);
+    lv_anim_set_delay(&up, 1000);
+    anim_path_bezier3_create(&up,  1024,0,1024,0);
+    lv_anim_set_path_cb(&up,  anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&up,  anim_up_cb);
+
+    lv_anim_t opa;
+    lv_anim_init(&opa);
+    lv_anim_set_var(&opa, window);
+    lv_anim_set_values(&opa,  LV_OPA_100,  LV_OPA_0);
+    lv_anim_set_duration(&opa,  1000);
+    lv_anim_set_delay(&opa, 1000);
+    anim_path_bezier3_create(&opa,1024,0,1024,0);
+    lv_anim_set_path_cb(&opa,  anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&opa,  anim_opa_cb);
+    lv_anim_set_completed_cb(&opa,  anim_window_opa_completed_cd);
+
     
-
-
     lv_obj_t* flash = lv_obj_create(lv_screen_active());
     lv_obj_set_size(flash,  lv_pct(100),  lv_pct(100));
     lv_obj_set_style_bg_color(flash,  lv_color_hsv_to_rgb(0,0,100),  LV_STATE_DEFAULT);
@@ -821,7 +823,7 @@ void show_photo_result_window(RGB888_t* picture_data,  char state) {
     lv_anim_set_var(&flash_opa,  flash);
     lv_anim_set_values(&flash_opa,  LV_OPA_100,  LV_OPA_0);
     lv_anim_set_duration(&flash_opa,  100);
-    anim_path_bezier3_create(&x,0,200,0,1024);
+    anim_path_bezier3_create(&flash_opa,0,200,0,1024);
     lv_anim_set_path_cb(&flash_opa,  anim_path_bezier3_cb);
     lv_anim_set_exec_cb(&flash_opa,  anim_flash_opa_cb);
     lv_anim_set_completed_cb(&flash_opa,  anim_flash_opa_completed_cd);
@@ -832,6 +834,39 @@ void show_photo_result_window(RGB888_t* picture_data,  char state) {
     lv_anim_start(&scale);
     lv_anim_start(&x);
     lv_anim_start(&y);
+    lv_anim_start(&up);
+    lv_anim_start(&opa);
+}
+
+
+static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data) {
+    lv_image_dsc_t *img_dsc = pvPortMalloc(sizeof(lv_image_dsc_t));
+    if(img_dsc == NULL) {
+        log_warning("img_dsc 请求内存失败\r\n");
+        snackbar_show("Out of memory", 500);
+        return NULL;
+    }
+
+    *img_dsc = (lv_image_dsc_t){
+        .header.cf = LV_COLOR_FORMAT_RGB888,
+        .header.magic = LV_IMAGE_HEADER_MAGIC,
+        .header.w = 32,
+        .header.h = 24,
+        .data_size = 32*24*3,
+    };
+
+    img_dsc->data = (uint8_t*)pvPortMalloc(32*24*3);
+
+    if(img_dsc->data == NULL) {
+        vPortFree(img_dsc);
+        log_warning("img_dsc->data 请求内存失败\r\n");
+        snackbar_show("Out of memory", 500);
+        return NULL;
+    }
+
+    lv_memcpy((void*)img_dsc->data,  (void*)picture_data,  32*24*3);
+
+    return img_dsc;
 }
 
 static void anim_window_opa_completed_cd (lv_anim_t *a){
@@ -849,33 +884,8 @@ static void anim_window_opa_completed_cd (lv_anim_t *a){
     
     lv_mem_monitor(&mem_monitor);
     lv_obj_delete(obj);
-    
 }
 
-static void anim_window_y_completed_cd (lv_anim_t *a) {
-    lv_obj_t *window = (lv_obj_t*)a->var;
-    lv_anim_t up;
-    lv_anim_init(&up);
-    lv_anim_set_var(&up, window);
-    lv_anim_set_values(&up,  a->end_value,  a->end_value-100);
-    lv_anim_set_duration(&up,  500);
-    anim_path_bezier3_create(&up,  1024,0,1024,0);
-    lv_anim_set_path_cb(&up,  anim_path_bezier3_cb);
-    lv_anim_set_exec_cb(&up,  anim_y_cb);
-
-    lv_anim_t opa;
-    lv_anim_init(&opa);
-    lv_anim_set_var(&opa, window);
-    lv_anim_set_values(&opa,  LV_OPA_100,  LV_OPA_0);
-    lv_anim_set_duration(&opa,  1000);
-    anim_path_bezier3_create(&opa,1024,0,1024,0);
-    lv_anim_set_path_cb(&opa,  anim_path_bezier3_cb);
-    lv_anim_set_exec_cb(&opa,  anim_opa_cb);
-    lv_anim_set_completed_cb(&opa,  anim_window_opa_completed_cd);
-
-    lv_anim_start(&up);
-    lv_anim_start(&opa);
-}
 
 static void anim_flash_opa_completed_cd(lv_anim_t *a) {
     lv_obj_t *flash = (lv_obj_t*)a->var;
@@ -885,6 +895,11 @@ static void anim_flash_opa_completed_cd(lv_anim_t *a) {
 static void anim_flash_opa_cb(void *obj, int32_t value)
 {
     lv_obj_set_style_opa(obj,  value,  LV_STATE_DEFAULT);
+}
+
+static void anim_up_cb(void * var, int32_t v)
+{
+    lv_obj_set_y(var,  v);
 }
 
 

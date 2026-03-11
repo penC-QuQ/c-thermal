@@ -16,6 +16,7 @@
 #include "temperature_scale.h"
 #include "gradient.h"
 #include "MLX90640_API.h"
+#include "rtc.h"
 
 
 typedef enum {
@@ -278,9 +279,34 @@ static void screen_power_key_event_cb(lv_event_t * e) {
 }
 
 
+void generate_unique_filename(char *path_buffer, uint32_t size) {
+    rtc_time_t time;
+    FRESULT fr;
+    FILINFO fno;
+    uint16_t cnt = 1;
+
+    time = rtc_get_time();
+
+    snprintf(path_buffer,  size,  "1:IMG_20%02d_%02d_%02d_%02d%02d%02d.jpg",  time.year, time.month, time.day, time.hour, time.min, time.sec);
+
+    while(1) {
+        fr = f_stat(path_buffer, &fno);
+        if(fr == FR_NO_FILE) return;
+
+        if(fr != FR_OK) {
+            log_error("generate_unique_filename [%d]\r\n", fr);
+            return;
+        }
+
+        snprintf(path_buffer,  size,  "1:IMG_20%02d_%02d_%02d_%02d%02d%02d_%d.jpg",  time.year, time.month, time.day, time.hour, time.min, time.sec, cnt);
+        
+        cnt++;
+    }
+}
+
+
 static void take_photos() {
     char path[50];
-    static uint16_t cnt = 0;
     FRESULT fr;
     extern uint8_t img_rgb_24bit[2304];
     RGB888_t* origin = (RGB888_t*)img_rgb_24bit;
@@ -297,7 +323,7 @@ static void take_photos() {
         img_rgb[i].b = origin[i].b;
     }
     
-    snprintf(path,  50,  "1:IMG_%d.jpg",  cnt);
+    generate_unique_filename(path, sizeof(path));
     fr = image_save(path,  (void*)img_rgb);
     if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
@@ -316,7 +342,6 @@ static void take_photos() {
     }
 
     show_photo_result_window(origin,  0);
-    cnt++;
 }
 
 

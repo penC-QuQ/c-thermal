@@ -489,6 +489,11 @@
               <FileType>1</FileType>
               <FilePath>..\src\at32_sdio.c</FilePath>
             </File>
+            <File>
+              <FileName>rtc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\rtc.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -583,6 +588,11 @@
               <FileName>at32f435_437_usb.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\drivers\drivers\src\at32f435_437_usb.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_ertc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drivers\drivers\src\at32f435_437_ertc.c</FilePath>
             </File>
           </Files>
         </Group>
@@ -2230,6 +2240,11 @@
               <FileName>ffsystem.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\library\ff16\ffsystem.c</FilePath>
+            </File>
+            <File>
+              <FileName>ffunicode.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\ff16\ffunicode.c</FilePath>
             </File>
           </Files>
         </Group>

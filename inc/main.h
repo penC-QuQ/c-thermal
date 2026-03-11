@@ -12,6 +12,7 @@
 #include "soft_i2c.h"
 #include "at32_sdio.h"
 #include "usbd.h"
+#include "rtc.h"
 
 #include "FreeRTOS.h"
 #include "task.h"

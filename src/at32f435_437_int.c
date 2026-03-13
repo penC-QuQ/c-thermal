@@ -141,7 +141,8 @@ void DMA1_Channel1_IRQHandler(void)
 	static BaseType_t xHigherPriorityTaskWoken = pdFALSE;
   if(dma_interrupt_flag_get(DMA1_FDT1_FLAG) != RESET)
   {
-    xEventGroupSetBitsFromISR(dma_int_event,DMA1_FDT1_EVENT_BIT,&xHigherPriorityTaskWoken);
+    extern lv_display_t * disp;
+    lv_display_flush_ready(disp);
     dma_flag_clear(DMA1_FDT1_FLAG);
   }
 }

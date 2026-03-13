@@ -27,7 +27,6 @@
 
 
 dma_init_type dma_init_struct;
-EventGroupHandle_t dma_int_event;
 
 
 /** @addtogroup AT32F435_periph_examples
@@ -163,10 +162,6 @@ void xmc_init(void)
 
   /* enable xmc_bank1_nor_sram4 */
   xmc_nor_sram_enable(XMC_BANK1_NOR_SRAM2, TRUE);
-
-  /* 创建dma传输完成中断事件 */
-  dma_int_event = xEventGroupCreate();
-  xEventGroupSetBits(dma_int_event,DMA1_FDT1_EVENT_BIT);
 }
 
 /**

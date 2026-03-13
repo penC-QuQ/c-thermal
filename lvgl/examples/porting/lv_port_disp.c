@@ -47,7 +47,7 @@ static void disp_flush(lv_display_t * disp, const lv_area_t * area, uint8_t * px
 /**********************
  *  STATIC VARIABLES
  **********************/
-
+lv_display_t * disp;
 
 /**********************
  *      MACROS
@@ -67,7 +67,7 @@ void lv_port_disp_init(void)
     /*------------------------------------
      * Create a display and set a flush_cb
      * -----------------------------------*/
-    lv_display_t * disp = lv_display_create(MY_DISP_HOR_RES, MY_DISP_VER_RES);
+    disp = lv_display_create(MY_DISP_HOR_RES, MY_DISP_VER_RES);
     lv_display_set_flush_cb(disp, disp_flush);
 
     /* Example 1
@@ -138,10 +138,6 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
     crm_periph_clock_enable(CRM_DMA1_PERIPH_CLOCK, TRUE);
     if(disp_flush_enabled) {
         /*The most simple case (but also the slowest) to put all pixels to the screen one-by-one*/
-        
-        xEventGroupWaitBits(dma_int_event,DMA1_FDT1_EVENT_BIT,pdFALSE,pdFALSE,1000);
-        xEventGroupClearBits(dma_int_event,DMA1_FDT1_EVENT_BIT);
-
         lcd_setblock(area->x1,area->y1,area->x2,area->y2);
         
         dma_channel_enable(DMA1_CHANNEL1, FALSE);
@@ -171,7 +167,6 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
 
     /*IMPORTANT!!!
      *Inform the graphics library that you are ready with the flushing*/
-    lv_display_flush_ready(disp_drv);
 }
 
 #else /*Enable this file at the top*/

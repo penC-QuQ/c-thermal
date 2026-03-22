@@ -102,6 +102,24 @@ rtc_time_t rtc_get_time() {
     return (rtc_time_t)time;
 }
 
+void rtc_set_date(uint8_t year, uint8_t month, uint8_t date) {
+    error_status error;
+
+    /* enable the pwc clock interface */
+    crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
+
+    /* allow access to ertc */
+    pwc_battery_powered_domain_access(TRUE);
+
+    error = ertc_date_set(year, month, date, 7);
+    if(error != SUCCESS) {
+        log_error("ertc_date_set\r\n");
+        return;
+    }
+
+    log_info("设置日期为 %d年 %d月 %d日\r\n", year+2000, month, date);
+}
+
 DWORD get_fattime (void)
 {
     rtc_time_t time = rtc_get_time();

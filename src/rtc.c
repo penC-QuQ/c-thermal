@@ -8,10 +8,10 @@ static void rtc_config();
 
 void rtc_init() {
     if(rtc_is_initialized()) {
-        log_info("rtc_is_initialized\r\n");
+        log_info("rtc已初始化\r\n");
         return;
     }
-
+    log_info("rtc初始化中...\r\n");
     rtc_config();
 }
 
@@ -47,8 +47,8 @@ static void rtc_config() {
     crm_ertc_clock_select(CRM_ERTC_CLOCK_LICK);
 
     /* ertc second(1hz) = ertc_clk(lick) / (ertc_clk_div_a + 1) * (ertc_clk_div_b + 1) */
-    ertc_clk_div_b = 255;
-    ertc_clk_div_a = 127;
+    ertc_clk_div_b = 319;
+    ertc_clk_div_a = 124;
 
 
     /* enable the ertc clock */

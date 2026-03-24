@@ -67,6 +67,7 @@ int main(void)
 
 static void system_init() {
 	system_clock_config();
+	
 	nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
 	//flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
 	delay_init();

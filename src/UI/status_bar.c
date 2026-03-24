@@ -1,13 +1,19 @@
 #include "status_bar.h"
 #include "thermal_page.h"
+#include "rtc.h"
 
 
 static void init_styles();
+static void updata_time(lv_timer_t * timer);
+static void status_bar_delete_event_cb(lv_event_t* e);
 
 static lv_style_t bar_style;
 static lv_obj_t* bar; 
 static lv_obj_t* battery_text = NULL;
+static lv_obj_t* time_text = NULL;
 static lv_obj_t* sd_ico = NULL;
+
+static lv_timer_t* updata_time_timer = NULL;
 
 void status_bar_create() {
     init_styles();
@@ -18,6 +24,7 @@ void status_bar_create() {
     lv_obj_set_flex_flow(bar,  LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(bar,  LV_FLEX_ALIGN_END,  LV_FLEX_ALIGN_END,  LV_FLEX_ALIGN_END);
     lv_obj_add_style(bar,  &bar_style,  LV_STATE_DEFAULT);
+    lv_obj_add_event_cb(bar, status_bar_delete_event_cb, LV_EVENT_DELETE, NULL);
 
     sd_ico = lv_image_create(bar);
     lv_obj_null_on_delete(&sd_ico);
@@ -30,6 +37,11 @@ void status_bar_create() {
     battery_text = lv_label_create(bar);
     lv_obj_null_on_delete(&battery_text);
     lv_label_set_text(battery_text,  "3.2V");
+
+    time_text = lv_label_create(bar);
+    lv_obj_null_on_delete(&time_text);
+    lv_label_set_text(time_text,  "12:00:00");
+    updata_time_timer = lv_timer_create(updata_time, 200, NULL);
 }
 
 
@@ -81,4 +93,19 @@ void status_bar_updata_sd_card_ico(bool inserted) {
     }
     
     lv_unlock();
+}
+
+static void status_bar_delete_event_cb(lv_event_t* e) {
+    lv_timer_delete(updata_time_timer);
+}
+
+static void updata_time(lv_timer_t * timer) {
+    if (time_text == NULL) return;
+
+    char string[9];
+
+    rtc_time_t time = rtc_get_time();
+
+    snprintf(string, 9, "%02d:%02d:%02d", time.hour, time.min, time.sec);
+    lv_label_set_text(time_text, string);
 }

@@ -1,5 +1,5 @@
 #include "status_bar.h"
-#include "UI.h"
+#include "thermal_page.h"
 
 
 static void init_styles();

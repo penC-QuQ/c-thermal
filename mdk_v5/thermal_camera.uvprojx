@@ -339,7 +339,7 @@
               <MiscControls></MiscControls>
               <Define>AT32F435ZMT7,USE_STDPERIPH_DRIVER,AT_START_F435_V1,ARM_MATH_CM4</Define>
               <Undefine></Undefine>
-              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\class\msc;..\library\CherryUSB\class\cdc;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image;..\src\UI;..\src\Apps;..\src</IncludePath>
+              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\class\msc;..\library\CherryUSB\class\cdc;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image;..\src\Apps;..\src;..\src\UI;..\src\UI\thermal_page;..\src\UI\settings_page;..\src\UI\album_page</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -2287,14 +2287,39 @@
               <FilePath>..\src\UI\temperature_scale.c</FilePath>
             </File>
             <File>
-              <FileName>UI.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\src\UI\UI.c</FilePath>
-            </File>
-            <File>
               <FileName>img_SD_card.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\image_resource\img_SD_card.c</FilePath>
+            </File>
+            <File>
+              <FileName>format_sdcard.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\format_sdcard.c</FilePath>
+            </File>
+            <File>
+              <FileName>menu.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\thermal_page\menu.c</FilePath>
+            </File>
+            <File>
+              <FileName>photo_result_window.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\thermal_page\photo_result_window.c</FilePath>
+            </File>
+            <File>
+              <FileName>thermal_page.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\thermal_page\thermal_page.c</FilePath>
+            </File>
+            <File>
+              <FileName>date.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\settings_page\date.c</FilePath>
+            </File>
+            <File>
+              <FileName>settings_page.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\settings_page\settings_page.c</FilePath>
             </File>
           </Files>
         </Group>

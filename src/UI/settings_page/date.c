@@ -1,0 +1,190 @@
+#include "lvgl.h"
+#include "rtc.h"
+#include "date.h"
+
+
+
+static void cancel_event_cb(lv_event_t * e);
+static void confirm_event_cb(lv_event_t *e);
+static void roller_value_changed_event_cb(lv_event_t * e);
+
+
+static lv_obj_t *root;
+static lv_obj_t * roller_year = NULL;
+static lv_obj_t * roller_month = NULL;
+static lv_obj_t * roller_day = NULL;
+static lv_group_t *last_group = NULL;
+
+
+
+void show_setting_date_window(lv_obj_t *parent) {
+    lv_obj_t *button;
+    lv_obj_t *label;
+
+    static lv_style_t style_root;
+    lv_style_init(&style_root);
+    lv_style_set_bg_color(&style_root, lv_color_hsv_to_rgb(0,0,0));
+    lv_style_set_bg_opa(&style_root, LV_OPA_40);
+    lv_style_set_size(&style_root, lv_pct(100), lv_pct(100));
+
+    static lv_style_t style_container;
+    lv_style_init(&style_container);
+    lv_style_set_radius(&style_container, 20);
+    lv_style_set_bg_color(&style_container, lv_color_hsv_to_rgb(0,0,100));
+    lv_style_set_border_opa(&style_container, LV_OPA_0);
+
+    static lv_style_t style_sel;
+    lv_style_init(&style_sel);
+    lv_style_set_border_opa(&style_sel, LV_OPA_0);
+
+    root = lv_obj_create(parent);
+    lv_obj_set_size(root, lv_pct(100), lv_pct(100));
+    lv_obj_remove_style_all(root);
+    lv_obj_add_style(root, &style_root, LV_STATE_DEFAULT);
+
+    lv_obj_t *window = lv_obj_create(root);
+    lv_obj_align(window, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_size(window, lv_pct(70), lv_pct(80));
+    lv_obj_set_style_radius(window, 20, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(window, lv_color_hsv_to_rgb(0,0,90), LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(window, LV_SCROLLBAR_MODE_OFF);
+
+    lv_group_t *group = lv_group_create();
+    lv_group_set_default(group);
+    extern lv_indev_t * indev;
+    last_group = lv_indev_get_group(indev);
+    lv_indev_set_group(indev,  group);
+
+    lv_obj_t *date_container = lv_obj_create(window);
+    lv_obj_align(date_container, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_set_flex_flow(date_container,  LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(date_container,  LV_FLEX_ALIGN_SPACE_EVENLY,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
+    lv_obj_add_style(date_container, &style_container, LV_STATE_DEFAULT);
+    lv_obj_set_size(date_container, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_scrollbar_mode(date_container, LV_SCROLLBAR_MODE_OFF);
+
+    roller_year = lv_roller_create(date_container);
+    lv_roller_set_options(roller_year, "2000\n2001\n2002\n2003\n2004\n2005\n2006\n2007\n2008\n2009\n2010\n2011\n2012\n2013\n2014\n2015\n2016\n2017\n2018\n2019\n2020\n2021\n2022\n2023\n2024\n2025\n2026\n2027\n2028\n2029\n2030\n2031\n2032\n2033\n2034\n2035\n2036\n2037\n2038\n2039\n2040\n2041\n2042\n2043\n2044\n2045\n2046\n2047\n2048\n2049\n2050\n2051\n2052\n2053\n2054\n2055\n2056\n2057\n2058\n2059\n2060\n2061\n2062\n2063\n2064\n2065\n2066\n2067\n2068\n2069\n2070\n2071\n2072\n2073\n2074\n2075\n2076\n2077\n2078\n2079\n2080\n2081\n2082\n2083\n2084\n2085\n2086\n2087\n2088\n2089\n2090\n2091\n2092\n2093\n2094\n2095\n2096\n2097\n2098\n2099", 
+                            LV_ROLLER_MODE_INFINITE);
+    lv_roller_set_visible_row_count(roller_year, 2);
+    lv_obj_center(roller_year);
+    lv_obj_add_event_cb(roller_year, roller_value_changed_event_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_style(roller_year, &style_sel, LV_STATE_DEFAULT);
+
+    roller_month = lv_roller_create(date_container);
+    lv_roller_set_options(roller_month, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12",LV_ROLLER_MODE_INFINITE);
+    lv_roller_set_visible_row_count(roller_month, 2);
+    lv_obj_center(roller_month);
+    lv_obj_add_event_cb(roller_month, roller_value_changed_event_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_style(roller_month, &style_sel, LV_STATE_DEFAULT);
+
+    roller_day = lv_roller_create(date_container);
+    lv_roller_set_options(roller_day, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31", LV_ROLLER_MODE_INFINITE);
+    lv_roller_set_visible_row_count(roller_day, 2);
+    lv_obj_center(roller_day);
+    lv_obj_add_event_cb(roller_day, roller_value_changed_event_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_style(roller_day, &style_sel, LV_STATE_DEFAULT);
+
+    rtc_time_t time = rtc_get_time();
+    lv_roller_set_selected(roller_year, time.year, LV_ANIM_ON);
+    lv_roller_set_selected(roller_month, time.month-1, LV_ANIM_ON);
+    lv_roller_set_selected(roller_day, time.day-1, LV_ANIM_ON);
+
+    lv_obj_t *button_container = lv_obj_create(window);
+    lv_obj_align(button_container, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_set_flex_flow(button_container,  LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(button_container,  LV_FLEX_ALIGN_SPACE_EVENLY,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
+    lv_obj_add_style(button_container, &style_container, LV_STATE_DEFAULT);
+    lv_obj_set_size(button_container, lv_pct(105), LV_SIZE_CONTENT);
+    lv_obj_set_style_bg_opa(button_container, LV_OPA_0, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_all(button_container, 5, LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(button_container, LV_SCROLLBAR_MODE_OFF);
+
+    button = lv_button_create(button_container);
+    lv_obj_set_style_radius(button, 20, LV_ALIGN_DEFAULT);
+    lv_obj_set_style_shadow_opa(button, LV_OPA_0, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(button, lv_color_hsv_to_rgb(0,0,80), LV_STATE_DEFAULT);
+    lv_obj_add_event_cb(button, cancel_event_cb, LV_EVENT_CLICKED, NULL);
+    label = lv_label_create(button);
+    lv_label_set_text(label, "Cancel");
+
+    button = lv_button_create(button_container);
+    lv_obj_set_style_radius(button, 20, LV_ALIGN_DEFAULT);
+    lv_obj_set_style_shadow_opa(button, LV_OPA_0, LV_STATE_DEFAULT);
+    lv_obj_add_event_cb(button, confirm_event_cb, LV_EVENT_CLICKED, NULL);
+    label = lv_label_create(button);
+    lv_label_set_text(label, "Confirm");
+}
+
+static void cancel_event_cb(lv_event_t * e) {
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  last_group);
+    lv_obj_delete(root);
+}
+
+static void confirm_event_cb(lv_event_t *e) {
+    uint16_t year = lv_roller_get_selected(roller_year);
+    uint16_t month = lv_roller_get_selected(roller_month) + 1;
+    uint16_t day = lv_roller_get_selected(roller_day) + 1;
+
+    rtc_set_date(year, month, day);
+
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  last_group);
+    lv_obj_delete(root);
+}
+
+
+static char* generate_day_options(uint8_t max_day, char *buffer, size_t buffer_size) {
+    size_t offset = 0;
+    for (uint8_t i = 1; i <= max_day; i++) {
+        int len = snprintf(buffer + offset, buffer_size - offset, "%d\n", i);
+        offset += len;
+        if (offset >= buffer_size - 1) break;
+    }
+    // 移除最后一个换行符
+    if (offset > 0) {
+        buffer[offset - 1] = '\0';
+    }
+    return buffer;
+}
+
+static bool is_leap_year(int year) {
+    return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+}
+
+static uint8_t get_days_in_month(int year, int month) {
+    static const uint8_t days_in_month[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    
+    if (month < 1 || month > 12) {
+        return 31;
+    }
+    
+    // 2月需要判断闰年
+    if (month == 2 && is_leap_year(year)) {
+        return 29;
+    }
+    
+    return days_in_month[month - 1];
+}
+
+static void update_day_options() {
+    uint16_t year = lv_roller_get_selected(roller_year) + 2000;
+    uint16_t month = lv_roller_get_selected(roller_month) + 1;
+    
+    uint8_t max_days = get_days_in_month(year, month);
+
+    static char day_options[200];  
+    generate_day_options(max_days, day_options, sizeof(day_options));
+
+    lv_roller_set_options(roller_day, day_options, LV_ROLLER_MODE_INFINITE);
+}
+
+static void roller_value_changed_event_cb(lv_event_t * e) {
+    lv_obj_t * roller = lv_event_get_target(e);
+    
+    // 当年或月改变时，更新日的选项
+    if (roller == roller_year || roller == roller_month) {
+        update_day_options();
+    }
+}

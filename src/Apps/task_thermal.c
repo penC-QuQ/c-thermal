@@ -7,9 +7,9 @@
 #include "temperature.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "UI.h"
 #include "settings.h"
 #include "task_usb.h"
+#include "thermal_page.h"
 
 
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);

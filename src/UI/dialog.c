@@ -3,21 +3,32 @@
 #include <stdbool.h>
 
 static lv_obj_t* dialog;
+static lv_group_t* group;
 static lv_group_t* previous_group;
 
 static lv_style_t style_dialog;
 static lv_style_t style_title_layer;
 
 static void init_styles();
+static void dialog_delete_event_cb(lv_event_t * e);
 static void button_click_cb(lv_event_t * e);
 
 
 void confirm_dialog_show(const char *title, const char *message,  void (*confirm_cb)(void),  void (*cancel_cb)(void)) {
+    if(dialog != NULL)return;
+
     init_styles();
 
-    
+    group = lv_group_create();
+    extern lv_indev_t * indev;
+    previous_group = lv_indev_get_group(indev);
+    lv_indev_set_group(indev,  group);
+    lv_group_set_default(group);
+
     dialog = lv_obj_create(lv_screen_active());
+    lv_obj_null_on_delete(&dialog);
     lv_obj_add_style(dialog,  &style_dialog,  LV_STATE_DEFAULT);
+    lv_obj_add_event_cb(dialog, dialog_delete_event_cb, LV_EVENT_DELETE, NULL);
 
     lv_obj_t* title_layer = lv_obj_create(dialog);
     lv_obj_set_scrollbar_mode(title_layer,  LV_SCROLLBAR_MODE_OFF);
@@ -44,16 +55,12 @@ void confirm_dialog_show(const char *title, const char *message,  void (*confirm
     lv_obj_set_flex_align(button_row_container,  LV_FLEX_ALIGN_SPACE_AROUND,  LV_FLEX_ALIGN_SPACE_AROUND,  LV_FLEX_ALIGN_SPACE_AROUND);
 
     lv_obj_t* button_confirm = lv_button_create(button_row_container);
-    if (confirm_cb != NULL) {
-        lv_obj_add_event_cb(button_confirm,  (lv_event_cb_t)button_click_cb,  LV_EVENT_CLICKED,  confirm_cb);
-    }
+    lv_obj_add_event_cb(button_confirm,  (lv_event_cb_t)button_click_cb,  LV_EVENT_CLICKED,  confirm_cb);
     lv_obj_t* label_confirm = lv_label_create(button_confirm);
     lv_label_set_text(label_confirm,  "confirm");
 
     lv_obj_t* button_cancel = lv_button_create(button_row_container);
-    if (cancel_cb != NULL) {
-        lv_obj_add_event_cb(button_cancel,  (lv_event_cb_t)button_click_cb,  LV_EVENT_CLICKED,  cancel_cb);
-    }
+    lv_obj_add_event_cb(button_cancel,  (lv_event_cb_t)button_click_cb,  LV_EVENT_CLICKED,  cancel_cb);
     lv_obj_t* label_cancel = lv_label_create(button_cancel);
     lv_label_set_text(label_cancel,  "cancel");
 
@@ -72,12 +79,6 @@ static void init_styles() {
     colors[1] = lv_color_hsv_to_rgb(90,  0,  10);
 
     const uint8_t fracs[2] = {19,20};
-
-    lv_group_t* group = lv_group_create();
-    extern lv_indev_t * indev;
-    previous_group = lv_indev_get_group(indev);
-    lv_indev_set_group(indev,  group);
-    lv_group_set_default(group);
 
     static lv_grad_dsc_t grad;
     lv_gradient_init_stops(&grad,  colors,  NULL,  fracs,  2);
@@ -104,15 +105,20 @@ static void init_styles() {
     styles_initialized = true;
 }
 
+static void dialog_delete_event_cb(lv_event_t * e) {
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  previous_group);
+    lv_group_delete(group);
+}
+
 static void button_click_cb(lv_event_t * e) {
     void (*func)() = lv_event_get_user_data(e);
 
-    func();
+    if(func != NULL) {
+        func();
+    }
 
     lv_obj_delete(dialog);
-
-    extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  previous_group);
 }
 
 

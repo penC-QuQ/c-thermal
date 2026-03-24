@@ -120,6 +120,25 @@ void rtc_set_date(uint8_t year, uint8_t month, uint8_t date) {
     log_info("设置日期为 %d年 %d月 %d日\r\n", year+2000, month, date);
 }
 
+void rtc_set_time(uint8_t hour, uint8_t minute) {
+    error_status error;
+
+    /* enable the pwc clock interface */
+    crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
+
+    /* allow access to ertc */
+    pwc_battery_powered_domain_access(TRUE);
+
+    error = ertc_time_set(hour, minute, 0, ERTC_24H);
+    if(error != SUCCESS) {
+        log_error("ertc_time_set\r\n");
+        return;
+    }
+
+    log_info("设置时间为 %d 时 %d 分\r\n", hour, minute);
+}
+
+
 DWORD get_fattime (void)
 {
     rtc_time_t time = rtc_get_time();

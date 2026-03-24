@@ -1,19 +1,27 @@
 #include "lvgl.h"
 #include "rtc.h"
 #include "date.h"
+#include "bezier3.h"
 
 
-
+static void init_styles();
 static void cancel_event_cb(lv_event_t * e);
 static void confirm_event_cb(lv_event_t *e);
 static void roller_value_changed_event_cb(lv_event_t * e);
+
+static void anim_y_cb(void * var, int32_t v);
 
 
 static lv_obj_t *root;
 static lv_obj_t * roller_year = NULL;
 static lv_obj_t * roller_month = NULL;
 static lv_obj_t * roller_day = NULL;
+static lv_group_t *group;
 static lv_group_t *last_group = NULL;
+
+static lv_style_t style_root;
+static lv_style_t style_container;
+static lv_style_t style_sel;
 
 
 
@@ -21,21 +29,7 @@ void show_setting_date_window(lv_obj_t *parent) {
     lv_obj_t *button;
     lv_obj_t *label;
 
-    static lv_style_t style_root;
-    lv_style_init(&style_root);
-    lv_style_set_bg_color(&style_root, lv_color_hsv_to_rgb(0,0,0));
-    lv_style_set_bg_opa(&style_root, LV_OPA_40);
-    lv_style_set_size(&style_root, lv_pct(100), lv_pct(100));
-
-    static lv_style_t style_container;
-    lv_style_init(&style_container);
-    lv_style_set_radius(&style_container, 20);
-    lv_style_set_bg_color(&style_container, lv_color_hsv_to_rgb(0,0,100));
-    lv_style_set_border_opa(&style_container, LV_OPA_0);
-
-    static lv_style_t style_sel;
-    lv_style_init(&style_sel);
-    lv_style_set_border_opa(&style_sel, LV_OPA_0);
+    init_styles();
 
     root = lv_obj_create(parent);
     lv_obj_set_size(root, lv_pct(100), lv_pct(100));
@@ -49,7 +43,7 @@ void show_setting_date_window(lv_obj_t *parent) {
     lv_obj_set_style_bg_color(window, lv_color_hsv_to_rgb(0,0,90), LV_STATE_DEFAULT);
     lv_obj_set_scrollbar_mode(window, LV_SCROLLBAR_MODE_OFF);
 
-    lv_group_t *group = lv_group_create();
+    group = lv_group_create();
     lv_group_set_default(group);
     extern lv_indev_t * indev;
     last_group = lv_indev_get_group(indev);
@@ -114,11 +108,44 @@ void show_setting_date_window(lv_obj_t *parent) {
     lv_obj_add_event_cb(button, confirm_event_cb, LV_EVENT_CLICKED, NULL);
     label = lv_label_create(button);
     lv_label_set_text(label, "Confirm");
+
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a,  window );
+    lv_anim_set_values(&a,  240,  0);
+    lv_anim_set_duration(&a, 500);
+    lv_anim_set_delay(&a, 100);
+    anim_path_bezier3_create(&a, 0,1600,300,1024);
+    lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a,  anim_y_cb);
+    lv_anim_start(&a);
+}
+
+static void init_styles() {
+    static bool is_style_inited = false;
+
+    if (is_style_inited) return;
+    
+    lv_style_init(&style_root);
+    lv_style_set_bg_color(&style_root, lv_color_hsv_to_rgb(0,0,0));
+    lv_style_set_bg_opa(&style_root, LV_OPA_40);
+    lv_style_set_size(&style_root, lv_pct(100), lv_pct(100));
+
+    lv_style_init(&style_container);
+    lv_style_set_radius(&style_container, 20);
+    lv_style_set_bg_color(&style_container, lv_color_hsv_to_rgb(0,0,100));
+    lv_style_set_border_opa(&style_container, LV_OPA_0);
+
+    lv_style_init(&style_sel);
+    lv_style_set_border_opa(&style_sel, LV_OPA_0);
+    
+    is_style_inited = true;
 }
 
 static void cancel_event_cb(lv_event_t * e) {
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  last_group);
+    lv_group_delete(group);
     lv_obj_delete(root);
 }
 
@@ -187,4 +214,10 @@ static void roller_value_changed_event_cb(lv_event_t * e) {
     if (roller == roller_year || roller == roller_month) {
         update_day_options();
     }
+}
+
+
+static void anim_y_cb(void * var, int32_t v)
+{
+    lv_obj_set_y(var,  v);
 }

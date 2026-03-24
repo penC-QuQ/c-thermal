@@ -313,7 +313,7 @@
           </ArmAdsMisc>
           <Cads>
             <interw>1</interw>
-            <Optim>7</Optim>
+            <Optim>6</Optim>
             <oTime>0</oTime>
             <SplitLS>0</SplitLS>
             <OneElfS>1</OneElfS>
@@ -2320,6 +2320,11 @@
               <FileName>settings_page.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\settings_page\settings_page.c</FilePath>
+            </File>
+            <File>
+              <FileName>time.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\settings_page\time.c</FilePath>
             </File>
           </Files>
         </Group>

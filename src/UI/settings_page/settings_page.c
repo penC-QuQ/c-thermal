@@ -3,6 +3,7 @@
 #include "bezier3.h"
 #include "snackbar.h"
 #include "date.h"
+#include "time.h"
 #include "MLX90640_API.h"
 #include "thermal_page.h"
 
@@ -15,6 +16,7 @@ static void center_switch_event_handler(lv_event_t * e);
 static void thermal_style_event_handler(lv_event_t *e);
 static void fps_event_handler(lv_event_t *e);
 static void date_btn_event_cb(lv_event_t *e);
+static void time_btn_event_cb(lv_event_t *e);
 
 static void anim_y_cb(void * var, int32_t v);
 
@@ -124,6 +126,12 @@ void create_settings()
     lv_obj_add_event_cb(btn,  date_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
     lv_group_add_obj(settings_layer_group,  btn);
 
+    btn = lv_button_create(div);
+    label = lv_label_create(btn);
+    lv_label_set_text(label,  "Time");
+    lv_obj_add_event_cb(btn,  time_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
+    lv_group_add_obj(settings_layer_group,  btn);
+
     lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
     lv_anim_t a;
@@ -201,6 +209,10 @@ static void thermal_style_event_handler(lv_event_t *e) {
 
 static void date_btn_event_cb(lv_event_t *e) {
     show_setting_date_window(settings_layer);
+}
+
+static void time_btn_event_cb(lv_event_t *e) {
+    show_setting_time_window(settings_layer);
 }
 
 static int32_t mlx90640_set_fps_with_retry(uint8_t fps_index) {

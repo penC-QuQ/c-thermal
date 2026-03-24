@@ -5,14 +5,14 @@
 static void init_styles();
 
 static lv_style_t bar_style;
-static lv_obj_t* bar;
+static lv_obj_t* bar; 
 static lv_obj_t* battery_text = NULL;
 static lv_obj_t* sd_ico = NULL;
 
 void status_bar_create() {
     init_styles();
 
-    bar = lv_obj_create(get_thermal_layer());
+    bar = lv_obj_create(get_thermal_layer()); 
     lv_obj_null_on_delete(&bar);
     lv_obj_set_layout(bar,  LV_LAYOUT_FLEX);
     lv_obj_set_flex_flow(bar,  LV_FLEX_FLOW_ROW);

@@ -6,12 +6,16 @@
 static inline bool rtc_is_initialized();
 static void rtc_config();
 
+static uint8_t capture_number = 0;
+static uint32_t tmr_cnt[2] = {0};
+
 void rtc_init() {
     if(rtc_is_initialized()) {
         log_info("rtc已初始化\r\n");
         return;
     }
     log_info("rtc初始化中...\r\n");
+    
     rtc_config();
 }
 
@@ -46,11 +50,6 @@ static void rtc_config() {
     /* select the ertc clock source */
     crm_ertc_clock_select(CRM_ERTC_CLOCK_LICK);
 
-    /* ertc second(1hz) = ertc_clk(lick) / (ertc_clk_div_a + 1) * (ertc_clk_div_b + 1) */
-    ertc_clk_div_b = 319;
-    ertc_clk_div_a = 124;
-
-
     /* enable the ertc clock */
     crm_ertc_clock_enable(TRUE);
 
@@ -59,6 +58,12 @@ static void rtc_config() {
 
     /* wait for ertc registers update */
     ertc_wait_update();
+
+    uint32_t frequency = lick_frequency_get();
+    log_info("lick_frequency = %d\r\n",frequency);
+
+    ertc_clk_div_a = 127;
+    ertc_clk_div_b = (frequency / 128) - 1;
 
     /* configure the ertc divider */
     ertc_divider_set(ertc_clk_div_a, ertc_clk_div_b);
@@ -149,4 +154,60 @@ DWORD get_fattime (void)
            (DWORD)time.hour << 11 |
            (DWORD)time.min << 5 |
            (DWORD)time.sec >> 1;
+}
+
+bool isLickCycleCollected() {
+    return capture_number >= 2;
+}
+
+uint32_t lick_frequency_get() {
+    tmr_input_config_type tmr_input_config_struct;
+    crm_clocks_freq_type crm_clock_freq;
+
+    crm_periph_clock_enable(CRM_TMR5_PERIPH_CLOCK, TRUE);
+    tmr_iremap_config(TMR5, TMR2_PTP_TMR5_LICK);
+    tmr_div_value_set(TMR5, 0);
+    tmr_event_sw_trigger(TMR5, TMR_OVERFLOW_SWTRIG);
+
+    tmr_input_config_struct.input_channel_select = TMR_SELECT_CHANNEL_4;
+    tmr_input_config_struct.input_mapped_select = TMR_CC_CHANNEL_MAPPED_DIRECT;
+    tmr_input_config_struct.input_polarity_select = TMR_INPUT_RISING_EDGE;
+    tmr_input_config_struct.input_filter_value = 0;
+    tmr_input_channel_init(TMR5, &tmr_input_config_struct, TMR_CHANNEL_INPUT_DIV_1);
+    tmr_input_channel_divider_set(TMR5, TMR_SELECT_CHANNEL_4, TMR_CHANNEL_INPUT_DIV_8);
+
+    nvic_irq_enable(TMR5_GLOBAL_IRQn, 0, 0);
+
+    tmr_counter_enable(TMR5, TRUE);
+
+    /* reset the flags */
+    TMR5->swevt  = 0;
+
+    tmr_interrupt_enable(TMR5, TMR_C4_INT, TRUE);
+
+    while(!isLickCycleCollected());
+
+    tmr_reset(TMR5);
+
+    uint16_t period_value = (uint16_t)(0xFFFF - tmr_cnt[0] + tmr_cnt[1] + 1);
+
+    crm_clocks_freq_get(&crm_clock_freq);
+
+    return (((2 * crm_clock_freq.apb1_freq) / period_value) * 8) ;
+ 
+}
+
+void lick_frequency_get_handle() {
+    if (tmr_interrupt_flag_get(TMR5, TMR_C4_FLAG) != RESET)
+    {
+        /* get the input capture value */
+        tmr_cnt[capture_number++] = tmr_channel_value_get(TMR5, TMR_SELECT_CHANNEL_4);
+
+        /* clear c4 interrupt pending bit */
+        tmr_flag_clear(TMR5, TMR_C4_FLAG);
+
+        if(isLickCycleCollected()) {
+            tmr_reset(TMR5);
+        }
+    }
 }

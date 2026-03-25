@@ -26,6 +26,7 @@
 #include "at32f435_437_int.h"
 #include "xmc_lcd.h"
 #include "usb_dc.h"
+#include "rtc.h"
 #include "main.h"
 
 /** @addtogroup AT32F435_periph_examples
@@ -150,6 +151,10 @@ void DMA1_Channel1_IRQHandler(void)
 void OTGFS1_IRQHandler()
 {
 	USBD_IRQHandler(0);
+}
+
+void TMR5_GLOBAL_IRQHandler(void) {
+  lick_frequency_get_handle();
 }
 
 /**

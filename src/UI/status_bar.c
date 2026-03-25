@@ -38,10 +38,10 @@ void status_bar_create() {
     lv_obj_null_on_delete(&battery_text);
     lv_label_set_text(battery_text,  "3.2V");
 
-    time_text = lv_label_create(bar);
+    /* time_text = lv_label_create(bar);
     lv_obj_null_on_delete(&time_text);
     lv_label_set_text(time_text,  "12:00:00");
-    updata_time_timer = lv_timer_create(updata_time, 200, NULL);
+    updata_time_timer = lv_timer_create(updata_time, 200, NULL); */
 }
 
 

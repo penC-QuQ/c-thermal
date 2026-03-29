@@ -2,6 +2,7 @@
 #include "bezier3.h"
 #include "thermal_page.h"
 #include "settings_page.h"
+#include "photo_page.h"
 #include "task_thermal.h"
 
 
@@ -9,6 +10,7 @@ void create_menu();
 static void delete_menu(lv_anim_t * a);
 static void Thermal_button_event_cb();
 static void Settings_button_event_cb();
+static void Photos_button_event_cb();
 static void scroll_event_cb(lv_event_t * e);
 
 static void anim_x_cb(void * var, int32_t v);
@@ -66,8 +68,9 @@ void create_menu()
     btn = lv_button_create(menu_layer);
     lv_obj_set_width(btn, lv_pct(40));
     label = lv_label_create(btn);
-    lv_label_set_text(label,  "QwQ");
+    lv_label_set_text(label,  "Photos");
     lv_group_add_obj(group,  btn);
+    lv_obj_add_event_cb(btn,  Photos_button_event_cb,  LV_EVENT_CLICKED,  NULL);
 
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  group);
@@ -119,6 +122,14 @@ static void Settings_button_event_cb()
 {
     task_thermal_suspend();
     create_settings();
+
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  get_settings_layer_group());
+}
+
+static void Photos_button_event_cb() {
+    task_thermal_suspend();
+    create_photo();
 
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  get_settings_layer_group());

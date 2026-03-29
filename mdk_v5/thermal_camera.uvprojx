@@ -339,7 +339,7 @@
               <MiscControls></MiscControls>
               <Define>AT32F435ZMT7,USE_STDPERIPH_DRIVER,AT_START_F435_V1,ARM_MATH_CM4</Define>
               <Undefine></Undefine>
-              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\class\msc;..\library\CherryUSB\class\cdc;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image;..\src\Apps;..\src;..\src\UI;..\src\UI\thermal_page;..\src\UI\settings_page;..\src\UI\album_page</IncludePath>
+              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\class\msc;..\library\CherryUSB\class\cdc;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image;..\src\Apps;..\src;..\src\UI;..\src\UI\thermal_page;..\src\UI\settings_page;..\src\UI\photo_page</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -1964,6 +1964,16 @@
               <FileType>1</FileType>
               <FilePath>..\lvgl\src\libs\bin_decoder\lv_bin_decoder.c</FilePath>
             </File>
+            <File>
+              <FileName>lv_fs_fatfs.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\lvgl\src\libs\fsdrv\lv_fs_fatfs.c</FilePath>
+            </File>
+            <File>
+              <FileName>lv_bmp.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\lvgl\src\libs\bmp\lv_bmp.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -2277,11 +2287,6 @@
               <FilePath>..\src\UI\snackbar.c</FilePath>
             </File>
             <File>
-              <FileName>status_bar.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\src\UI\status_bar.c</FilePath>
-            </File>
-            <File>
               <FileName>temperature_scale.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\temperature_scale.c</FilePath>
@@ -2325,6 +2330,16 @@
               <FileName>time.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\settings_page\time.c</FilePath>
+            </File>
+            <File>
+              <FileName>status_bar.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\thermal_page\status_bar.c</FilePath>
+            </File>
+            <File>
+              <FileName>photo_page.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\photo_page\photo_page.c</FilePath>
             </File>
           </Files>
         </Group>

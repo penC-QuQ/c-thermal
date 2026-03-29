@@ -94,7 +94,7 @@ static void card_inserted_handle() {
 
     log_info("SD卡插入\r\n");
 
-    fr = f_mount(&fs,  "1:",  1);
+    fr = f_mount(&fs,  "",  1);
     if (fr == FR_OK) {
         log_info("sd卡挂载成功\r\n");
 
@@ -112,7 +112,7 @@ static void card_inserted_handle() {
 
 static void card_removed_handle() {
     log_info("SD卡拔出\r\n");
-    f_unmount("1:");
+    f_unmount("");
 
     log_info("usb_reset\r\n");
     usbd_reset();

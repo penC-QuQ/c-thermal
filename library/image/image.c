@@ -22,7 +22,7 @@ int32_t image_save(char* path,  void* data) {
         log_warning("图像打开失败,[%d]\r\n",  fr);
         return fr;
     } 
-    stbi_write_jpg_to_func(stbi_write_cb,  &file,  32,  24,  3,  data,  100);
+    stbi_write_bmp_to_func(stbi_write_cb,  &file,  32,  24,  3,  data);
 
     fr = f_close(&file);
     if (fr != FR_OK) {

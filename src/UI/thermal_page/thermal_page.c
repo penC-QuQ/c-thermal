@@ -252,7 +252,7 @@ void generate_unique_filename(char *path_buffer, uint32_t size) {
 
     time = rtc_get_time();
 
-    snprintf(path_buffer,  size,  "1:IMG_20%02d_%02d_%02d_%02d%02d%02d.jpg",  time.year, time.month, time.day, time.hour, time.min, time.sec);
+    snprintf(path_buffer,  size,  "IMG_20%02d_%02d_%02d_%02d%02d%02d.bmp",  time.year, time.month, time.day, time.hour, time.min, time.sec);
 
     while(1) {
         fr = f_stat(path_buffer, &fno);
@@ -263,7 +263,7 @@ void generate_unique_filename(char *path_buffer, uint32_t size) {
             return;
         }
 
-        snprintf(path_buffer,  size,  "1:IMG_20%02d_%02d_%02d_%02d%02d%02d_%d.jpg",  time.year, time.month, time.day, time.hour, time.min, time.sec, cnt);
+        snprintf(path_buffer,  size,  "IMG_20%02d_%02d_%02d_%02d%02d%02d_%d.bmp",  time.year, time.month, time.day, time.hour, time.min, time.sec, cnt);
         
         cnt++;
     }

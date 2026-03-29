@@ -8,7 +8,7 @@
 #include "thermal_page.h"
 
 
-
+static void settings_layer_delete_event_cb(lv_event_t * e);
 static void back_btn_event_cb(lv_event_t * e);
 static void max_switch_event_handler(lv_event_t * e);
 static void min_switch_event_handler(lv_event_t * e);
@@ -42,6 +42,7 @@ void create_settings()
     lv_obj_set_scroll_snap_y(div,  LV_SCROLL_SNAP_CENTER);
     lv_obj_set_size(div, 280, 240);
     lv_obj_align(div, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_event_cb(settings_layer, settings_layer_delete_event_cb, LV_EVENT_DELETE, NULL);
 
     settings_layer_group = lv_group_create();
     lv_group_set_default(settings_layer_group);
@@ -50,7 +51,6 @@ void create_settings()
     label = lv_label_create(btn);
     lv_label_set_text(label,  "Back");
     lv_obj_add_event_cb(btn,  back_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
-    lv_group_add_obj(settings_layer_group,  btn);
 
     container = lv_obj_create(div);
     lv_obj_set_layout(container, LV_LAYOUT_FLEX);
@@ -61,7 +61,6 @@ void create_settings()
     sw = lv_switch_create(container);
     lv_obj_add_event_cb(sw, max_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
-    lv_group_add_obj(settings_layer_group,  sw);
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
@@ -75,7 +74,6 @@ void create_settings()
     sw = lv_switch_create(container);
     lv_obj_add_event_cb(sw, min_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
-    lv_group_add_obj(settings_layer_group,  sw);
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
@@ -89,7 +87,6 @@ void create_settings()
     sw = lv_switch_create(container);
     lv_obj_add_event_cb(sw, center_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
-    lv_group_add_obj(settings_layer_group,  sw);
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_add_state(sw, LV_STATE_CHECKED);
     }
@@ -124,13 +121,11 @@ void create_settings()
     label = lv_label_create(btn);
     lv_label_set_text(label,  "Date");
     lv_obj_add_event_cb(btn,  date_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
-    lv_group_add_obj(settings_layer_group,  btn);
 
     btn = lv_button_create(div);
     label = lv_label_create(btn);
     lv_label_set_text(label,  "Time");
     lv_obj_add_event_cb(btn,  time_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
-    lv_group_add_obj(settings_layer_group,  btn);
 
     lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
@@ -145,13 +140,13 @@ void create_settings()
     lv_anim_start(&a);
 }
 
- static void delete_settings()
-{
-    lv_obj_delete(settings_layer);
+static void settings_layer_delete_event_cb(lv_event_t * e) {
+    lv_group_delete(settings_layer_group);
 }
 
 static void back_btn_event_cb(lv_event_t * e)
 {
+    lv_obj_delete(settings_layer);
     create_task_thermal_UI();
 }
 

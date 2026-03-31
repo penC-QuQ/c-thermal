@@ -6,7 +6,7 @@
 static inline bool rtc_is_initialized();
 static void rtc_config();
 
-static uint8_t capture_number = 0;
+static volatile uint8_t capture_number = 0;
 static uint32_t tmr_cnt[2] = {0};
 
 void rtc_init() {
@@ -156,7 +156,7 @@ DWORD get_fattime (void)
            (DWORD)time.sec >> 1;
 }
 
-bool isLickCycleCollected() {
+static bool isLickCycleCollected() {
     return capture_number >= 2;
 }
 

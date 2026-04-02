@@ -14,17 +14,17 @@ static void format_sdcard() {
     uint8_t work[FF_MAX_SS];
     FRESULT fr;
 
-    log_info("ȷ�ϸ�ʽ��SD��\r\n");
+    log_info("确认格式化SD卡\r\n");
 
     fr = f_mkfs("0:",  NULL,  work,  FF_MAX_SS);
     if (fr == FR_OK) {
-        log_info("��ʽ��SD��,�ɹ�!\r\n");
+        log_info("格式化SD卡,成功!\r\n");
     } else {
-        log_info("��ʽ��SD��,ʧ��[%d]\r\n",  fr);
+        log_info("格式化SD卡,失败[%d]\r\n",  fr);
     }
 }
 
 static void not_format_sdcard() {
-    log_info("ȡ����ʽ��SD��\r\n");
+    log_info("取消格式化SD卡\r\n");
 }
 

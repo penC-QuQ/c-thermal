@@ -8,6 +8,8 @@
 #include "stb_image_write.h"
 
 extern FATFS fs;
+static uint16_t total = 0;      //图片总数
+static uint16_t current = 0;    //当前图片索引
 
 static void stbi_write_cb(void *context, void *data, int size);
 
@@ -44,7 +46,52 @@ static void stbi_write_cb(void *context, void *data, int size) {
     } 
 }
 
+static uint16_t scan_image_total() {
+    FRESULT fr;
+    DIR dir;
+    FILINFO fno;
 
-void image_list() {
+    fr = f_findfirst(&dir, &fno, "/", "*.bmp");
+    log_info("开始计算图片总数\r\n");
+    while(fr == FR_OK && fno.fname[0]) {
+        total++;
+        fr = f_findnext(&dir, &fno);
+    }
+    f_closedir(&dir);
+    log_info("图片总数：%d\r\n", total);
 
+    return total;
+}
+
+
+void image_init() {
+    current = scan_image_total();
+}
+
+char* image_get_next() {
+    static char path[256];
+    FRESULT fr;
+    DIR dir;
+    FILINFO fno;
+    uint16_t count = 0;
+    
+    if(current == 0) return NULL;
+
+    fr = f_findfirst(&dir, &fno, "/", "*.bmp");
+
+    if(fr != FR_OK) return NULL;
+
+    while(fr == FR_OK && fno.fname[0]) {
+        count++;
+        if(count == current) {
+            current--;
+            break;
+        }
+        fr = f_findnext(&dir, &fno);
+    }
+    f_closedir(&dir);
+
+    snprintf(path, sizeof(path), "S:%s", fno.fname);
+    log_info("图片：%s\r\n", path);
+    return path;
 }

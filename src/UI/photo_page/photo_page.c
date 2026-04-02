@@ -2,6 +2,7 @@
 #include "lvgl.h"
 #include "ff.h"
 #include "bezier3.h"
+#include "image.h"
 
 static void photo_layer_delete_event_cb(lv_event_t * e);
 static void anim_y_cb(void * var, int32_t v);
@@ -20,12 +21,25 @@ static lv_img_dsc_t img_dsc = {
 static lv_obj_t *photo_layer;
 static lv_group_t *photo_layer_group;
 
+static lv_obj_t *img;
+
+static void updata_img_cb() {
+    char *image_path;
+
+    image_path = image_get_next();
+    if(image_path != NULL) {
+        lv_image_set_src(img, image_path);
+    }
+}
 
 void create_photo() {
-    lv_obj_t *img;
+    
     DIR dir;
     FRESULT res;
     FILINFO fno;
+    char *image_path;
+
+    image_init();
 
     photo_layer = lv_obj_create(NULL);
     lv_obj_add_event_cb(photo_layer, photo_layer_delete_event_cb, LV_EVENT_DELETE, NULL);
@@ -34,7 +48,11 @@ void create_photo() {
     lv_group_set_default(photo_layer_group);
 
     img = lv_image_create(photo_layer);
-    lv_image_set_src(img, "S:2.bmp");
+    image_path = image_get_next();
+    if(image_path != NULL) {
+        lv_image_set_src(img, image_path);
+    }
+    lv_timer_create(updata_img_cb,  1000,  NULL);
     
     lv_screen_load_anim(photo_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 

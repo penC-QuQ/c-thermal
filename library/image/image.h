@@ -9,5 +9,7 @@ typedef enum {
 
 int32_t image_save(char* path,  void* data);
 
+void image_init();
+char* image_get_next();
 
 #endif

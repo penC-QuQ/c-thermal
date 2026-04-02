@@ -16,7 +16,7 @@ static void format_sdcard() {
 
     log_info("确认格式化SD卡\r\n");
 
-    fr = f_mkfs("1:",  NULL,  work,  FF_MAX_SS);
+    fr = f_mkfs("0:",  NULL,  work,  FF_MAX_SS);
     if (fr == FR_OK) {
         log_info("格式化SD卡,成功!\r\n");
     } else {

@@ -296,7 +296,7 @@ void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t 
     FATFS *fs;
     FRESULT fr = FR_OK;
 
-    fr = f_getfree("1:",  &nclst,  &fs);
+    fr = f_getfree("0:",  &nclst,  &fs);
     if(fr == FR_OK) {
         *block_num = sd_card_info.card_capacity/512; 
         *block_size = 512;

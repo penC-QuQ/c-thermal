@@ -48,7 +48,7 @@ lv_image_dsc_t thermal_img = {
 void create_task_thermal_UI()
 {
     
-    //´´½¨ÆÁÄ»
+    //åˆ›å»ºå±å¹•
     thermal_layer = lv_obj_create(NULL);
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
@@ -56,7 +56,7 @@ void create_task_thermal_UI()
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_KEY, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_power_key_event_cb, LV_EVENT_POWER_KEY_CLICKED, NULL);
 
-    //ÈÈ³ÉÏñÍ¼
+    //çƒ­æˆåƒå›¾
     img = lv_image_create(thermal_layer);
     lv_image_set_src(img, &thermal_img);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
@@ -126,13 +126,13 @@ static void init_pointer_style() {
 
     if (styles_initialized)return;
 
-    //Ê®×Ö×¼ĞÇÑùÊ½
+    //åå­—å‡†æ˜Ÿæ ·å¼
     lv_style_init(&style_line);
     lv_style_set_line_width(&style_line, 2);
     lv_style_set_line_color(&style_line, lv_color_hsv_to_rgb(0,0,0));
     lv_style_set_line_rounded(&style_line, true);
 
-    //ÎÄ×Ö±³¾°ÑùÊ½
+    //æ–‡å­—èƒŒæ™¯æ ·å¼
     lv_style_init(&text_bg);
     lv_style_set_bg_color(&text_bg,  lv_color_hsv_to_rgb(0,0,0));
     lv_style_set_bg_opa(&text_bg,  LV_OPA_90);
@@ -141,7 +141,7 @@ static void init_pointer_style() {
     lv_style_set_height(&text_bg,  16);
     lv_style_set_width(&text_bg,  LV_SIZE_CONTENT);
 
-    //ÎÄ×ÖÑùÊ½
+    //æ–‡å­—æ ·å¼
     lv_style_init(&text_style);
     lv_style_set_text_color(&text_style,  lv_color_hsv_to_rgb(0,0,95));
     lv_style_set_align(&text_style,  LV_ALIGN_LEFT_MID);
@@ -183,7 +183,7 @@ static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_lab
 
 void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 {
-    //¸üĞÂUI
+    //æ›´æ–°UI
     lv_lock();
 
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
@@ -216,7 +216,7 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 static void ext_draw_size_event_cb(lv_event_t * e)
 {
     
-    lv_event_set_ext_draw_size(e, 12); /* ÉèÖÃ widget ÖÜÎ§ 30px µÄ¶îÍâ»æÖÆÇøÓò */
+    lv_event_set_ext_draw_size(e, 12); /* è®¾ç½® widget å‘¨å›´ 30px çš„é¢å¤–ç»˜åˆ¶åŒºåŸŸ */
 }
 
 static void screen_click_event_cb(lv_event_t * e)
@@ -225,7 +225,7 @@ static void screen_click_event_cb(lv_event_t * e)
     lv_key_t key =  lv_event_get_key(e);
 
     if(code != LV_EVENT_KEY) {
-        log_warning("Î´¶¨ÒåÊÂ¼ş[%d]\r\n",  code);
+        log_warning("æœªå®šä¹‰äº‹ä»¶[%d]\r\n",  code);
         return;
     }
 
@@ -281,7 +281,7 @@ static void take_photos() {
         unsigned char b;
     } img_rgb[32*24];
 
-    //½«BGRË³Ğò»»³ÉRGB
+    //å°†BGRé¡ºåºæ¢æˆRGB
     for (uint16_t i=0;  i<(32*24);  i++) {
         img_rgb[i].r = origin[i].r;
         img_rgb[i].g = origin[i].g;
@@ -291,15 +291,15 @@ static void take_photos() {
     generate_unique_filename(path, sizeof(path));
     fr = image_save(path,  (void*)img_rgb);
     if (fr == FR_NO_FILESYSTEM) {
-        log_info("SD¿¨Ã»ÓĞÓĞĞ§µÄFATÎÄ¼şÏµÍ³\r\n");
+        log_info("SDå¡æ²¡æœ‰æœ‰æ•ˆçš„FATæ–‡ä»¶ç³»ç»Ÿ\r\n");
         show_format_SDcard_dialog();
         return;
     } else if (fr == FR_NOT_ENABLED) {
-        log_info("Î´²åÈëSD¿¨\r\n");
+        log_info("æœªæ’å…¥SDå¡\r\n");
         snackbar_show("No SD card inserted",  500);
         return;
     } else if (fr != FR_OK) {
-        log_info("±£´æÍ¼Æ¬´íÎó[%d]\r\n",  fr);
+        log_info("ä¿å­˜å›¾ç‰‡é”™è¯¯[%d]\r\n",  fr);
         char buffer[35];
         snprintf(buffer,  35,  "Error saving image [%d]",  fr);
         snackbar_show(buffer,  500);

@@ -77,7 +77,7 @@ void create_menu()
 
     lv_obj_send_event(menu_layer, LV_EVENT_SCROLL, NULL);
     
-    /*È·±£µÚ1¸ö°´Å¥Î»ÓÚÈİÆ÷ÖĞĞÄ*/
+    /*ç¡®ä¿ç¬¬1ä¸ªæŒ‰é’®ä½äºå®¹å™¨ä¸­å¿ƒ*/
     lv_obj_scroll_to_view(lv_obj_get_child(menu_layer, 0), LV_ANIM_OFF);
 
     lv_anim_t a;
@@ -99,10 +99,7 @@ static void delete_menu(lv_anim_t * a)
     // task_thermal_resume();
 }
 
-
-static void Thermal_button_event_cb()
-{
-
+static void close_menu() {
     lv_anim_t a;
     lv_anim_init(&a);
     lv_anim_set_var(&a,  menu_layer);
@@ -113,6 +110,15 @@ static void Thermal_button_event_cb()
     anim_path_bezier3_create(&a,  0,1024,0,1024);
     lv_anim_set_completed_cb(&a, delete_menu);
     lv_anim_start(&a);
+}
+
+static void Thermal_button_event_cb()
+{
+    if(lv_screen_active() == get_thermal_layer()) {
+        close_menu();
+    } else {
+        create_task_thermal_UI();
+    }
 
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  get_thermal_layer_group());
@@ -128,74 +134,79 @@ static void Settings_button_event_cb()
 }
 
 static void Photos_button_event_cb() {
-    task_thermal_suspend();
-    create_photo();
+    if(lv_screen_active() == get_photo_layer()) {
+        close_menu();
+    } else {
+        task_thermal_suspend();
+        create_photo();
+    }
+    
 
     extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  get_settings_layer_group());
+    lv_indev_set_group(indev,  get_photo_layer_group());
 }
 
 
 
 /**
- * @brief ¹ö¶¯ÊÂ¼ş»Øµ÷º¯Êı£¬ÊµÏÖ»·ĞÎ¹ö¶¯
+ * @brief æ»šåŠ¨äº‹ä»¶å›è°ƒå‡½æ•°ï¼Œå®ç°ç¯å½¢æ»šåŠ¨
  * 
- * @param e ÊÂ¼ş¶ÔÏóÖ¸Õë£¬°üº¬ÊÂ¼şÏà¹ØÊı¾İ
+ * @param e äº‹ä»¶å¯¹è±¡æŒ‡é’ˆï¼ŒåŒ…å«äº‹ä»¶ç›¸å…³æ•°æ®
  */
 static void scroll_event_cb(lv_event_t * e)
 {
-    // »ñÈ¡´¥·¢ÊÂ¼şµÄ¶ÔÏó£¨¼´ÈİÆ÷£©
+    // è·å–è§¦å‘äº‹ä»¶çš„å¯¹è±¡ï¼ˆå³å®¹å™¨ï¼‰
     lv_obj_t * cont = lv_event_get_target(e);
     
-    // »ñÈ¡ÈİÆ÷µÄ×ø±êÇøÓò
+    // è·å–å®¹å™¨çš„åæ ‡åŒºåŸŸ
     lv_area_t cont_a;
     lv_obj_get_coords(cont, &cont_a);
     
-    // ¼ÆËãÈİÆ÷µÄ´¹Ö±ÖĞĞÄµã
+    // è®¡ç®—å®¹å™¨çš„å‚ç›´ä¸­å¿ƒç‚¹
     int32_t cont_y_center = cont_a.y1 + lv_area_get_height(&cont_a) / 2;
     
-    // ¼ÆËãÔ²ĞÎÂ·¾¶µÄ°ë¾¶£¬ÎªÈİÆ÷¸ß¶ÈµÄ70%
+    // è®¡ç®—åœ†å½¢è·¯å¾„çš„åŠå¾„ï¼Œä¸ºå®¹å™¨é«˜åº¦çš„70%
     int32_t r = lv_obj_get_height(cont) * 5 / 10;
     
     uint32_t i;
-    // »ñÈ¡ÈİÆ÷µÄ×ÓÔªËØÊıÁ¿
+    // è·å–å®¹å™¨çš„å­å…ƒç´ æ•°é‡
     uint32_t child_cnt = lv_obj_get_child_count(cont);
     
-    // ±éÀúËùÓĞ×ÓÔªËØ
+    // éå†æ‰€æœ‰å­å…ƒç´ 
     for(i = 0; i < child_cnt; i++) {
-        // »ñÈ¡µ±Ç°×ÓÔªËØ
+        // è·å–å½“å‰å­å…ƒç´ 
         lv_obj_t * child = lv_obj_get_child(cont, i);
         
-        // »ñÈ¡×ÓÔªËØµÄ×ø±êÇøÓò
+        // è·å–å­å…ƒç´ çš„åæ ‡åŒºåŸŸ
         lv_area_t child_a;
         lv_obj_get_coords(child, &child_a);
         
-        // ¼ÆËã×ÓÔªËØµÄ´¹Ö±ÖĞĞÄµã
+        // è®¡ç®—å­å…ƒç´ çš„å‚ç›´ä¸­å¿ƒç‚¹
         int32_t child_y_center = child_a.y1 + lv_area_get_height(&child_a) / 2;
         
-        // ¼ÆËã×ÓÔªËØÖĞĞÄÓëÈİÆ÷ÖĞĞÄµÄ´¹Ö±¾àÀë£¨¾ø¶ÔÖµ£©
+        // è®¡ç®—å­å…ƒç´ ä¸­å¿ƒä¸å®¹å™¨ä¸­å¿ƒçš„å‚ç›´è·ç¦»ï¼ˆç»å¯¹å€¼ï¼‰
         int32_t diff_y = child_y_center - cont_y_center;
         diff_y = LV_ABS(diff_y);
         
-        /*¼ÆËãÔ²ĞÎÂ·¾¶ÉÏµÄx×ø±ê*/
+        /*è®¡ç®—åœ†å½¢è·¯å¾„ä¸Šçš„xåæ ‡*/
         int32_t x;
         
-        /*Èç¹û´¹Ö±¾àÀë³¬³ö°ë¾¶£¬ÔòÊ¹ÓÃ°ë¾¶×÷Îªx×ø±ê*/
+        /*å¦‚æœå‚ç›´è·ç¦»è¶…å‡ºåŠå¾„ï¼Œåˆ™ä½¿ç”¨åŠå¾„ä½œä¸ºxåæ ‡*/
         if(diff_y >= r) {
             x = r;
         }
         else {
-            /*Ê¹ÓÃ¹´¹É¶¨Àí¼ÆËãx×ø±ê£ºx? + y? = r?£¬ËùÒÔx = sqrt(r? - y?)*/
+            /*ä½¿ç”¨å‹¾è‚¡å®šç†è®¡ç®—xåæ ‡ï¼šx? + y? = r?ï¼Œæ‰€ä»¥x = sqrt(r? - y?)*/
             uint32_t x_sqr = r * r - diff_y * diff_y;
             lv_sqrt_res_t res;
-            lv_sqrt(x_sqr, &res, 0x8000);   /*Ê¹ÓÃLVGLÄÚÖÃµÄÆ½·½¸ùº¯Êı*/
+            lv_sqrt(x_sqr, &res, 0x8000);   /*ä½¿ç”¨LVGLå†…ç½®çš„å¹³æ–¹æ ¹å‡½æ•°*/
             x = r - res.i -50;
         }
         
-        /*¸ù¾İ¼ÆËãµÄx×ø±êÆ½ÒÆ×ÓÔªËØ*/
+        /*æ ¹æ®è®¡ç®—çš„xåæ ‡å¹³ç§»å­å…ƒç´ */
         lv_obj_set_style_translate_x(child, -x, 0);
         
-        /*¸ù¾İÆ½ÒÆ¾àÀëÉèÖÃÍ¸Ã÷¶È£¬Æ½ÒÆ¾àÀëÔ½´ó£¬Í¸Ã÷¶ÈÔ½¸ß*/
+        /*æ ¹æ®å¹³ç§»è·ç¦»è®¾ç½®é€æ˜åº¦ï¼Œå¹³ç§»è·ç¦»è¶Šå¤§ï¼Œé€æ˜åº¦è¶Šé«˜*/
         lv_opa_t opa = lv_map(x, 0, r, LV_OPA_TRANSP, LV_OPA_COVER);
         lv_obj_set_style_opa(child, LV_OPA_COVER - opa, 0);
     }

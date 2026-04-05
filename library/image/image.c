@@ -10,6 +10,7 @@
 extern FATFS fs;
 static uint16_t total = 0;      //图片总数
 static uint16_t current = 0;    //当前图片索引
+static char path[256];
 
 static void stbi_write_cb(void *context, void *data, int size);
 
@@ -65,33 +66,68 @@ static uint16_t scan_image_total() {
 
 
 void image_init() {
+    total = 0;
     current = scan_image_total();
 }
 
 char* image_get_next() {
-    static char path[256];
     FRESULT fr;
     DIR dir;
     FILINFO fno;
     uint16_t count = 0;
     
     if(current == 0) return NULL;
+    current--;
 
     fr = f_findfirst(&dir, &fno, "/", "*.bmp");
 
     if(fr != FR_OK) return NULL;
 
     while(fr == FR_OK && fno.fname[0]) {
-        count++;
         if(count == current) {
-            current--;
             break;
         }
+        count++;
         fr = f_findnext(&dir, &fno);
     }
     f_closedir(&dir);
 
     snprintf(path, sizeof(path), "S:%s", fno.fname);
-    log_info("图片：%s\r\n", path);
+    log_info("图片%d：%s\r\n",current , path);
     return path;
+}
+
+char* image_get_last() {
+    FRESULT fr;
+    DIR dir;
+    FILINFO fno;
+    uint16_t count = 0;
+    
+    if(current >= total-1) return NULL;
+    current++;
+
+    fr = f_findfirst(&dir, &fno, "/", "*.bmp");
+
+    if(fr != FR_OK) return NULL;
+
+    while(fr == FR_OK && fno.fname[0]) {
+        if(count == current) {
+            break;
+        }
+        count++;
+        fr = f_findnext(&dir, &fno);
+    }
+    f_closedir(&dir);
+
+    snprintf(path, sizeof(path), "S:%s", fno.fname);
+    log_info("图片%d：%s\r\n",current , path);
+    return path;
+}
+
+uint16_t image_get_total() {
+    return total;
+}
+
+uint16_t image_get_current() {
+    return total - current;
 }

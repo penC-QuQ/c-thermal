@@ -2341,6 +2341,11 @@
               <FileType>1</FileType>
               <FilePath>..\src\UI\photo_page\photo_page.c</FilePath>
             </File>
+            <File>
+              <FileName>carousel.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\photo_page\carousel.c</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

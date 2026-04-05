@@ -37,6 +37,23 @@ dma_init_type dma_init_struct;
   * @{
   */
 
+static void lcd_led_enable_pin_init(){
+  gpio_init_type gpio_initstruct;
+
+  /**********使能GPIO时钟**********/
+  crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK,TRUE);
+  /**********配置引脚**********/
+  gpio_initstruct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
+  gpio_initstruct.gpio_mode           = GPIO_MODE_OUTPUT;
+  gpio_initstruct.gpio_out_type       = GPIO_OUTPUT_OPEN_DRAIN;
+  gpio_initstruct.gpio_pull           = GPIO_PULL_UP;
+
+  gpio_initstruct.gpio_pins           = GPIO_PINS_1;
+  gpio_init(GPIOA,&gpio_initstruct);
+
+  gpio_bits_reset(GPIOA, GPIO_PINS_1);
+}
+
 /**
   * @brief  configures the xmc and gpios to interface with the lcd.
   *         this function must be called before any write/read operation
@@ -173,6 +190,8 @@ void xmc_init(void)
   */
 void lcd_init(void)
 {
+  lcd_led_enable_pin_init();
+
   /* init xmc */
   xmc_init();
   delay_ms(50);

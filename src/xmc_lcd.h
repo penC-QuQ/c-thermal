@@ -92,6 +92,8 @@ void lcd_drawpoint(uint16_t x,uint16_t y,uint16_t color);
 void lcd_clear(uint16_t color);
 uint16_t lcd_read_id(void);
 
+void lcd_backlight_set_brightness(uint16_t brightness);
+
 /**
   * @}
   */

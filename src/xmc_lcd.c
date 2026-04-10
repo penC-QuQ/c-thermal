@@ -27,6 +27,7 @@
 
 
 dma_init_type dma_init_struct;
+uint16_t timerperiod;
 
 
 /** @addtogroup AT32F435_periph_examples
@@ -37,14 +38,14 @@ dma_init_type dma_init_struct;
   * @{
   */
 
-static void lcd_led_enable_pin_init(){
+static void lcd_led_enable_pin_init() {
   gpio_init_type gpio_initstruct;
 
   /**********使能GPIO时钟**********/
   crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK,TRUE);
   /**********配置引脚**********/
   gpio_initstruct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
-  gpio_initstruct.gpio_mode           = GPIO_MODE_OUTPUT;
+  gpio_initstruct.gpio_mode           = GPIO_MODE_MUX;
   gpio_initstruct.gpio_out_type       = GPIO_OUTPUT_OPEN_DRAIN;
   gpio_initstruct.gpio_pull           = GPIO_PULL_UP;
 
@@ -52,6 +53,53 @@ static void lcd_led_enable_pin_init(){
   gpio_init(GPIOA,&gpio_initstruct);
 
   gpio_bits_reset(GPIOA, GPIO_PINS_1);
+}
+
+static void lcd_backlight_init(uint16_t frequency) {
+  crm_clocks_freq_type crm_clocks_freq_struct = {0};
+  tmr_output_config_type  tmr_output_struct;
+
+  lcd_led_enable_pin_init();
+
+  crm_periph_clock_enable(CRM_TMR5_PERIPH_CLOCK, TRUE);
+
+  gpio_pin_mux_config(GPIOA, GPIO_PINS_SOURCE1, GPIO_MUX_2);
+
+  crm_clocks_freq_get(&crm_clocks_freq_struct);
+  timerperiod = ((crm_clocks_freq_struct.apb2_freq * 2) / frequency ) - 1;
+  uint16_t channel2pulse = (uint16_t) (((uint32_t) 0 * (timerperiod - 1)) / 10);
+
+  tmr_base_init(TMR5, timerperiod, 0);
+  tmr_cnt_dir_set(TMR5, TMR_COUNT_UP);
+
+  tmr_output_default_para_init(&tmr_output_struct);
+  tmr_output_struct.oc_mode = TMR_OUTPUT_CONTROL_PWM_MODE_B;
+  tmr_output_struct.oc_output_state = TRUE;
+  tmr_output_struct.oc_polarity = TMR_OUTPUT_ACTIVE_LOW;
+  tmr_output_struct.oc_idle_state = TRUE;
+  tmr_output_struct.occ_output_state = TRUE;
+  tmr_output_struct.occ_polarity = TMR_OUTPUT_ACTIVE_HIGH;
+  tmr_output_struct.occ_idle_state = FALSE;
+  tmr_output_channel_config(TMR5, TMR_SELECT_CHANNEL_2, &tmr_output_struct);
+  tmr_channel_value_set(TMR5, TMR_SELECT_CHANNEL_2, channel2pulse);
+
+  tmr_output_enable(TMR5, TRUE);
+  tmr_counter_enable(TMR5, TRUE);
+}
+
+/**
+ * @brief  设置LCD背光亮度
+ * @param  brightness : 亮度值，范围 0 ~ 1000
+ * @retval none
+ */
+void lcd_backlight_set_brightness(uint16_t brightness) {
+    if (brightness > 1000) {
+        brightness = 1000;
+    }
+
+    uint16_t pulse_value = (uint16_t)(((1000 - (uint32_t)brightness) * timerperiod) / 1000);
+    log_info("设置背光亮度：%d\r\n", brightness);
+    tmr_channel_value_set(TMR5, TMR_SELECT_CHANNEL_2, pulse_value);
 }
 
 /**
@@ -190,7 +238,7 @@ void xmc_init(void)
   */
 void lcd_init(void)
 {
-  lcd_led_enable_pin_init();
+  lcd_backlight_init(8000);
 
   /* init xmc */
   xmc_init();

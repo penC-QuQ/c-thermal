@@ -1,4 +1,5 @@
 #include "Apps.h"
+#include "task_sd.h"
 #include <stdbool.h>
 #include "status_bar.h"
 #include "usbd_core.h"
@@ -13,6 +14,7 @@ typedef enum {
     CARD_INSERTED = 2   // 卡已插入
 } card_state_t;
 
+static volatile bool is_mounted = false;
 
 static bool card_state_changed();
 static card_state_t get_card_state();
@@ -98,6 +100,8 @@ static void card_inserted_handle() {
     if (fr == FR_OK) {
         log_info("sd卡挂载成功\r\n");
 
+        is_mounted = true;
+
         log_info("usb_reset\r\n");
         usbd_reset();
     } else if (fr == FR_NO_FILESYSTEM) {
@@ -114,8 +118,14 @@ static void card_removed_handle() {
     log_info("SD卡拔出\r\n");
     f_unmount("");
 
+    is_mounted = false;
+
     log_info("usb_reset\r\n");
     usbd_reset();
 
     status_bar_updata_sd_card_ico(false);
+}
+
+bool task_sd_is_mounted() {
+    return is_mounted;
 }

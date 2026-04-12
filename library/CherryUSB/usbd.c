@@ -8,6 +8,7 @@
 #include "usbd_msc.h"
 #include "colour.h"
 #include "at32_sdio.h"
+#include "task_sd.h"
 #include "main.h"
 
 #define VIDEO_IN_EP  0x81
@@ -292,17 +293,12 @@ sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t 
 
 void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t *block_size)
 {
-    DWORD nclst;
-    FATFS *fs;
-    FRESULT fr = FR_OK;
-
-    fr = f_getfree("0:",  &nclst,  &fs);
-    if(fr == FR_OK) {
+    if(task_sd_is_mounted()) {
         *block_num = sd_card_info.card_capacity/512; 
         *block_size = 512;
     } else {
         log_error("获取SD卡容量失败\r\n");
-        *block_num = 0;
+        *block_num = 1;
         *block_size = 512;
     }
 }
@@ -310,6 +306,7 @@ int usbd_msc_sector_read(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *b
 {
     sd_error_status_type result = SD_ERROR;
     
+    if( !task_sd_is_mounted() ) return -1;
 
     result = sd_read_disk(buffer, sector, length>>9);
     if (result != SD_OK) {
@@ -323,6 +320,7 @@ int usbd_msc_sector_write(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *
 {
     sd_error_status_type result = SD_ERROR;
 
+    if( !task_sd_is_mounted() ) return -1;
 
     result = sd_write_disk(buffer,  sector,  length>>9);
     if (result != SD_OK) {

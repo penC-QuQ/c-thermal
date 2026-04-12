@@ -15,10 +15,10 @@ void task_battery_monitor(){
 
         if (battery_charging_state_changed()) {
             if (state != BATTERY_STATE_CHARGING) {
-                log_info("设备停止充电\r\n");
+                // log_info("设备停止充电\r\n");
                 continue;
             }
-            log_info("设备开始充电\r\n");
+            // log_info("设备开始充电\r\n");
             status_bar_updata_battery_ico(NULL,  BATTERY_STATE_CHARGING);
             continue;
         } 
@@ -35,7 +35,6 @@ static bool battery_charging_state_changed() {
 
     new_state = Battery_GetState();
     if (new_state != state) {
-        log_info("\r\n");
         state = new_state;
         return true;
     } else {

@@ -10,11 +10,23 @@
 #include "at32_sdio.h"
 #include "task_sd.h"
 #include "main.h"
+#include <stdalign.h>
+
+#define USBD_VID           0xffe7
+#define USBD_PID           0x0721
+#define USBD_MAX_POWER     100
+#define USBD_LANGID_STRING 1033
+
+#define WINUSB_VENDOR_CODE 0x17
 
 #define VIDEO_IN_EP  0x81
 #define VIDEO_INT_EP 0x83
 #define MSC_IN_EP  0x84
 #define MSC_OUT_EP 0x04
+
+#define CTRL_IN_EP  0x85
+#define CTRL_OUT_EP 0x05
+#define DATA_IN_EP  0x86
 
 #ifdef CONFIG_USB_HS
 #define MAX_PAYLOAD_SIZE  1024 // for high speed with one transcations every one micro frame
@@ -27,7 +39,7 @@
 // #define VIDEO_PACKET_SIZE (unsigned int)(((MAX_PAYLOAD_SIZE / 3)) | (0x02 << 11))
 
 #else
-#define MAX_PAYLOAD_SIZE  1020
+#define MAX_PAYLOAD_SIZE  64
 #define VIDEO_PACKET_SIZE (unsigned int)(((MAX_PAYLOAD_SIZE / 1)) | (0x00 << 11))
 #endif
 
@@ -56,20 +68,17 @@
 #define MSC_MAX_MPS 8
 #endif
 
-#define USB_CONFIG_DESC_SIZ (USB_VIDEO_DESC_SIZ + MSC_DESCRIPTOR_LEN)
-
-#define USBD_VID           0xffff
-#define USBD_PID           0xffff
-#define USBD_MAX_POWER     100
-#define USBD_LANGID_STRING 1033
+#define CUSTOM_CTRL_DESC_SIZ (9 + 7 + 7 + 7)
+#define USB_CONFIG_DESC_SIZ (USB_VIDEO_DESC_SIZ + MSC_DESCRIPTOR_LEN + CUSTOM_CTRL_DESC_SIZ)
 
 #ifdef CONFIG_USBDEV_ADVANCE_DESC
 static const uint8_t device_descriptor[] = {
-    USB_DEVICE_DESCRIPTOR_INIT(USB_2_0, 0xef, 0x02, 0x01, USBD_VID, USBD_PID, 0x0001, 0x01)
+    USB_DEVICE_DESCRIPTOR_INIT(USB_2_1, 0xEF, 0x02, 0x01, USBD_VID, USBD_PID, 0x0001, 0x01)
 };
 
 static const uint8_t config_descriptor[] = {
-    USB_CONFIG_DESCRIPTOR_INIT(USB_CONFIG_DESC_SIZ, 0x03, 0x01, USB_CONFIG_BUS_POWERED, USBD_MAX_POWER),
+    USB_CONFIG_DESCRIPTOR_INIT(USB_CONFIG_DESC_SIZ, 0x04, 0x01, USB_CONFIG_BUS_POWERED, USBD_MAX_POWER),
+
     //VIDEO_VC_DESCRIPTOR_INIT(0x00, VIDEO_INT_EP, 0x0100, VIDEO_VC_TERMINAL_LEN, 48000000, 0x02),
     VIDEO_VC_NOEP_DESCRIPTOR_INIT(0x00, VIDEO_INT_EP, 0x0100, VIDEO_VC_TERMINAL_LEN, 48000000, 0x02),
     VIDEO_VS_DESCRIPTOR_INIT(0x01, 0x00, 0x00),
@@ -81,7 +90,13 @@ static const uint8_t config_descriptor[] = {
     /* 1.2.2.2 Standard VideoStream Isochronous Video Data Endpoint Descriptor */
     USB_ENDPOINT_DESCRIPTOR_INIT(VIDEO_IN_EP, 0x05, VIDEO_PACKET_SIZE, 0x01),
 
-    MSC_DESCRIPTOR_INIT(0x02, MSC_OUT_EP, MSC_IN_EP, MSC_MAX_MPS, 0x02)
+    MSC_DESCRIPTOR_INIT(0x02, MSC_OUT_EP, MSC_IN_EP, MSC_MAX_MPS, 0x02),
+
+    /* Interface 3: Control Port (Vendor Specific) */
+    USB_INTERFACE_DESCRIPTOR_INIT(0x03, 0x00, 0x03, 0xFF, 0x00, 0x00, 0x02),
+    USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_OUT_EP, 0x02, 8, 0x00),
+    USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_IN_EP, 0x02, 8, 0x00),
+    USB_ENDPOINT_DESCRIPTOR_INIT(DATA_IN_EP, 0x02, 64, 0x00),
 };
 
 static const uint8_t device_quality_descriptor[] = {
@@ -90,7 +105,7 @@ static const uint8_t device_quality_descriptor[] = {
     ///////////////////////////////////////
     0x0a,
     USB_DESCRIPTOR_TYPE_DEVICE_QUALIFIER,
-    0x00,
+    0x10,
     0x02,
     0x00,
     0x00,
@@ -105,6 +120,28 @@ static const char *string_descriptors[] = {
     "penC_QuQ",                  /* Manufacturer */
     "C-thermal",         /* Product */
     "114514",                 /* Serial Number */
+};
+
+
+const uint8_t WINUSB_WCIDDescriptor[] = {
+    USB_MSOSV2_COMP_ID_SET_HEADER_DESCRIPTOR_INIT(10 + USB_MSOSV2_COMP_ID_FUNCTION_WINUSB_MULTI_DESCRIPTOR_LEN),
+    USB_MSOSV2_COMP_ID_FUNCTION_WINUSB_MULTI_DESCRIPTOR_INIT(0x03),
+};
+
+const uint8_t USBD_BinaryObjectStoreDescriptor[] = {
+    USB_BOS_HEADER_DESCRIPTOR_INIT(5 + USB_BOS_CAP_PLATFORM_WINUSB_DESCRIPTOR_LEN, 1),
+    USB_BOS_CAP_PLATFORM_WINUSB_DESCRIPTOR_INIT(WINUSB_VENDOR_CODE, sizeof(WINUSB_WCIDDescriptor)),
+};
+
+const struct usb_msosv2_descriptor msosv2_desc = {
+    .vendor_code = WINUSB_VENDOR_CODE,
+    .compat_id = WINUSB_WCIDDescriptor,
+    .compat_id_len = sizeof(WINUSB_WCIDDescriptor),
+};
+
+const struct usb_bos_descriptor bos_desc = {
+    .string = USBD_BinaryObjectStoreDescriptor,
+    .string_len = sizeof(USBD_BinaryObjectStoreDescriptor),
 };
 
 static const uint8_t *device_descriptor_callback(uint8_t speed)
@@ -134,7 +171,9 @@ const struct usb_descriptor video_descriptor = {
     .device_descriptor_callback = device_descriptor_callback,
     .config_descriptor_callback = config_descriptor_callback,
     .device_quality_descriptor_callback = device_quality_descriptor_callback,
-    .string_descriptor_callback = string_descriptor_callback
+    .string_descriptor_callback = string_descriptor_callback,
+    .msosv2_descriptor = &msosv2_desc,
+    .bos_descriptor = &bos_desc,
 };
 #else
 const uint8_t video_descriptor[] = {
@@ -245,6 +284,8 @@ static void usbd_event_handler(uint8_t busid, uint8_t event)
         case USBD_EVENT_CONFIGURED:
             tx_flag = 0;
             iso_tx_busy = false;
+            extern uint8_t ctrl_rx_buffer[64];
+            usbd_ep_start_read(busid, CTRL_OUT_EP, ctrl_rx_buffer, 64);
             break;
         case USBD_EVENT_SET_REMOTE_WAKEUP:
             break;
@@ -285,6 +326,71 @@ static struct usbd_endpoint video_in_ep = {
     .ep_cb = usbd_video_iso_callback,
     .ep_addr = VIDEO_IN_EP
 };
+
+
+
+static void usbd_ctrl_out_cb(uint8_t busid, uint8_t ep, uint32_t nbytes);
+static void usbd_ctrl_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes);
+static void usbd_data_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes);
+
+static struct usbd_endpoint ctrl_out_ep_struct = {
+    .ep_cb = usbd_ctrl_out_cb,
+    .ep_addr = CTRL_OUT_EP
+};
+static struct usbd_endpoint ctrl_in_ep_struct = {
+    .ep_cb = usbd_ctrl_in_cb,
+    .ep_addr = CTRL_IN_EP
+};
+static struct usbd_endpoint data_in_ep_struct = {
+    .ep_cb = usbd_data_in_cb,
+    .ep_addr = DATA_IN_EP
+};
+
+USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t ctrl_rx_buffer[64];
+
+static void usbd_ctrl_out_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
+{
+    if( nbytes < sizeof(ctrl_rx_buffer) ) {
+        ctrl_rx_buffer[nbytes] = '\0';
+    } else {
+        ctrl_rx_buffer[sizeof(ctrl_rx_buffer) - 1] = '\0';
+    }
+
+    alignas(4) const static char string[] = "不喜欢你喵，别烦我了喵...";
+    usbd_ep_start_write(busid, CTRL_IN_EP, string, sizeof(string));
+    log_info("usb 端点0x05 从主机收到：%s\r\n", ctrl_rx_buffer);
+    log_info("usb 端点0x85 向主机发送：%s\r\n", string);
+
+    usbd_ep_start_read(busid, CTRL_OUT_EP, ctrl_rx_buffer, 64);
+}
+
+static void usbd_ctrl_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
+{
+    // Transmission complete
+}
+
+static void usbd_data_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
+{
+    // Thermal data transmission complete
+    extern void task_usb_data_tx_done();
+    task_usb_data_tx_done();
+}
+
+
+volatile bool thermal_data_tx_busy = false;
+
+void task_usb_data_tx_done()
+{
+    thermal_data_tx_busy = false;
+}
+
+void usbd_send_thermal_data(float *data, uint32_t len)
+{
+    if (thermal_data_tx_busy) return;
+    
+    thermal_data_tx_busy = true;
+    usbd_ep_start_write(0, 0x86, (uint8_t*)data, len * sizeof(float)); 
+}
 
 
 
@@ -334,6 +440,8 @@ int usbd_msc_sector_write(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *
 struct usbd_interface intf0;
 struct usbd_interface intf1;
 struct usbd_interface intf2;
+struct usbd_interface intf3;
+struct usbd_interface intf4;
 
 void usbd_init()
 {
@@ -346,6 +454,11 @@ void usbd_init()
     usbd_add_endpoint(busid, &video_in_ep);
 
     usbd_add_interface(busid, usbd_msc_init_intf(busid, &intf2, MSC_OUT_EP, MSC_IN_EP));
+
+    usbd_add_interface(busid, &intf3);
+    usbd_add_endpoint(busid, &ctrl_in_ep_struct);
+    usbd_add_endpoint(busid, &ctrl_out_ep_struct);
+    usbd_add_endpoint(busid, &data_in_ep_struct);
 
     usbd_initialize(busid, reg_base, usbd_event_handler);
 }

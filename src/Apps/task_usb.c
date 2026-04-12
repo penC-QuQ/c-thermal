@@ -1,8 +1,7 @@
 #include "colour.h"
 #include "main.h"
 #include "task_usb.h"
-
-void usbd_video_send_frame(uint8_t busid);
+#include "usbd_core.h"
 
 SemaphoreHandle_t frame_finish = NULL;
 

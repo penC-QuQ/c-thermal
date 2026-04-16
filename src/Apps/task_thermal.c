@@ -116,11 +116,13 @@ static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
 
 void task_thermal_suspend()
 {
+    if(task_thermal_handle == NULL) return;
     vTaskSuspend(task_thermal_handle);
 }
 
 void task_thermal_resume()
-{
+{   
+    if(task_thermal_handle == NULL) return;
     vTaskResume(task_thermal_handle);
 }
 

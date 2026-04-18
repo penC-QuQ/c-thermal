@@ -36,6 +36,8 @@ void create_photo() {
 
     photo_layer_group = lv_group_create();
     lv_group_set_default(photo_layer_group);
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  photo_layer_group);
     
     lv_obj_t *carousel = carousel_creat(photo_layer);
     lv_group_add_obj(photo_layer_group, carousel);

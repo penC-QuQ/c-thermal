@@ -22,6 +22,7 @@
 	**************************************************************************
 	*/
 #include "main.h"
+#include "settings_page.h"
 
 
 i2c_handle_type i2c = {.i2cx = I2C1};
@@ -49,7 +50,6 @@ int main(void)
 {
 	system_init();
 
-	
 	xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
 	// xTaskCreate(task_print_sys_status,"print_sys_status",100,(void*)0,3,NULL);
 	xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
@@ -72,7 +72,7 @@ static void system_init() {
 	//flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
 	delay_init();
 	Power_Init();
-	Power_StartingUp(); //开机检测（长按开机键
+	// Power_StartingUp(); //开机检测（长按开机键
 	Power_Peripheral_Enable(); //打开外围电路电源
 	
 	delay_ms(500);
@@ -132,7 +132,7 @@ void usb_dc_low_level_init(uint8_t busid)
 	acc_write_c2(8000);
 	acc_write_c3(8020);
 	acc_sof_select(ACC_SOF_OTG1);
-		acc_calibration_mode_enable(ACC_CAL_HICKTRIM, TRUE);
+	acc_calibration_mode_enable(ACC_CAL_HICKTRIM, TRUE);
 
 	gpio_default_para_init(&gpio_init_struct);
 

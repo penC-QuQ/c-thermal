@@ -4,17 +4,21 @@
 #include "snackbar.h"
 #include "date.h"
 #include "time.h"
+#include "rtc.h"
+#include "card_list.h"
+#include "dropdown_select.h"
 #include "MLX90640_API.h"
 #include "thermal_page.h"
+#include "temp_point.h"
+#include "gradient.h"
 
 
-static void settings_layer_delete_event_cb(lv_event_t * e);
+static void layer_delete_event_cb(lv_event_t * e);
+static void refresh_list_item_status_text();
 static void back_btn_event_cb(lv_event_t * e);
-static void max_switch_event_handler(lv_event_t * e);
-static void min_switch_event_handler(lv_event_t * e);
-static void center_switch_event_handler(lv_event_t * e);
-static void thermal_style_event_handler(lv_event_t *e);
-static void fps_event_handler(lv_event_t *e);
+static void temp_point_btn_event_cb(lv_event_t * e);
+static void style_btn_event_cb(lv_event_t *e);
+static void fps_btn_event_cb(lv_event_t *e);
 static void date_btn_event_cb(lv_event_t *e);
 static void time_btn_event_cb(lv_event_t *e);
 
@@ -22,116 +26,51 @@ static void anim_y_cb(void * var, int32_t v);
 
 
 
-static lv_obj_t *settings_layer;
-static lv_group_t *settings_layer_group;
+static lv_obj_t *layer;
+static lv_group_t *layer_group;
+
+static lv_obj_t *list_item_back, *list_item_temp_point, *list_item_style, *list_item_fps, *list_item_time, *list_item_date;
 
 void create_settings()
 {
-    lv_obj_t *div;
-    lv_obj_t *sw;
-    lv_obj_t *label;
-    lv_obj_t *btn;
-    lv_obj_t *dropdown;
-    lv_obj_t *container;
-    const char *list;
+    lv_obj_t *root;
+    lv_obj_t *card;
 
-    settings_layer = lv_obj_create(NULL);
-    div = lv_obj_create(settings_layer);
-    lv_obj_set_flex_flow(div,  LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(div,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scroll_snap_y(div,  LV_SCROLL_SNAP_CENTER);
-    lv_obj_set_size(div, 280, 240);
-    lv_obj_align(div, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_add_event_cb(settings_layer, settings_layer_delete_event_cb, LV_EVENT_DELETE, NULL);
+    layer = lv_obj_create(NULL);
+    lv_obj_add_event_cb(layer, layer_delete_event_cb, LV_EVENT_DELETE, NULL);
+    lv_obj_add_event_cb(layer, refresh_list_item_status_text, LV_EVENT_REFRESH, NULL);
 
-    settings_layer_group = lv_group_create();
-    lv_group_set_default(settings_layer_group);
+    layer_group = lv_group_create();
+    lv_group_set_default(layer_group);
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  layer_group);
 
-    btn = lv_button_create(div);
-    label = lv_label_create(btn);
-    lv_label_set_text(label,  "Back");
-    lv_obj_add_event_cb(btn,  back_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
+    root = lv_obj_create(layer);
+    lv_obj_set_size(root, lv_pct(100), lv_pct(100));
+    lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(root,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_bg_color(root, lv_color_hsv_to_rgb(0,0,90), LV_STATE_DEFAULT);
+    lv_obj_set_scroll_snap_y(root, LV_SCROLL_SNAP_CENTER);
 
-    container = lv_obj_create(div);
-    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
-    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
-    label = lv_label_create(container);
-    lv_label_set_text(label,  "Max");
-    sw = lv_switch_create(container);
-    lv_obj_add_event_cb(sw, max_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
-    lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
-        lv_obj_add_state(sw, LV_STATE_CHECKED);
-    }
+    card = create_card(root);
+    list_item_back = create_list_item(card, "Back", NULL, LIST_ITEM_MODE_PLAIN, back_btn_event_cb); 
 
-    container = lv_obj_create(div);
-    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
-    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
-    label = lv_label_create(container);
-    lv_label_set_text(label,  "Min");
-    sw = lv_switch_create(container);
-    lv_obj_add_event_cb(sw, min_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
-    lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
-        lv_obj_add_state(sw, LV_STATE_CHECKED);
-    }
+    card = create_card(root);
+    list_item_temp_point = create_list_item(card, "Temp Points", NULL, LIST_ITEM_MODE_ARROW, temp_point_btn_event_cb); 
+    list_item_style = create_list_item(card, "Style", "Iron", LIST_ITEM_MODE_ARROW, style_btn_event_cb);
+    list_item_fps = create_list_item(card, "FPS", "8", LIST_ITEM_MODE_ARROW, fps_btn_event_cb);
 
-    container = lv_obj_create(div);
-    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
-    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
-    label = lv_label_create(container);
-    lv_label_set_text(label,  "Center");
-    sw = lv_switch_create(container);
-    lv_obj_add_event_cb(sw, center_switch_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
-    lv_obj_add_flag(sw, LV_OBJ_FLAG_EVENT_BUBBLE);
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
-        lv_obj_add_state(sw, LV_STATE_CHECKED);
-    }
+    card = create_card(root);
+    list_item_time = create_list_item(card, "Time", "12:00", LIST_ITEM_MODE_ARROW, time_btn_event_cb);
+    list_item_date = create_list_item(card, "Date", "2026.03.01", LIST_ITEM_MODE_ARROW,  date_btn_event_cb);
 
-    container = lv_obj_create(div);
-    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
-    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
-    label = lv_label_create(container);
-    lv_label_set_text(label,  "style");
-    dropdown = lv_dropdown_create(container);
-    lv_obj_set_style_text_font(dropdown,  &lv_font_montserrat_14,  LV_STATE_DEFAULT);
-    list = "Iron\nRainbow\nWhite hot\nBlack hot";
-    lv_dropdown_set_options_static(dropdown,  list);
-    lv_dropdown_set_selected(dropdown,  (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE));
-    lv_obj_add_event_cb(dropdown, thermal_style_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
+    refresh_list_item_status_text();
 
-    container = lv_obj_create(div);
-    lv_obj_set_layout(container, LV_LAYOUT_FLEX);
-    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW);
-    lv_obj_set_size(container,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
-    label = lv_label_create(container);
-    lv_label_set_text(label,  "FPS");
-    dropdown = lv_dropdown_create(container);
-    lv_obj_set_style_text_font(dropdown,  &lv_font_montserrat_14,  LV_STATE_DEFAULT);
-    list = "0.5Hz\n1Hz\n2Hz\n4Hz\n8Hz\n16Hz\n32Hz\n64Hz";
-    lv_dropdown_set_options_static(dropdown,  list);
-    lv_dropdown_set_selected(dropdown,  (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
-    lv_obj_add_event_cb(dropdown, fps_event_handler, LV_EVENT_VALUE_CHANGED, NULL);
-
-    btn = lv_button_create(div);
-    label = lv_label_create(btn);
-    lv_label_set_text(label,  "Date");
-    lv_obj_add_event_cb(btn,  date_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
-
-    btn = lv_button_create(div);
-    label = lv_label_create(btn);
-    lv_label_set_text(label,  "Time");
-    lv_obj_add_event_cb(btn,  time_btn_event_cb,  LV_EVENT_CLICKED,  NULL);
-
-    lv_screen_load_anim(settings_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
+    lv_screen_load_anim(layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
     lv_anim_t a;
     lv_anim_init(&a);
-    lv_anim_set_var(&a,  settings_layer);
+    lv_anim_set_var(&a,  layer);
     lv_anim_set_values(&a,  -240,  0);
     lv_anim_set_duration(&a, 500);
     anim_path_bezier3_create(&a,  0,1024,0,1024);
@@ -140,74 +79,41 @@ void create_settings()
     lv_anim_start(&a);
 }
 
-static void settings_layer_delete_event_cb(lv_event_t * e) {
-    lv_group_delete(settings_layer_group);
+static void layer_delete_event_cb(lv_event_t * e) {
+    lv_group_delete(layer_group);
 }
 
 static void back_btn_event_cb(lv_event_t * e)
 {
-    lv_obj_delete(settings_layer);
     create_task_thermal_UI();
 }
 
-static void max_switch_event_handler(lv_event_t * e)
-{
-    lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
-    bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
-    if(state == true){
-        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX,  (settings_u32_t)SETTINGS_SWITCH_STATE_ON);
-    }else if(state == false){
-        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
-    }else{
-        log_warning("Œ¥÷™◊¥Ã¨[%d]\r\n",  state);
-    }
+static void temp_point_btn_event_cb(lv_event_t * e) {
+    create_temp_point();
 }
 
-static void min_switch_event_handler(lv_event_t * e)
-{
-    lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
-    bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
-    if(state == true){
-        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN,  (settings_u32_t)SETTINGS_SWITCH_STATE_ON);
-    }else if(state == false){
-        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
-    }else{
-        log_warning("Œ¥÷™◊¥Ã¨[%d]\r\n",  state);
-    }
+
+static const char *style_options = "Iron\nRainbow\nWhite Hot\nBlack Hot";
+static const char *fps_options   = "0.5\n1\n2\n4\n8\n16\n32\n64";
+
+static void on_style_selected(uint32_t index, const char *text) {
+    log_info("ËÆæÁΩÆÁÉ≠ÊàêÂÉèÊòæÁ§∫È£éÊ†º [%s]\r\n", text);
+    settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE, (settings_u32_t)index);
+    list_item_set_status_text(list_item_style, text);
 }
 
-static void center_switch_event_handler(lv_event_t * e)
-{
-    lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
-    bool state = lv_obj_has_state(obj, LV_STATE_CHECKED);
-    if(state == true){
-        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER,  (settings_u32_t)SETTINGS_SWITCH_STATE_ON);
-    }else if(state == false){
-        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
-    }else{
-        log_warning("Œ¥÷™◊¥Ã¨[%d]\r\n",  state);
-    }
-}
-
-static void thermal_style_event_handler(lv_event_t *e) {
-    char buffer[10];
-    uint32_t index = 0;
-
-    lv_obj_t *obj = lv_event_get_target_obj(e);
-
-    lv_dropdown_get_selected_str(obj,  buffer,  sizeof(buffer));
-    log_info("…Ë÷√»»≥…œÒœ‘ æ∑Á∏Ò [%s]\r\n",  buffer);
-
-    index = lv_dropdown_get_selected(obj);
-    settings_set_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE,  (settings_u32_t)index);
+static void style_btn_event_cb(lv_event_t *e) {
+    lv_obj_t *parent = lv_event_get_target_obj(e);
+    uint32_t cur = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
+    dropdown_select_show(parent, style_options, cur, on_style_selected);
 }
 
 static void date_btn_event_cb(lv_event_t *e) {
-    show_setting_date_window(settings_layer);
+    show_setting_date_window(layer);
 }
 
 static void time_btn_event_cb(lv_event_t *e) {
-    show_setting_time_window(settings_layer);
+    show_setting_time_window(layer);
 }
 
 static int32_t mlx90640_set_fps_with_retry(uint8_t fps_index) {
@@ -223,21 +129,45 @@ static int32_t mlx90640_set_fps_with_retry(uint8_t fps_index) {
     return err;
 }
 
-static void fps_event_handler(lv_event_t *e) {
-    char buffer[10];
-    uint32_t index = 0;
-
-    lv_obj_t *obj = lv_event_get_target_obj(e);
-
-    lv_dropdown_get_selected_str(obj,  buffer,  sizeof(buffer));
-    log_info("…Ë÷√À¢–¬¬  [%s]\r\n",  buffer);
-
-    index = lv_dropdown_get_selected(obj);
-    settings_set_config(SETTINGS_CONFIG_U32_FPS,  (settings_u32_t)index);
-
+static void on_fps_selected(uint32_t index, const char *text) {
     if(mlx90640_set_fps_with_retry((uint8_t)index) != 0) {
-        log_error("≥¢ ‘ 10 ¥Œ∫Û»‘Œﬁ∑®…Ë÷√À¢–¬¬ \r\n");
+        log_error("Â∞ùËØï 10 Ê¨°Âêé‰ªçÊó†Ê≥ïËÆæÁΩÆÂà∑Êñ∞Áéá\r\n");
         snackbar_show("Failed to set sensor FPS!",  500);
+    }
+
+    log_info("ËÆæÁΩÆÂà∑Êñ∞Áéá [%s]\r\n", text);
+    settings_set_config(SETTINGS_CONFIG_U32_FPS, (settings_u32_t)index);
+    list_item_set_status_text(list_item_fps, text);
+}
+
+static void fps_btn_event_cb(lv_event_t *e) {
+    lv_obj_t *parent = lv_event_get_target_obj(e);
+    uint32_t cur = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
+    dropdown_select_show(parent, fps_options, cur, on_fps_selected);
+}
+
+static const char *style_names[] = {"Iron", "Rainbow", "White Hot", "Black Hot"};
+static const char *fps_names[]   = {"0.5", "1", "2", "4", "8", "16", "32", "64"};
+
+static void refresh_list_item_status_text() {
+    rtc_time_t time = rtc_get_time();
+    char buffer[12] = {0};
+    snprintf(buffer, sizeof(buffer), "%02d:%02d", time.hour, time.min);
+    list_item_set_status_text(list_item_time, buffer);
+
+    snprintf(buffer, sizeof(buffer), "20%02d.%02d.%02d", time.year, time.month, time.day);
+    list_item_set_status_text(list_item_date, buffer);
+
+    /* Âà∑Êñ∞ Style Áä∂ÊÄÅÊñáÊú¨ */
+    uint32_t style_idx = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
+    if(style_idx < sizeof(style_names)/sizeof(style_names[0])) {
+        list_item_set_status_text(list_item_style, style_names[style_idx]);
+    }
+
+    /* Âà∑Êñ∞ FPS Áä∂ÊÄÅÊñáÊú¨ */
+    uint32_t fps_idx = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
+    if(fps_idx < sizeof(fps_names)/sizeof(fps_names[0])) {
+        list_item_set_status_text(list_item_fps, fps_names[fps_idx]);
     }
 }
 
@@ -248,6 +178,6 @@ static void anim_y_cb(void * var, int32_t v)
 }
 
 lv_group_t* get_settings_layer_group() {
-    return settings_layer_group;
+    return layer_group;
 }
 

@@ -37,7 +37,7 @@ void show_setting_date_window(lv_obj_t *parent) {
     lv_obj_add_style(root, &style_root, LV_STATE_DEFAULT);
 
     lv_obj_t *window = lv_obj_create(root);
-    lv_obj_align(window, LV_ALIGN_BOTTOM_MID, 0, 0);
+    lv_obj_align(window, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_size(window, lv_pct(70), lv_pct(80));
     lv_obj_set_style_radius(window, 20, LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(window, lv_color_hsv_to_rgb(0,0,90), LV_STATE_DEFAULT);
@@ -155,6 +155,12 @@ static void confirm_event_cb(lv_event_t *e) {
     uint16_t day = lv_roller_get_selected(roller_day) + 1;
 
     rtc_set_date(year, month, day);
+
+    lv_obj_t *parent = lv_obj_get_parent(root);
+    lv_result_t res = lv_obj_send_event(parent, LV_EVENT_REFRESH, NULL);
+    if(res != LV_RESULT_OK) {
+        log_error("发送刷新事件失败\r\n");
+    }
 
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  last_group);

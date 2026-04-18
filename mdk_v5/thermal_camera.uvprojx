@@ -10,7 +10,7 @@
       <TargetName>thermal_camera</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
-      <pCCUsed>6240000::V6.24::ARMCLANG</pCCUsed>
+      <pCCUsed>6230000::V6.23::ARMCLANG</pCCUsed>
       <uAC6>1</uAC6>
       <TargetOption>
         <TargetCommonOption>
@@ -2345,6 +2345,26 @@
               <FileName>carousel.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\photo_page\carousel.c</FilePath>
+            </File>
+            <File>
+              <FileName>card_list.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\settings_page\card_list.c</FilePath>
+            </File>
+            <File>
+              <FileName>img_arrow_right.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\image_resource\img_arrow_right.c</FilePath>
+            </File>
+            <File>
+              <FileName>temp_point.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\settings_page\temp_point.c</FilePath>
+            </File>
+            <File>
+              <FileName>dropdown_select.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\settings_page\dropdown_select.c</FilePath>
             </File>
           </Files>
         </Group>

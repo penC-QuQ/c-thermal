@@ -119,18 +119,12 @@ static void Thermal_button_event_cb()
     } else {
         create_task_thermal_UI();
     }
-
-    extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  get_thermal_layer_group());
 }
 
 static void Settings_button_event_cb()
 {
     task_thermal_suspend();
     create_settings();
-
-    extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  get_settings_layer_group());
 }
 
 static void Photos_button_event_cb() {
@@ -140,10 +134,6 @@ static void Photos_button_event_cb() {
         task_thermal_suspend();
         create_photo();
     }
-    
-
-    extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  get_photo_layer_group());
 }
 
 

@@ -166,6 +166,24 @@ void system_core_clock_update(void)
   /* ahbclk frequency */
   system_core_clock = system_core_clock >> div_value;
 }
+
+void extend_sram(void)
+{
+  /* check if ram has been set to expectant size, if not, change eopb0 */
+  if(((USD->eopb0) & 0x07) != FLASH_EOPB0_SRAM_448K)
+  {
+    flash_unlock();
+    /* erase user system data bytes */
+    flash_user_system_data_erase();
+
+    /* change sram size */
+    flash_eopb0_config(FLASH_EOPB0_SRAM_448K);
+
+    /* system reset */
+    nvic_system_reset();
+  }
+}
+
 /**
   * @}
   */

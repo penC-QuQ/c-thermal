@@ -1,26 +1,31 @@
 #include "settings.h"
 #include "log.h"
+#include "flash.h"
 
-static settings_t settings = {
+#define SETTINGS_SAVE_ADDER 0x08000000 + 0x60000
+#define SETTINGS_MAGIC 0xAABBCC67
+
+const settings_t default_settings = {
+    .magic = SETTINGS_MAGIC,
     .thermal.fps = 0x04,
 };
+
+static settings_t settings = default_settings;
 
 /**
  * @brief 从闪存加载设置
  * 
  */
-void settings_load()
-{
-
+static void settings_load() {
+    flash_read(SETTINGS_SAVE_ADDER, (uint16_t*)&settings, sizeof(settings)/2);
 }
 
 /**
  * @brief 保存设置到闪存
  * 
  */
-void settings_save()
-{
-
+static void settings_save() {
+    flash_write(SETTINGS_SAVE_ADDER, (uint16_t*)&settings, sizeof(settings)/2);
 }
 
 /**
@@ -63,6 +68,23 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
 }
 
 
+void settings_init() {
+    settings_load();
+
+    if(settings.magic == SETTINGS_MAGIC) return;
+
+    //初次执行，写入默认设置
+    log_info("初次运行，向闪存写入默认设置");
+    settings = default_settings;
+    settings_save();
+}
+
+void settings_reset() {
+    settings = default_settings;
+    settings_save();
+}
+
+
 settings_u32_t settings_get_config(settings_config_t config)
 {
     settings_u32_t* config_ptr = 0;
@@ -77,5 +99,7 @@ void settings_set_config(settings_config_t config,   settings_u32_t data) {
     get_config_ptr(&config_ptr, config);
 
     *config_ptr = data;
+
+    settings_save();
 }
 

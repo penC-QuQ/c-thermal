@@ -1,6 +1,8 @@
 #ifndef __SETTINGS_H_
 #define __SETTINGS_H_
 
+#include <stdint.h>
+
 typedef enum {
     SETTINGS_SWITCH_STATE_OFF = 0,
     SETTINGS_SWITCH_STATE_ON
@@ -26,9 +28,12 @@ typedef struct {
 } settings_thermal_t;
 
 typedef struct {
+    uint32_t magic;             //用于判断是否首次使用
     settings_thermal_t thermal;
 } settings_t;
 
+void settings_init();
+void settings_reset();
 settings_u32_t settings_get_config(settings_config_t config);
 void settings_set_config(settings_config_t config,   settings_u32_t data);
 

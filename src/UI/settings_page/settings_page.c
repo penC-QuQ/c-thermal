@@ -21,6 +21,7 @@ static void style_btn_event_cb(lv_event_t *e);
 static void fps_btn_event_cb(lv_event_t *e);
 static void date_btn_event_cb(lv_event_t *e);
 static void time_btn_event_cb(lv_event_t *e);
+static void reset_btn_event_cb(lv_event_t *e);
 
 static void anim_y_cb(void * var, int32_t v);
 
@@ -64,6 +65,9 @@ void create_settings()
     list_item_time = create_list_item(card, "Time", "12:00", LIST_ITEM_MODE_ARROW, time_btn_event_cb);
     list_item_date = create_list_item(card, "Date", "2026.03.01", LIST_ITEM_MODE_ARROW,  date_btn_event_cb);
 
+    card = create_card(root);
+    list_item_time = create_list_item(card, "Reset", NULL, LIST_ITEM_MODE_PLAIN, reset_btn_event_cb);
+
     refresh_list_item_status_text();
 
     lv_screen_load_anim(layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
@@ -93,8 +97,8 @@ static void temp_point_btn_event_cb(lv_event_t * e) {
 }
 
 
-static const char *style_options = "Iron\nRainbow\nWhite Hot\nBlack Hot";
-static const char *fps_options   = "0.5\n1\n2\n4\n8\n16\n32\n64";
+static const char * const style_options = "Iron\nRainbow\nWhite Hot\nBlack Hot";
+static const char * const fps_options   = "0.5\n1\n2\n4\n8\n16\n32\n64";
 
 static void on_style_selected(uint32_t index, const char *text) {
     log_info("设置热成像显示风格 [%s]\r\n", text);
@@ -114,6 +118,11 @@ static void date_btn_event_cb(lv_event_t *e) {
 
 static void time_btn_event_cb(lv_event_t *e) {
     show_setting_time_window(layer);
+}
+
+static void reset_btn_event_cb(lv_event_t *e) {
+    settings_reset();
+    __NVIC_SystemReset();
 }
 
 static int32_t mlx90640_set_fps_with_retry(uint8_t fps_index) {
@@ -146,8 +155,8 @@ static void fps_btn_event_cb(lv_event_t *e) {
     dropdown_select_show(parent, fps_options, cur, on_fps_selected);
 }
 
-static const char *style_names[] = {"Iron", "Rainbow", "White Hot", "Black Hot"};
-static const char *fps_names[]   = {"0.5", "1", "2", "4", "8", "16", "32", "64"};
+static const char * const style_names[] = {"Iron", "Rainbow", "White Hot", "Black Hot"};
+static const char * const fps_names[]   = {"0.5", "1", "2", "4", "8", "16", "32", "64"};
 
 static void refresh_list_item_status_text() {
     rtc_time_t time = rtc_get_time();

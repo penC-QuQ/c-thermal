@@ -69,7 +69,6 @@ static void system_init() {
 	system_clock_config();
 	
 	nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
-	//flash_eopb0_config(FLASH_EOPB0_SRAM_512K);
 	delay_init();
 	Power_Init();
 	// Power_StartingUp(); //开机检测（长按开机键
@@ -81,6 +80,7 @@ static void system_init() {
 	Soft_I2C_Init();
 	Encoder_Init();
 	rtc_init();
+	settings_init();
 
 
 	usbd_init();

@@ -4,6 +4,7 @@
 #include "stdint.h"
 
 extern uint16_t amplification_img_data[24*10][32*10];
+extern float mlx90640To[768];
 
 
 void task_thermal_suspend();

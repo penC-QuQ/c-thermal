@@ -9,6 +9,7 @@
 #include "photo_result_window.h"
 #include "format_sdcard.h"
 #include "status_bar.h"
+#include "histogram_ui.h"
 
 void create_task_thermal_UI();
 void delete_task_thermal_UI();
@@ -64,6 +65,7 @@ void create_task_thermal_UI()
     create_pointer();
     status_bar_create();
     temperature_scale_create(thermal_layer);
+    histogram_ui_create(thermal_layer);
 
     if (thermal_layer_group == NULL) {
         thermal_layer_group = lv_group_create();
@@ -206,6 +208,10 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
     }
 
     temperature_scale_update(temperature_get_last_temp());
+
+    histogram_t histogram = {0};
+    histogram_compute(&histogram, mlx90640To, sizeof(mlx90640To)/sizeof(float));
+    histogram_ui_update(&histogram);
     
     lv_image_set_src(img, &thermal_img);
 

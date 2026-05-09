@@ -2191,6 +2191,11 @@
               <FileType>1</FileType>
               <FilePath>..\library\thermal_imagery\src\gradient.c</FilePath>
             </File>
+            <File>
+              <FileName>histogram.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\library\thermal_imagery\src\histogram.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -2370,6 +2375,11 @@
               <FileName>dropdown_select.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\settings_page\dropdown_select.c</FilePath>
+            </File>
+            <File>
+              <FileName>histogram_ui.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\histogram_ui.c</FilePath>
             </File>
           </Files>
         </Group>

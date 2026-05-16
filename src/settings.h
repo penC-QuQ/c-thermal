@@ -11,11 +11,14 @@ typedef enum {
 typedef unsigned long settings_u32_t;
 
 typedef enum {
-    SETTINGS_CONFIG_SWITCH_SHOW_MAX = 0,
-    SETTINGS_CONFIG_SWITCH_SHOW_MIN,
-    SETTINGS_CONFIG_SWITCH_SHOW_CENTER,
-    SETTINGS_CONFIG_U32_GRADIENT_STYLE,
-    SETTINGS_CONFIG_U32_FPS,
+    SETTINGS_CONFIG_SWITCH_SHOW_MAX = 0,    //显示最高温度
+    SETTINGS_CONFIG_SWITCH_SHOW_MIN,        //显示最低温度
+    SETTINGS_CONFIG_SWITCH_SHOW_CENTER,     //显示中心温度
+
+    SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM,  //显示直方图
+
+    SETTINGS_CONFIG_U32_GRADIENT_STYLE,     //设置映射样式
+    SETTINGS_CONFIG_U32_FPS,                //刷新率
 } settings_config_t;
 
 
@@ -23,6 +26,7 @@ typedef struct {
     settings_u32_t show_max;     //显示最高温度
     settings_u32_t show_min;     //显示最低温度
     settings_u32_t show_center;  //显示中心温度
+    settings_u32_t show_histogram;
     settings_u32_t gradient_style; 
     settings_u32_t fps;
 } settings_thermal_t;

@@ -2367,9 +2367,9 @@
               <FilePath>..\src\UI\image_resource\img_arrow_right.c</FilePath>
             </File>
             <File>
-              <FileName>temp_point.c</FileName>
+              <FileName>thermal_overlay.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\src\UI\settings_page\temp_point.c</FilePath>
+              <FilePath>..\src\UI\settings_page\thermal_overlay.c</FilePath>
             </File>
             <File>
               <FileName>dropdown_select.c</FileName>

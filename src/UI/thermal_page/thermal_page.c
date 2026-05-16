@@ -65,7 +65,10 @@ void create_task_thermal_UI()
     create_pointer();
     status_bar_create();
     temperature_scale_create(thermal_layer);
-    histogram_ui_create(thermal_layer);
+
+    if(settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM) == SETTINGS_SWITCH_STATE_ON) {
+        histogram_ui_create(thermal_layer);
+    }
 
     if (thermal_layer_group == NULL) {
         thermal_layer_group = lv_group_create();

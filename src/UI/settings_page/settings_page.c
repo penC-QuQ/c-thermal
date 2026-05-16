@@ -9,14 +9,14 @@
 #include "dropdown_select.h"
 #include "MLX90640_API.h"
 #include "thermal_page.h"
-#include "temp_point.h"
+#include "thermal_overlay.h"
 #include "gradient.h"
 
 
 static void layer_delete_event_cb(lv_event_t * e);
 static void refresh_list_item_status_text();
 static void back_btn_event_cb(lv_event_t * e);
-static void temp_point_btn_event_cb(lv_event_t * e);
+static void thermal_overlay_btn_event_cb(lv_event_t * e);
 static void style_btn_event_cb(lv_event_t *e);
 static void fps_btn_event_cb(lv_event_t *e);
 static void date_btn_event_cb(lv_event_t *e);
@@ -30,7 +30,7 @@ static void anim_y_cb(void * var, int32_t v);
 static lv_obj_t *layer;
 static lv_group_t *layer_group;
 
-static lv_obj_t *list_item_back, *list_item_temp_point, *list_item_style, *list_item_fps, *list_item_time, *list_item_date;
+static lv_obj_t *list_item_back, *list_item_thermal_overlay, *list_item_style, *list_item_fps, *list_item_time, *list_item_date;
 
 void create_settings()
 {
@@ -57,7 +57,7 @@ void create_settings()
     list_item_back = create_list_item(card, "Back", NULL, LIST_ITEM_MODE_PLAIN, back_btn_event_cb); 
 
     card = create_card(root);
-    list_item_temp_point = create_list_item(card, "Temp Points", NULL, LIST_ITEM_MODE_ARROW, temp_point_btn_event_cb); 
+    list_item_thermal_overlay = create_list_item(card, "Overlay", NULL, LIST_ITEM_MODE_ARROW, thermal_overlay_btn_event_cb); 
     list_item_style = create_list_item(card, "Style", "Iron", LIST_ITEM_MODE_ARROW, style_btn_event_cb);
     list_item_fps = create_list_item(card, "FPS", "8", LIST_ITEM_MODE_ARROW, fps_btn_event_cb);
 
@@ -92,8 +92,8 @@ static void back_btn_event_cb(lv_event_t * e)
     create_task_thermal_UI();
 }
 
-static void temp_point_btn_event_cb(lv_event_t * e) {
-    create_temp_point();
+static void thermal_overlay_btn_event_cb(lv_event_t * e) {
+    create_thermal_overlay();
 }
 
 

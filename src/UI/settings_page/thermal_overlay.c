@@ -14,15 +14,16 @@ static void anim_y_cb(void * var, int32_t v);
 static void max_switch_event_handler(lv_event_t * e);
 static void min_switch_event_handler(lv_event_t * e);
 static void center_switch_event_handler(lv_event_t * e);
+static void histogram_switch_event_handler(lv_event_t * e);
 
 
 
 static lv_obj_t *layer;
 static lv_group_t *layer_group;
 
-static lv_obj_t *list_item_back, *list_item_max, *list_item_min, *list_item_center;
+static lv_obj_t *list_item_back, *list_item_max, *list_item_min, *list_item_center, *list_item_histogram;
 
-void create_temp_point() {
+void create_thermal_overlay() {
     lv_obj_t *root;
     lv_obj_t *card;
 
@@ -49,6 +50,9 @@ void create_temp_point() {
     list_item_max = create_list_item(card, "Max", NULL, LIST_ITEM_MODE_SWITCH, max_switch_event_handler); 
     list_item_min = create_list_item(card, "Min", NULL, LIST_ITEM_MODE_SWITCH, min_switch_event_handler);
     list_item_center = create_list_item(card, "Center", NULL, LIST_ITEM_MODE_SWITCH, center_switch_event_handler);
+
+    card = create_card(root);
+    list_item_histogram = create_list_item(card, "Histogram", NULL, LIST_ITEM_MODE_SWITCH, histogram_switch_event_handler); 
 
     refresh_list_item_status_text();
 
@@ -87,6 +91,10 @@ static void refresh_list_item_status_text() {
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         list_item_set_switch_state(list_item_center, true);
     }
+
+    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM) == SETTINGS_SWITCH_STATE_ON){
+        list_item_set_switch_state(list_item_histogram, true);
+    }
     
 }
 
@@ -105,7 +113,7 @@ static void max_switch_event_handler(lv_event_t * e)
     }else if(state == false){
         settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
-        log_warning("δ֪״̬[%d]\r\n",  state);
+        log_warning("未知状态[%d]\r\n",  state);
     }
 }
 
@@ -118,7 +126,7 @@ static void min_switch_event_handler(lv_event_t * e)
     }else if(state == false){
         settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
-        log_warning("δ֪״̬[%d]\r\n",  state);
+        log_warning("未知状态[%d]\r\n",  state);
     }
 }
 
@@ -131,6 +139,18 @@ static void center_switch_event_handler(lv_event_t * e)
     }else if(state == false){
         settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
     }else{
-        log_warning("δ֪״̬[%d]\r\n",  state);
+        log_warning("未知状态[%d]\r\n",  state);
+    }
+}
+
+static void histogram_switch_event_handler(lv_event_t * e) {
+    lv_obj_t *obj = (lv_obj_t*)lv_event_get_target(e);
+    bool state = list_item_get_switch_state(obj);
+    if(state == true){
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM,  (settings_u32_t)SETTINGS_SWITCH_STATE_ON);
+    }else if(state == false){
+        settings_set_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM,  (settings_u32_t)SETTINGS_SWITCH_STATE_OFF);
+    }else{
+        log_warning("未知状态[%d]\r\n",  state);
     }
 }

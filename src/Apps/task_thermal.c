@@ -10,6 +10,7 @@
 #include "settings.h"
 #include "task_usb.h"
 #include "thermal_page.h"
+#include "dialog.h"
 
 
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
@@ -44,15 +45,20 @@ uint8_t amplification_img_data_is_busy = 0;
 
 
 void task_thermal(){
+    lv_lock();
+    create_task_thermal_UI();
+    int result = MLX90640_SelfTest(0x66);
+    if(result != MLX90640_NO_ERROR) {
+        log_error("MLX90640热成像传感器 通信失败[%d]\r\n", result);
+        confirm_dialog_show("Error", "MLX90640, error", NULL, NULL);
+    }
+    lv_unlock();
+    
     eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
     status = MLX90640_DumpEE (0x66, eeMLX90640);   
     status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
     vPortFree(eeMLX90640);
     MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
-    
-    lv_lock();
-    create_task_thermal_UI();
-    lv_unlock();
     
     while(1){
         status = MLX90640_GetFrameData (0x66, mlx90640Frame);   

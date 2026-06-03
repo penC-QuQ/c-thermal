@@ -37,6 +37,41 @@ static float GetMedian(float *values, int n);
 static int IsPixelBad(uint16_t pixel,paramsMLX90640 *params);
 static int ValidateFrameData(uint16_t *frameData);
 static int ValidateAuxData(uint16_t *auxData);
+
+
+//------------------------------------------------------------------------------
+/**
+ * @brief  MLX90640 初始化自检函数
+ *         通过检查 I2C 应答、读取 Device ID 和状态寄存器来判断通信与芯片状态
+ * @param  slaveAddr: I2C 从机地址
+ * @retval MLX90640_NO_ERROR (0): 自检通过; 其他: 错误码 (如 I2C NACK 或 ID 异常)
+ */
+int MLX90640_SelfTest(uint8_t slaveAddr) {
+    uint16_t eeData[10];
+    uint16_t statusReg;
+    int error;
+    
+    error = MLX90640_I2CRead(slaveAddr, MLX90640_EEPROM_START_ADDRESS, 10, eeData);
+    if(error != MLX90640_NO_ERROR)
+    {
+        return error; 
+    }
+    
+   
+    if((eeData[7] == 0x0000 && eeData[8] == 0x0000 && eeData[9] == 0x0000) ||
+       (eeData[7] == 0xFFFF && eeData[8] == 0xFFFF && eeData[9] == 0xFFFF))
+    {
+        return -1; 
+    }
+    
+    error = MLX90640_I2CRead(slaveAddr, MLX90640_STATUS_REG, 1, &statusReg);
+    if(error != MLX90640_NO_ERROR)
+    {
+        return error;
+    }
+    
+    return MLX90640_NO_ERROR; 
+}
   
 int MLX90640_DumpEE(uint8_t slaveAddr, uint16_t *eeData)
 {

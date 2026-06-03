@@ -108,6 +108,7 @@ typedef struct
         uint16_t outlierPixels[5];  
     } paramsMLX90640;
     
+    int MLX90640_SelfTest(uint8_t slaveAddr);
     int MLX90640_DumpEE(uint8_t slaveAddr, uint16_t *eeData);
     int MLX90640_SynchFrame(uint8_t slaveAddr);
     int MLX90640_TriggerMeasurement(uint8_t slaveAddr);

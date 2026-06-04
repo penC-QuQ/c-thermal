@@ -78,7 +78,7 @@ void settings_init() {
     if(settings.magic == SETTINGS_MAGIC) return;
 
     //初次执行，写入默认设置
-    log_info("初次运行，向闪存写入默认设置");
+    log_info("初次运行，向闪存写入默认设置\r\n");
     settings = default_settings;
     settings_save();
 }

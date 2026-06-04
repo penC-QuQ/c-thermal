@@ -11,6 +11,7 @@
 #include "thermal_page.h"
 #include "thermal_overlay.h"
 #include "gradient.h"
+#include "dialog.h"
 
 
 static void layer_delete_event_cb(lv_event_t * e);
@@ -120,9 +121,15 @@ static void time_btn_event_cb(lv_event_t *e) {
     show_setting_time_window(layer);
 }
 
-static void reset_btn_event_cb(lv_event_t *e) {
+
+
+static void reset_btn_dialog_confirm_cb() {
     settings_reset();
     __NVIC_SystemReset();
+}
+
+static void reset_btn_event_cb(lv_event_t *e) {
+    confirm_dialog_show("Reset Settings?", "Your current preferences will be permanently erased and restored to factory defaults.", reset_btn_dialog_confirm_cb, NULL);
 }
 
 static int32_t mlx90640_set_fps_with_retry(uint8_t fps_index) {

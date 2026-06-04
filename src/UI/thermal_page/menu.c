@@ -17,7 +17,8 @@ static void anim_x_cb(void * var, int32_t v);
 
 
 
-lv_obj_t * menu_layer = NULL;
+static lv_obj_t * menu_layer = NULL;
+static lv_group_t* last_group = NULL;
 
 
 
@@ -73,6 +74,7 @@ void create_menu()
     lv_obj_add_event_cb(btn,  Photos_button_event_cb,  LV_EVENT_CLICKED,  NULL);
 
     extern lv_indev_t * indev;
+    last_group = lv_indev_get_group(indev);
     lv_indev_set_group(indev,  group);
 
     lv_obj_send_event(menu_layer, LV_EVENT_SCROLL, NULL);
@@ -101,6 +103,10 @@ static void delete_menu(lv_anim_t * a)
 
 static void close_menu() {
     lv_anim_t a;
+    
+    extern lv_indev_t * indev;
+    lv_indev_set_group(indev,  last_group);
+
     lv_anim_init(&a);
     lv_anim_set_var(&a,  menu_layer);
     lv_anim_set_values(&a,  -120,  -240);

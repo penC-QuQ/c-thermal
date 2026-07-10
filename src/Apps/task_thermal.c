@@ -14,6 +14,7 @@
 
 
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
+static void MLX90640_init();
 
 extern TaskHandle_t task_thermal_handle;
 
@@ -54,14 +55,20 @@ void task_thermal(){
     }
     lv_unlock();
     
-    eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
-    status = MLX90640_DumpEE (0x66, eeMLX90640);   
-    status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
-    vPortFree(eeMLX90640);
-    MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
+    MLX90640_init();
     
     while(1){
-        status = MLX90640_GetFrameData (0x66, mlx90640Frame);   
+        status = MLX90640_GetFrameData(0x66, mlx90640Frame);
+
+        //临时解决SD卡上电浪涌导致电源跌落，热成像传感器掉电复位
+        if(MLX90640_GetRefreshRate(0x66) != (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS)) {
+            vTaskDelay(200/portTICK_PERIOD_MS);
+    
+            log_warning("MLX90640配置被更改 重新初始化\r\n");
+            MLX90640_init();
+            continue;
+        }
+        
         tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;
 
         MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
@@ -95,6 +102,15 @@ void task_thermal(){
 
         //vTaskDelay(20);
     }
+}
+
+
+static void MLX90640_init() {
+    eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
+    status = MLX90640_DumpEE (0x66, eeMLX90640);   
+    status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+    vPortFree(eeMLX90640);
+    MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
 }
 
 

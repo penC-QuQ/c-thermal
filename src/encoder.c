@@ -115,8 +115,9 @@ static encoder_pin_t Encoder_GetLastPin(){
 }
 
 void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
+	(void)indev;
 	encoder_pin_t			last_pin = 0;
-	encoder_pin_state_t		last_pin_state = 1;
+	__attribute__((unused)) encoder_pin_state_t		last_pin_state = 1;
 	
 	data->enc_diff = 0;
 	data->state = !encoder.up.state;

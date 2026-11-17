@@ -70,11 +70,13 @@ void create_thermal_overlay() {
 }
 
 static void layer_delete_event_cb(lv_event_t * e) {
+    (void)e;
     lv_group_delete(layer_group);
 }
 
 static void back_btn_event_cb(lv_event_t * e)
 {
+    (void)e;
     create_settings();
 }
 
@@ -82,18 +84,26 @@ static void back_btn_event_cb(lv_event_t * e)
 static void refresh_list_item_status_text() {
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         list_item_set_switch_state(list_item_max, true);
+    } else {
+        list_item_set_switch_state(list_item_max, false);
     }
 
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
         list_item_set_switch_state(list_item_min, true);
+    } else {
+        list_item_set_switch_state(list_item_min, false);
     }
 
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         list_item_set_switch_state(list_item_center, true);
+    } else {
+        list_item_set_switch_state(list_item_center, false);
     }
 
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM) == SETTINGS_SWITCH_STATE_ON){
         list_item_set_switch_state(list_item_histogram, true);
+    } else {
+        list_item_set_switch_state(list_item_histogram, false);
     }
     
 }

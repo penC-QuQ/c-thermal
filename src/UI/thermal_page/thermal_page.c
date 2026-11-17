@@ -360,7 +360,7 @@ static void take_photos() {
 
 
 
-static void anim_thermal_y_cb(void *obj, int32_t y)
+__attribute__((unused)) static void anim_thermal_y_cb(void *obj, int32_t y)
 {
     lv_obj_set_y(obj,  y);
 }

@@ -1,10 +1,11 @@
 #include "status_bar.h"
 #include "thermal_page.h"
 #include "rtc.h"
+#include "task_sd.h"
 
 
 static void init_styles();
-static void updata_time(lv_timer_t * timer);
+__attribute__((unused)) static void updata_time(lv_timer_t * timer);
 static void status_bar_delete_event_cb(lv_event_t* e);
 
 static lv_style_t bar_style;
@@ -32,7 +33,11 @@ void status_bar_create() {
     lv_image_set_src(sd_ico,  &img_SD_card);
     lv_image_set_scale(sd_ico,  256*(16.0/32));
     lv_obj_set_size(sd_ico,  16,  16);
-    lv_obj_add_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
+    if (task_sd_is_mounted()) {
+        lv_obj_remove_flag(sd_ico, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(sd_ico, LV_OBJ_FLAG_HIDDEN);
+    }
 
     battery_text = lv_label_create(bar);
     lv_obj_null_on_delete(&battery_text);
@@ -64,42 +69,45 @@ static void init_styles() {
 
 
 void status_bar_updata_battery_ico(float battery_voltage,  battery_state_t battery_state) {
-    if (battery_text == NULL)return;
-    
-
     lv_lock();
 
-    if (battery_state == BATTERY_STATE_DISCHARGING) {
-        char buffer[10];
-        snprintf(buffer,  10,  "%0.2fV",  battery_voltage);
-        lv_label_set_text(battery_text,  buffer);
-    } else if (battery_state == BATTERY_STATE_CHARGING) {
-        lv_label_set_text(battery_text,  "charging");
+    if (battery_text != NULL) {
+        if (battery_state == BATTERY_STATE_DISCHARGING) {
+            char buffer[10];
+            snprintf(buffer,  10,  "%0.2fV",  battery_voltage);
+            lv_label_set_text(battery_text,  buffer);
+        } else if (battery_state == BATTERY_STATE_CHARGING) {
+            lv_label_set_text(battery_text,  "charging");
+        }
     }
 
     lv_unlock();
 }
 
 void status_bar_updata_sd_card_ico(bool inserted) {
-    if (sd_ico == NULL)return;
-
-
     lv_lock();
 
-    if (inserted) {
-        lv_obj_remove_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_add_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
+    if (sd_ico != NULL) {
+        if (inserted) {
+            lv_obj_remove_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(sd_ico,  LV_OBJ_FLAG_HIDDEN);
+        }
     }
     
     lv_unlock();
 }
 
 static void status_bar_delete_event_cb(lv_event_t* e) {
-    lv_timer_delete(updata_time_timer);
+    (void)e;
+    if (updata_time_timer != NULL) {
+        lv_timer_delete(updata_time_timer);
+        updata_time_timer = NULL;
+    }
 }
 
 static void updata_time(lv_timer_t * timer) {
+    (void)timer;
     if (time_text == NULL) return;
 
     char string[9];

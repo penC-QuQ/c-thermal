@@ -25,6 +25,7 @@
 /* includes ------------------------------------------------------------------*/
 #include "at32f435_437_int.h"
 #include "xmc_lcd.h"
+#include "usbd_core.h"
 #include "usb_dc.h"
 #include "rtc.h"
 #include "main.h"
@@ -139,7 +140,7 @@ void DebugMon_Handler(void)
 
 void DMA1_Channel1_IRQHandler(void)
 {
-	static BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+	__attribute__((unused)) static BaseType_t xHigherPriorityTaskWoken = pdFALSE;
   if(dma_interrupt_flag_get(DMA1_FDT1_FLAG) != RESET)
   {
     extern lv_display_t * disp;

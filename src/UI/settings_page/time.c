@@ -6,6 +6,7 @@
 static void init_styles();
 static void cancel_event_cb(lv_event_t * e);
 static void confirm_event_cb(lv_event_t *e);
+static void root_delete_event_cb(lv_event_t * e);
 
 static void anim_y_cb(void * var, int32_t v);
 
@@ -26,9 +27,13 @@ void show_setting_time_window(lv_obj_t *parent) {
     lv_obj_t *button;
     lv_obj_t *label;
 
+    if (root != NULL) return;
+
     init_styles();
 
     root = lv_obj_create(parent);
+    lv_obj_null_on_delete(&root);
+    lv_obj_add_event_cb(root, root_delete_event_cb, LV_EVENT_DELETE, NULL);
     lv_obj_set_size(root, lv_pct(100), lv_pct(100));
     lv_obj_remove_style_all(root);
     lv_obj_add_style(root, &style_root, LV_STATE_DEFAULT);
@@ -132,14 +137,24 @@ static void init_styles() {
     is_style_inited = true;
 }
 
+static void root_delete_event_cb(lv_event_t * e) {
+    (void)e;
+    if (group != NULL) {
+        lv_group_delete(group);
+        group = NULL;
+    }
+    root = NULL;
+}
+
 static void cancel_event_cb(lv_event_t * e) {
+    (void)e;
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  last_group);
-    lv_group_delete(group);
     lv_obj_delete(root);
 }
 
 static void confirm_event_cb(lv_event_t *e) {
+    (void)e;
     uint16_t hour = lv_roller_get_selected(roller_hour);
     uint16_t minute = lv_roller_get_selected(roller_minute);
 
@@ -148,7 +163,7 @@ static void confirm_event_cb(lv_event_t *e) {
     lv_obj_t *parent = lv_obj_get_parent(root);
     lv_result_t res = lv_obj_send_event(parent, LV_EVENT_REFRESH, NULL);
     if(res != LV_RESULT_OK) {
-        log_error("∑¢ÀÕÀ¢–¬ ¬º˛ ß∞‹\r\n");
+        log_error("ÂèëÈÄÅÂà∑Êñ∞‰∫ã‰ª∂Â§±Ë¥•\r\n");
     }
 
     extern lv_indev_t * indev;

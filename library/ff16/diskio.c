@@ -14,6 +14,34 @@
 #include <string.h>
 #include "at32_sdio.h"    /* Example: Header file of existing MMC/SDC contorl module */
 #include "log.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
+#include "task.h"
+
+static SemaphoreHandle_t sdio_mutex = NULL;
+
+static void sdio_lock(void)
+{
+  if ((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
+  {
+    if (sdio_mutex == NULL)
+    {
+      sdio_mutex = xSemaphoreCreateMutex();
+    }
+    if (sdio_mutex != NULL)
+    {
+      xSemaphoreTake(sdio_mutex, portMAX_DELAY);
+    }
+  }
+}
+
+static void sdio_unlock(void)
+{
+  if ((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (sdio_mutex != NULL))
+  {
+    xSemaphoreGive(sdio_mutex);
+  }
+}
 
 /* Definitions of physical drive number for each drive */
 #define DEV_RAM    1  /* Example: Map Ramdisk to physical drive 1 */
@@ -41,6 +69,8 @@ sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt)
   long long lsector = sector;
   uint8_t n;
 
+  sdio_lock();
+
   /* data address is in block (512 byte) units. */
   lsector <<= 9;
 
@@ -51,6 +81,7 @@ sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt)
       sta = sd_block_read(sdio_data_buffer, lsector + 512 * n, 512);
       memcpy(buf, sdio_data_buffer, 512);
       buf += 512;
+      if(sta != SD_OK) break;
     }
   }
   else
@@ -65,6 +96,7 @@ sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt)
     }
   }
 
+  sdio_unlock();
   return sta;
 }
 
@@ -81,6 +113,8 @@ sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t 
   uint8_t n;
   long long lsector = sector;
 
+  sdio_lock();
+
   /* data address is in block (512 byte) units. */
   lsector <<= 9;
 
@@ -91,6 +125,7 @@ sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t 
       memcpy(sdio_data_buffer, buf, 512);
       sta = sd_block_write(sdio_data_buffer, lsector + 512*n, 512);
       buf += 512;
+      if(sta != SD_OK) break;
     }
   }
   else
@@ -105,6 +140,7 @@ sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t 
     }
   }
 
+  sdio_unlock();
   return sta;
 }
 
@@ -156,7 +192,9 @@ DSTATUS disk_initialize (
     return stat;
 
   case DEV_MMC :
+    sdio_lock();
     result = sd_init();
+    sdio_unlock();
     if (result != 0) {
       log_error("disk_initialize [%d]\r\n",  result);
       stat = (DSTATUS)STA_NODISK;

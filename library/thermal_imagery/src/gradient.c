@@ -28,6 +28,9 @@ gradient_ramp_func_t gradient_ramp_func_look_up_table[] = {
 
 
 RGB888_t Gradient_Ramp_Pixel(uint16_t gray_16bit,  gradient_style_t style) {
+    if((uint32_t)style >= (sizeof(gradient_ramp_func_look_up_table) / sizeof(gradient_ramp_func_look_up_table[0]))) {
+        style = GRADIENT_STYLE_IRON;
+    }
     return gradient_ramp_func_look_up_table[style](gray_16bit);
 }
 

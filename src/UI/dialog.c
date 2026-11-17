@@ -107,6 +107,7 @@ static void init_styles() {
 }
 
 static void dialog_delete_event_cb(lv_event_t * e) {
+    (void)e;
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  previous_group);
     lv_group_delete(group);

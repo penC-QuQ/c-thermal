@@ -5,8 +5,11 @@
 
 static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data);
 static void anim_window_opa_completed_cd(lv_anim_t * a);
-static void anim_window_y_completed_cd (lv_anim_t *a);
+__attribute__((unused)) static void anim_window_y_completed_cd (lv_anim_t *a);
 static void anim_flash_opa_completed_cd(lv_anim_t *a);
+static void window_delete_event_cb(lv_event_t * e);
+
+static lv_obj_t *active_window = NULL;
 
 static void anim_flash_opa_cb(void *obj, int32_t value);
 static void anim_up_cb(void * var, int32_t v);
@@ -19,25 +22,41 @@ static void anim_opa_cb(void *obj, int32_t value);
 
 
 /**
- * @brief ÏÔÊ¾ÅÄÕÕ½á¹û´°¿Ú
+ * @brief æ˜¾ç¤ºæ‹ç…§ç»“æžœçª—å£
  * 
- * @param picture_data  ÒªÏÔÊ¾µÄÕÕÆ¬
- * @param state         ×´Ì¬(0=Õý³£;1=Î´²åÈëSD¿¨;)
+ * @param picture_data  è¦æ˜¾ç¤ºçš„ç…§ç‰‡
+ * @param state         çŠ¶æ€(0=æ­£å¸¸;1=æœªæ’å…¥SDå¡;)
  */
 void show_photo_result_window(RGB888_t* picture_data,  char state) {
+    (void)state;
+    if (picture_data == NULL) return;
+
+    if (active_window != NULL) {
+        lv_obj_delete(active_window);
+        active_window = NULL;
+    }
+
     lv_image_dsc_t *img_dsc = img_dsc_create(picture_data);
     if(img_dsc == NULL) return;
 
+    static bool styles_initialized = false;
     static lv_style_t bg;
-    lv_style_init(&bg);
-    lv_style_set_bg_color(&bg,  lv_color_hsv_to_rgb(0,0,0));
-    lv_style_set_bg_opa(&bg,  LV_OPA_100);
-    lv_style_set_border_opa(&bg,  LV_OPA_0);
-    lv_style_set_height(&bg,  24*2);
-    lv_style_set_width(&bg,  32*2);
+    if (!styles_initialized) {
+        lv_style_init(&bg);
+        lv_style_set_bg_color(&bg,  lv_color_hsv_to_rgb(0,0,0));
+        lv_style_set_bg_opa(&bg,  LV_OPA_100);
+        lv_style_set_border_opa(&bg,  LV_OPA_0);
+        lv_style_set_height(&bg,  24*2);
+        lv_style_set_width(&bg,  32*2);
+        styles_initialized = true;
+    }
     
 
     lv_obj_t* window = lv_obj_create(lv_screen_active());
+    active_window = window;
+    lv_obj_null_on_delete(&active_window);
+    lv_obj_set_user_data(window, img_dsc);
+    lv_obj_add_event_cb(window, window_delete_event_cb, LV_EVENT_DELETE, NULL);
     lv_obj_align(window,  LV_ALIGN_CENTER,  0,  0);
     lv_obj_set_size(window,  1.5*32,  1.5*24);
     lv_obj_set_scrollbar_mode(window,  LV_SCROLLBAR_MODE_OFF);
@@ -131,7 +150,7 @@ void show_photo_result_window(RGB888_t* picture_data,  char state) {
 static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data) {
     lv_image_dsc_t *img_dsc = pvPortMalloc(sizeof(lv_image_dsc_t));
     if(img_dsc == NULL) {
-        log_warning("img_dsc ÇëÇóÄÚ´æÊ§°Ü\r\n");
+        log_warning("img_dsc è¯·æ±‚å†…å­˜å¤±è´¥\r\n");
         snackbar_show("Out of memory", 500);
         return NULL;
     }
@@ -148,7 +167,7 @@ static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data) {
 
     if(img_dsc->data == NULL) {
         vPortFree(img_dsc);
-        log_warning("img_dsc->data ÇëÇóÄÚ´æÊ§°Ü\r\n");
+        log_warning("img_dsc->data è¯·æ±‚å†…å­˜å¤±è´¥\r\n");
         snackbar_show("Out of memory", 500);
         return NULL;
     }
@@ -158,19 +177,20 @@ static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data) {
     return img_dsc;
 }
 
+static void window_delete_event_cb(lv_event_t * e) {
+    lv_obj_t *obj = lv_event_get_target(e);
+    lv_image_dsc_t *img_dsc = (lv_image_dsc_t*)lv_obj_get_user_data(obj);
+    if(img_dsc != NULL) {
+        vPortFree((void*)(img_dsc->data));
+        vPortFree((void*)img_dsc);
+        lv_obj_set_user_data(obj, NULL);
+    }
+}
+
 static void anim_window_opa_completed_cd (lv_anim_t *a){
     lv_mem_monitor_t mem_monitor;
     lv_obj_t *obj = (lv_obj_t*)(a->var);
 
-    lv_image_dsc_t* img_dsc = (lv_image_dsc_t*)lv_obj_get_style_bg_image_src(obj,  LV_STATE_DEFAULT);
-    if(img_dsc != NULL) {
-        vPortFree((void*)(img_dsc->data));
-        vPortFree((void*)img_dsc);
-    }else{
-        log_info("lv_image_dsc_t* img_dsc == NULL\r\n");
-    }
-
-    
     lv_mem_monitor(&mem_monitor);
     lv_obj_delete(obj);
 }

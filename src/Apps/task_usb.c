@@ -2,6 +2,7 @@
 #include "main.h"
 #include "task_usb.h"
 #include "usbd_core.h"
+#include "usbd_msc.h"
 #include "usb_protocol.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -14,15 +15,19 @@ void task_usb()
     frame_finish = xSemaphoreCreateBinary();
     if(frame_finish == NULL) {
         log_error("没有足够的 FreeRTOS 堆可用于成功创建[frame_finish]信号量\r\n");
-        return;
     }
 
     while(1) {
-        BaseType_t ret = xSemaphoreTake(frame_finish, pdMS_TO_TICKS(5));
-        if(ret == pdTRUE) {
-            usbd_video_send_frame(0);
+        if(frame_finish != NULL) {
+            BaseType_t ret = xSemaphoreTake(frame_finish, pdMS_TO_TICKS(1));
+            if(ret == pdTRUE) {
+                usbd_video_send_frame(0);
+            }
+        } else {
+            vTaskDelay(pdMS_TO_TICKS(1));
         }
 
+        usbd_msc_polling(0);
         usb_protocol_poll();
     }
 }

@@ -88,7 +88,7 @@ static void Battery_State_Pin_Init()
  */
 float Battery_GetV(){
     float v = 0; //每adc数值对应的电压
-    uint16_t cnt = 0;
+    __attribute__((unused)) uint16_t cnt = 0;
 
     //获取参考电压
     adc_ordinary_channel_set(ADC1, ADC_CHANNEL_17, 1, ADC_SAMPLETIME_92_5);

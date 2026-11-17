@@ -1,9 +1,15 @@
 #include "settings.h"
 #include "log.h"
 #include "flash.h"
+#include "gradient.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
+#include "task.h"
+#include <stdbool.h>
 
-#define SETTINGS_SAVE_ADDER 0x08000000 + 0x60000
+#define SETTINGS_SAVE_ADDER (0x08000000 + 0x7F000)
 #define SETTINGS_MAGIC 0xAABBCC67
+#define SETTINGS_FPS_MAX 7U
 
 const settings_t default_settings = {
     .magic = SETTINGS_MAGIC,
@@ -11,6 +17,65 @@ const settings_t default_settings = {
 };
 
 static settings_t settings = default_settings;
+static SemaphoreHandle_t settings_mutex = NULL;
+
+static void settings_lock(void) {
+    if ((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (settings_mutex != NULL)) {
+        xSemaphoreTake(settings_mutex, portMAX_DELAY);
+    }
+}
+
+static void settings_unlock(void) {
+    if ((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (settings_mutex != NULL)) {
+        xSemaphoreGive(settings_mutex);
+    }
+}
+
+static bool is_valid_config_value(settings_config_t config, settings_u32_t data) {
+    switch (config) {
+    case SETTINGS_CONFIG_SWITCH_SHOW_MAX:
+    case SETTINGS_CONFIG_SWITCH_SHOW_MIN:
+    case SETTINGS_CONFIG_SWITCH_SHOW_CENTER:
+    case SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM:
+        return (data <= SETTINGS_SWITCH_STATE_ON);
+    case SETTINGS_CONFIG_U32_GRADIENT_STYLE:
+        return (data <= GRADIENT_STYLE_BLACK_HOT);
+    case SETTINGS_CONFIG_U32_FPS:
+        return (data <= SETTINGS_FPS_MAX);
+    default:
+        return false;
+    }
+}
+
+static bool settings_sanitize(void) {
+    bool changed = false;
+
+    if (settings.thermal.show_max > SETTINGS_SWITCH_STATE_ON) {
+        settings.thermal.show_max = default_settings.thermal.show_max;
+        changed = true;
+    }
+    if (settings.thermal.show_min > SETTINGS_SWITCH_STATE_ON) {
+        settings.thermal.show_min = default_settings.thermal.show_min;
+        changed = true;
+    }
+    if (settings.thermal.show_center > SETTINGS_SWITCH_STATE_ON) {
+        settings.thermal.show_center = default_settings.thermal.show_center;
+        changed = true;
+    }
+    if (settings.thermal.show_histogram > SETTINGS_SWITCH_STATE_ON) {
+        settings.thermal.show_histogram = default_settings.thermal.show_histogram;
+        changed = true;
+    }
+    if (settings.thermal.gradient_style > GRADIENT_STYLE_BLACK_HOT) {
+        settings.thermal.gradient_style = default_settings.thermal.gradient_style;
+        changed = true;
+    }
+    if (settings.thermal.fps > SETTINGS_FPS_MAX) {
+        settings.thermal.fps = default_settings.thermal.fps;
+        changed = true;
+    }
+    return changed;
+}
 
 /**
  * @brief 从闪存加载设置
@@ -25,7 +90,9 @@ static void settings_load() {
  * 
  */
 static void settings_save() {
-    flash_write(SETTINGS_SAVE_ADDER, (uint16_t*)&settings, sizeof(settings)/2);
+    if (flash_write(SETTINGS_SAVE_ADDER, (uint16_t*)&settings, sizeof(settings)/2) != SUCCESS) {
+        log_error("保存设置到闪存失败\r\n");
+    }
 }
 
 /**
@@ -43,29 +110,28 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
         break;
 
     case SETTINGS_CONFIG_SWITCH_SHOW_MIN:
-        *config_ptr = (settings_u32_t**)&settings.thermal.show_min;
+        *config_ptr = &settings.thermal.show_min;
         break;
 
     case SETTINGS_CONFIG_SWITCH_SHOW_CENTER:
-        *config_ptr = (settings_u32_t**)&settings.thermal.show_center;
+        *config_ptr = &settings.thermal.show_center;
         break;
     
     case SETTINGS_CONFIG_U32_GRADIENT_STYLE:
-        *config_ptr = (settings_u32_t**)&settings.thermal.gradient_style;
+        *config_ptr = &settings.thermal.gradient_style;
         break;
     
     case SETTINGS_CONFIG_U32_FPS:
-        *config_ptr = (settings_u32_t**)&settings.thermal.fps;
+        *config_ptr = &settings.thermal.fps;
         break;
 
     case SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM:
-        *config_ptr = (settings_u32_t**)&settings.thermal.show_histogram;
+        *config_ptr = &settings.thermal.show_histogram;
         break;
     
     default:
         log_warning("未知枚举[%d]\r\n",  config);
         return -1;
-        break;
     }
 
     return 0;
@@ -73,9 +139,20 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
 
 
 void settings_init() {
+    if (settings_mutex == NULL) {
+        settings_mutex = xSemaphoreCreateMutex();
+    }
+    flash_mutex_init();
+
     settings_load();
 
-    if(settings.magic == SETTINGS_MAGIC) return;
+    if (settings.magic == SETTINGS_MAGIC) {
+        if (settings_sanitize()) {
+            log_warning("检测到越界设置项，已修复并回写闪存\r\n");
+            settings_save();
+        }
+        return;
+    }
 
     //初次执行，写入默认设置
     log_info("初次运行，向闪存写入默认设置\r\n");
@@ -84,26 +161,43 @@ void settings_init() {
 }
 
 void settings_reset() {
+    settings_lock();
     settings = default_settings;
     settings_save();
+    settings_unlock();
 }
 
 
 settings_u32_t settings_get_config(settings_config_t config)
 {
     settings_u32_t* config_ptr = 0;
-    get_config_ptr(&config_ptr, config);
+    settings_u32_t val = 0;
 
-    return *config_ptr;
+    settings_lock();
+    if (get_config_ptr(&config_ptr, config) == 0 && config_ptr != NULL) {
+        val = *config_ptr;
+    }
+    settings_unlock();
+
+    return val;
 }
 
 
 void settings_set_config(settings_config_t config,   settings_u32_t data) {
     settings_u32_t* config_ptr = 0;
-    get_config_ptr(&config_ptr, config);
 
-    *config_ptr = data;
+    if (!is_valid_config_value(config, data)) {
+        log_warning("设置参数越界被拒绝: config=%d, data=%lu\r\n", config, (unsigned long)data);
+        return;
+    }
 
-    settings_save();
+    settings_lock();
+    if (get_config_ptr(&config_ptr, config) == 0 && config_ptr != NULL) {
+        if (*config_ptr != data) {
+            *config_ptr = data;
+            settings_save();
+        }
+    }
+    settings_unlock();
 }
 

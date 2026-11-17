@@ -38,7 +38,7 @@ int32_t image_save(char* path,  void* data) {
 
 static void stbi_write_cb(void *context, void *data, int size) {
     FRESULT fr;
-    int bw;
+    UINT bw;
     FIL* file = (FIL*)context;
 
     fr = f_write(file,  data,  size,  &bw);
@@ -103,7 +103,7 @@ char* image_get_last() {
     FILINFO fno;
     uint16_t count = 0;
     
-    if(current >= total-1) return NULL;
+    if(total == 0 || current >= total-1) return NULL;
     current++;
 
     fr = f_findfirst(&dir, &fno, "/", "*.bmp");

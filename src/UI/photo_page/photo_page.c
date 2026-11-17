@@ -8,12 +8,12 @@
 
 static void photo_layer_delete_event_cb(lv_event_t * e);
 static void carousel_clicked_event_cb(lv_event_t * e);
-static void back_btn_event_cb(lv_event_t * e);
+__attribute__((unused)) static void back_btn_event_cb(lv_event_t * e);
 static void anim_y_cb(void * var, int32_t v);
 
 
 static uint8_t img_dsc_data[32*24*2] = {0};
-static lv_img_dsc_t img_dsc = {
+__attribute__((unused)) static lv_img_dsc_t img_dsc = {
   .header.cf = LV_COLOR_FORMAT_RGB565,
   .header.magic = LV_IMAGE_HEADER_MAGIC,
   .header.w = 32,
@@ -26,10 +26,10 @@ static lv_obj_t *photo_layer;
 static lv_group_t *photo_layer_group;
 
 void create_photo() {
-    DIR dir;
-    FRESULT res;
-    FILINFO fno;
-    char *image_path;
+    __attribute__((unused)) DIR dir;
+    __attribute__((unused)) FRESULT res;
+    __attribute__((unused)) FILINFO fno;
+    __attribute__((unused)) char *image_path;
 
     photo_layer = lv_obj_create(NULL);
     lv_obj_add_event_cb(photo_layer, photo_layer_delete_event_cb, LV_EVENT_DELETE, NULL);
@@ -58,14 +58,17 @@ void create_photo() {
 }
 
 static void photo_layer_delete_event_cb(lv_event_t * e) {
+    (void)e;
     lv_group_delete(photo_layer_group);
 }
 
 static void back_btn_event_cb(lv_event_t * e) {
+    (void)e;
     create_task_thermal_UI();
 }
 
 static void carousel_clicked_event_cb(lv_event_t * e)  {
+    (void)e;
     create_menu();
 }
 

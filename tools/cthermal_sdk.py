@@ -168,7 +168,6 @@ class WinUSBTransport:
                         ):
                             path_str = detail.DevicePath
                             if vid_tag in path_str.lower() and pid_tag in path_str.lower():
-                                self.setupapi.SetupDiDestroyDeviceInfoList(h_devs)
                                 return path_str
             finally:
                 self.setupapi.SetupDiDestroyDeviceInfoList(h_devs)
@@ -271,9 +270,9 @@ class CThermalClient:
         if not self.transport.write_pipe(0x05, req):
             raise RuntimeError("发送 PING 请求失败。")
         resp = self.transport.read_pipe(0x85, 64)
-        if len(resp) < 10:
+        if len(resp) < 11:
             raise RuntimeError(f"PING 响应长度不足: {len(resp)} 字节")
-        magic0, magic1, cmd, status, width, height, pixfmt, ver_maj, ver_min = struct.unpack("<BBBBHBBBB", resp[:10])
+        magic0, magic1, cmd, status, width, height, pixfmt, ver_maj, ver_min = struct.unpack("<BBBBHHBBB", resp[:11])
         if magic0 != 0xAA or magic1 != 0x55 or cmd != 0x01 or status != 0:
             raise RuntimeError(f"PING 响应异常: magic=0x{magic0:02X}{magic1:02X}, status={status}")
         return {

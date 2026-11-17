@@ -16,7 +16,7 @@ static dropdown_select_cb_t select_callback;
 
 static lv_style_t style_overlay;
 static lv_style_t style_window;
-static lv_style_t style_title;
+__attribute__((unused)) static lv_style_t style_title;
 static lv_style_t style_item;
 static lv_style_t style_item_focus;
 static lv_style_t style_item_selected;
@@ -32,6 +32,7 @@ static void close_dropdown(void) {
 }
 
 void dropdown_select_show(lv_obj_t *parent, const char *options, uint32_t selected, dropdown_select_cb_t on_select) {
+    (void)parent;
     if (root != NULL) return;
 
     init_styles();

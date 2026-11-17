@@ -91,6 +91,11 @@ static card_state_t get_card_state() {
     return state;
 }
 
+static void format_dialog_async_cb(void *user_data) {
+    (void)user_data;
+    show_format_SDcard_dialog();
+}
+
 static void card_inserted_handle() {
     FRESULT fr;
 
@@ -104,14 +109,20 @@ static void card_inserted_handle() {
 
         log_info("usb_reset\r\n");
         usbd_reset();
+
+        status_bar_updata_sd_card_ico(true);
     } else if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
-        show_format_SDcard_dialog();
-    } else if (fr != FR_OK){
+        is_mounted = false;
+        status_bar_updata_sd_card_ico(false);
+        lv_lock();
+        lv_async_call(format_dialog_async_cb, NULL);
+        lv_unlock();
+    } else {
         log_warning("sd卡挂载失败[%d]\r\n", fr);
+        is_mounted = false;
+        status_bar_updata_sd_card_ico(false);
     }
-
-    status_bar_updata_sd_card_ico(true);
 }
 
 static void card_removed_handle() {

@@ -13,42 +13,53 @@ static void Settings_button_event_cb();
 static void Photos_button_event_cb();
 static void scroll_event_cb(lv_event_t * e);
 
+static void menu_delete_event_cb(lv_event_t * e);
+
 static void anim_x_cb(void * var, int32_t v);
 
 
 
 static lv_obj_t * menu_layer = NULL;
+static lv_group_t* group = NULL;
 static lv_group_t* last_group = NULL;
 
 
 
 void create_menu()
 {
+    if (menu_layer != NULL) return;
+
+    static bool style_inited = false;
     static lv_style_t style_menu_layer;
-    lv_style_set_radius(&style_menu_layer,  LV_RADIUS_CIRCLE);
-    lv_style_set_height(&style_menu_layer,  240);
-    lv_style_set_width(&style_menu_layer,  240);
-    lv_style_set_align(&style_menu_layer,  LV_ALIGN_LEFT_MID);
-    lv_style_set_x(&style_menu_layer,  -120);
-    // static lv_grad_dsc_t grad;
-    // const lv_color_t colors[2] = {lv_color_hsv_to_rgb(0,0,5),  lv_color_hsv_to_rgb(0,0,5)};
-    // const lv_opa_t opas[2] = {LV_OPA_90,  LV_OPA_0};
-    // const uint8_t fras[2] = {100 ,230};
-    // lv_gradient_init_stops(&grad,  colors,  opas,  fras,  2);
-    // lv_grad_radial_init(&grad,  LV_GRAD_CENTER,  LV_GRAD_CENTER,  LV_GRAD_RIGHT, LV_GRAD_BOTTOM, LV_GRAD_EXTEND_PAD);
-    // lv_style_set_bg_grad(&style_menu_layer,  &grad);
-    lv_style_set_border_opa(&style_menu_layer,  LV_OPA_0);
-    lv_style_set_bg_color(&style_menu_layer,  lv_color_hsv_to_rgb(0,0,5));
+    if (!style_inited) {
+        lv_style_init(&style_menu_layer);
+        lv_style_set_radius(&style_menu_layer,  LV_RADIUS_CIRCLE);
+        lv_style_set_height(&style_menu_layer,  240);
+        lv_style_set_width(&style_menu_layer,  240);
+        lv_style_set_align(&style_menu_layer,  LV_ALIGN_LEFT_MID);
+        lv_style_set_x(&style_menu_layer,  -120);
+        // static lv_grad_dsc_t grad;
+        // const lv_color_t colors[2] = {lv_color_hsv_to_rgb(0,0,5),  lv_color_hsv_to_rgb(0,0,5)};
+        // const lv_opa_t opas[2] = {LV_OPA_90,  LV_OPA_0};
+        // const uint8_t fras[2] = {100 ,230};
+        // lv_gradient_init_stops(&grad,  colors,  opas,  fras,  2);
+        // lv_grad_radial_init(&grad,  LV_GRAD_CENTER,  LV_GRAD_CENTER,  LV_GRAD_RIGHT, LV_GRAD_BOTTOM, LV_GRAD_EXTEND_PAD);
+        // lv_style_set_bg_grad(&style_menu_layer,  &grad);
+        lv_style_set_border_opa(&style_menu_layer,  LV_OPA_0);
+        lv_style_set_bg_color(&style_menu_layer,  lv_color_hsv_to_rgb(0,0,5));
+        style_inited = true;
+    }
 
     menu_layer = lv_obj_create(lv_scr_act());
+    lv_obj_null_on_delete(&menu_layer);
     lv_obj_add_style(menu_layer,  &style_menu_layer,  0);
     lv_obj_add_event_cb(menu_layer, scroll_event_cb, LV_EVENT_SCROLL, NULL);
+    lv_obj_add_event_cb(menu_layer, menu_delete_event_cb, LV_EVENT_DELETE, NULL);
     lv_obj_set_flex_flow(menu_layer,  LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(menu_layer,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
     lv_obj_set_scroll_snap_y(menu_layer,  LV_SCROLL_SNAP_CENTER);
     lv_obj_set_scrollbar_mode(menu_layer, LV_SCROLLBAR_MODE_OFF);
 
-    static lv_group_t* group;
     group = lv_group_create();
     
 
@@ -95,6 +106,16 @@ void create_menu()
 
 
 
+static void menu_delete_event_cb(lv_event_t * e)
+{
+    (void)e;
+    if (group != NULL) {
+        lv_group_delete(group);
+        group = NULL;
+    }
+    menu_layer = NULL;
+}
+
 static void delete_menu(lv_anim_t * a)
 {
     lv_obj_del(a->var);
@@ -102,6 +123,8 @@ static void delete_menu(lv_anim_t * a)
 }
 
 static void close_menu() {
+    if (menu_layer == NULL) return;
+
     lv_anim_t a;
     
     extern lv_indev_t * indev;

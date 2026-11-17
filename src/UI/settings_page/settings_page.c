@@ -67,7 +67,7 @@ void create_settings()
     list_item_date = create_list_item(card, "Date", "2026.03.01", LIST_ITEM_MODE_ARROW,  date_btn_event_cb);
 
     card = create_card(root);
-    list_item_time = create_list_item(card, "Reset", NULL, LIST_ITEM_MODE_PLAIN, reset_btn_event_cb);
+    create_list_item(card, "Reset", NULL, LIST_ITEM_MODE_PLAIN, reset_btn_event_cb);
 
     refresh_list_item_status_text();
 
@@ -85,15 +85,18 @@ void create_settings()
 }
 
 static void layer_delete_event_cb(lv_event_t * e) {
+    (void)e;
     lv_group_delete(layer_group);
 }
 
 static void back_btn_event_cb(lv_event_t * e)
 {
+    (void)e;
     create_task_thermal_UI();
 }
 
 static void thermal_overlay_btn_event_cb(lv_event_t * e) {
+    (void)e;
     create_thermal_overlay();
 }
 
@@ -114,10 +117,12 @@ static void style_btn_event_cb(lv_event_t *e) {
 }
 
 static void date_btn_event_cb(lv_event_t *e) {
+    (void)e;
     show_setting_date_window(layer);
 }
 
 static void time_btn_event_cb(lv_event_t *e) {
+    (void)e;
     show_setting_time_window(layer);
 }
 
@@ -129,6 +134,7 @@ static void reset_btn_dialog_confirm_cb() {
 }
 
 static void reset_btn_event_cb(lv_event_t *e) {
+    (void)e;
     confirm_dialog_show("Reset Settings?", "Your current preferences will be permanently erased and restored to factory defaults.", reset_btn_dialog_confirm_cb, NULL);
 }
 

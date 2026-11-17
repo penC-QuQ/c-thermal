@@ -68,6 +68,11 @@ void task_thermal(){
             MLX90640_init();
             continue;
         }
+
+        if(status < 0) {
+            vTaskDelay(pdMS_TO_TICKS(20));
+            continue;
+        }
         
         tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;
 
@@ -76,9 +81,13 @@ void task_thermal(){
         temp = temperature_get(mlx90640To,  768);
 
         //转换为16位灰度图像（同时进行坐标反转处理）
-        float k = ((1<<16) - 1)/(temp.max-temp.min);
+        float delta = temp.max - temp.min;
+        float k = (delta > 0.0001f) ? (((1 << 16) - 1) / delta) : 0.0f;
         for(uint32_t i=0; i<768; i++){
-            img_16bit[i/32*32 + (31 - i%32)] = (mlx90640To[i]-temp.min)*k;
+            float scaled = (mlx90640To[i] - temp.min) * k;
+            if(scaled < 0.0f) scaled = 0.0f;
+            if(scaled > 65535.0f) scaled = 65535.0f;
+            img_16bit[i/32*32 + (31 - i%32)] = (uint16_t)scaled;
         }
 
         Map_Gradient_Ramp(img_16bit, img_rgb_24bit);
@@ -100,16 +109,23 @@ void task_thermal(){
         
         
 
-        //vTaskDelay(20);
+        vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
 
 
 static void MLX90640_init() {
     eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
+    if(eeMLX90640 == NULL) {
+        log_error("MLX90640 EEPROM 内存申请失败\r\n");
+        return;
+    }
     status = MLX90640_DumpEE (0x66, eeMLX90640);   
-    status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+    if(status == 0) {
+        status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+    }
     vPortFree(eeMLX90640);
+    eeMLX90640 = NULL;
     MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
 }
 

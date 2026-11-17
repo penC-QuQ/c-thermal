@@ -83,6 +83,7 @@ static void system_init() {
 
 //堆栈溢出挂钩函数
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName ){
+    (void)xTask;
     log_error("Stack Overflow   task:  %s,\r\n",pcTaskName);
     while(1);
 }
@@ -93,6 +94,7 @@ void vApplicationTickHook(){
 
 void usb_dc_low_level_init(uint8_t busid)
 {
+    (void)busid;
     gpio_init_type gpio_init_struct;
 
 
@@ -134,6 +136,7 @@ void usb_dc_low_level_init(uint8_t busid)
 
 void usb_dc_low_level_deinit(uint8_t busid)
 {
+    (void)busid;
     nvic_irq_disable(OTGFS1_IRQn);
     crm_periph_clock_enable(CRM_OTGFS1_PERIPH_CLOCK, FALSE);
     usb_disconnect(OTG1_GLOBAL);

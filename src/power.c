@@ -158,6 +158,7 @@ static void Power_Key_Click()
 }
 
 void async_call_cb(void* val) {
+    (void)val;
     extern lv_indev_t * indev;
     lv_group_t* group = lv_indev_get_group(indev);
     lv_obj_t* obj =  lv_group_get_focused(group);

@@ -7,6 +7,7 @@
 static void init_styles();
 static void cancel_event_cb(lv_event_t * e);
 static void confirm_event_cb(lv_event_t *e);
+static void root_delete_event_cb(lv_event_t * e);
 static void roller_value_changed_event_cb(lv_event_t * e);
 
 static void anim_y_cb(void * var, int32_t v);
@@ -29,9 +30,13 @@ void show_setting_date_window(lv_obj_t *parent) {
     lv_obj_t *button;
     lv_obj_t *label;
 
+    if (root != NULL) return;
+
     init_styles();
 
     root = lv_obj_create(parent);
+    lv_obj_null_on_delete(&root);
+    lv_obj_add_event_cb(root, root_delete_event_cb, LV_EVENT_DELETE, NULL);
     lv_obj_set_size(root, lv_pct(100), lv_pct(100));
     lv_obj_remove_style_all(root);
     lv_obj_add_style(root, &style_root, LV_STATE_DEFAULT);
@@ -142,14 +147,24 @@ static void init_styles() {
     is_style_inited = true;
 }
 
+static void root_delete_event_cb(lv_event_t * e) {
+    (void)e;
+    if (group != NULL) {
+        lv_group_delete(group);
+        group = NULL;
+    }
+    root = NULL;
+}
+
 static void cancel_event_cb(lv_event_t * e) {
+    (void)e;
     extern lv_indev_t * indev;
     lv_indev_set_group(indev,  last_group);
-    lv_group_delete(group);
     lv_obj_delete(root);
 }
 
 static void confirm_event_cb(lv_event_t *e) {
+    (void)e;
     uint16_t year = lv_roller_get_selected(roller_year);
     uint16_t month = lv_roller_get_selected(roller_month) + 1;
     uint16_t day = lv_roller_get_selected(roller_day) + 1;
@@ -159,7 +174,7 @@ static void confirm_event_cb(lv_event_t *e) {
     lv_obj_t *parent = lv_obj_get_parent(root);
     lv_result_t res = lv_obj_send_event(parent, LV_EVENT_REFRESH, NULL);
     if(res != LV_RESULT_OK) {
-        log_error("·¢ËÍË¢ĞÂÊÂ¼şÊ§°Ü\r\n");
+        log_error("å‘é€åˆ·æ–°äº‹ä»¶å¤±è´¥\r\n");
     }
 
     extern lv_indev_t * indev;
@@ -175,7 +190,7 @@ static char* generate_day_options(uint8_t max_day, char *buffer, size_t buffer_s
         offset += len;
         if (offset >= buffer_size - 1) break;
     }
-    // ÒÆ³ı×îºóÒ»¸ö»»ĞĞ·û
+    // ç§»é™¤æœ€åä¸€ä¸ªæ¢è¡Œç¬¦
     if (offset > 0) {
         buffer[offset - 1] = '\0';
     }
@@ -193,7 +208,7 @@ static uint8_t get_days_in_month(int year, int month) {
         return 31;
     }
     
-    // 2ÔÂĞèÒªÅĞ¶ÏÈòÄê
+    // 2æœˆéœ€è¦åˆ¤æ–­é—°å¹´
     if (month == 2 && is_leap_year(year)) {
         return 29;
     }
@@ -216,7 +231,7 @@ static void update_day_options() {
 static void roller_value_changed_event_cb(lv_event_t * e) {
     lv_obj_t * roller = lv_event_get_target(e);
     
-    // µ±Äê»òÔÂ¸Ä±äÊ±£¬¸üĞÂÈÕµÄÑ¡Ïî
+    // å½“å¹´æˆ–æœˆæ”¹å˜æ—¶ï¼Œæ›´æ–°æ—¥çš„é€‰é¡¹
     if (roller == roller_year || roller == roller_month) {
         update_day_options();
     }

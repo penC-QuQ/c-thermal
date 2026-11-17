@@ -35,6 +35,8 @@ typedef enum {
 
 
 void Soft_I2C_Init();
+void Soft_I2C_Lock(void);
+void Soft_I2C_Unlock(void);
 //void I2C_SCL_OUTPUT(I2C_Bus_Status_t status);
 //void I2C_SDA_OUTPUT(I2C_Bus_Status_t status);
 //GPIO_PinState I2C_SDA_Read();

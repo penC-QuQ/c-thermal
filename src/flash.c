@@ -24,6 +24,9 @@
 
 #include "at32f435_437_board.h"
 #include "flash.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
+#include "task.h"
 
 /** @addtogroup AT32F435_periph_examples
   * @{
@@ -40,6 +43,31 @@
 #endif
 
 uint16_t flash_buf[SECTOR_SIZE / 2];
+static SemaphoreHandle_t flash_mutex = NULL;
+
+void flash_mutex_init(void)
+{
+  if(flash_mutex == NULL)
+  {
+    flash_mutex = xSemaphoreCreateMutex();
+  }
+}
+
+static void flash_mutex_lock(void)
+{
+  if((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (flash_mutex != NULL))
+  {
+    xSemaphoreTake(flash_mutex, portMAX_DELAY);
+  }
+}
+
+static void flash_mutex_unlock(void)
+{
+  if((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (flash_mutex != NULL))
+  {
+    xSemaphoreGive(flash_mutex);
+  }
+}
 
 /**
   * @brief  read data using halfword mode
@@ -94,7 +122,12 @@ error_status flash_write(uint32_t write_addr, uint16_t *p_buffer, uint16_t num_w
   uint16_t sector_remain;
   uint16_t i;
   flash_status_type status = FLASH_OPERATE_DONE;
- 
+  error_status result = SUCCESS;
+
+  if((p_buffer == NULL) || (num_write == 0) || (write_addr < FLASH_BASE))
+    return ERROR;
+
+  flash_mutex_lock();
   flash_unlock();
   offset_addr = write_addr - FLASH_BASE;
   sector_position = offset_addr / SECTOR_SIZE;
@@ -118,21 +151,33 @@ error_status flash_write(uint32_t write_addr, uint16_t *p_buffer, uint16_t num_w
       if((status == FLASH_PROGRAM_ERROR) || (status == FLASH_EPP_ERROR))
         flash_flag_clear(FLASH_PRGMERR_FLAG | FLASH_EPPERR_FLAG);
       else if(status == FLASH_OPERATE_TIMEOUT)
-        return ERROR;
+      {
+        result = ERROR;
+        break;
+      }
       status = flash_sector_erase(sector_position * SECTOR_SIZE + FLASH_BASE);
       if(status != FLASH_OPERATE_DONE)
-        return ERROR;
+      {
+        result = ERROR;
+        break;
+      }
       for(i = 0; i < sector_remain; i++)
       {
         flash_buf[i + sector_offset] = p_buffer[i];
       }
       if(flash_write_nocheck(sector_position * SECTOR_SIZE + FLASH_BASE, flash_buf, SECTOR_SIZE / 2) != SUCCESS)
-        return ERROR;
+      {
+        result = ERROR;
+        break;
+      }
     }
     else
     {
       if(flash_write_nocheck(write_addr, p_buffer, sector_remain) != SUCCESS)
-        return ERROR;
+      {
+        result = ERROR;
+        break;
+      }
     }
     if(num_write == sector_remain)
       break;
@@ -150,7 +195,8 @@ error_status flash_write(uint32_t write_addr, uint16_t *p_buffer, uint16_t num_w
     }
   }
   flash_lock();
-  return SUCCESS;
+  flash_mutex_unlock();
+  return result;
 }
 
 

@@ -4,6 +4,11 @@
 
 
 #include "soft_i2c.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
+#include "task.h"
+
+static SemaphoreHandle_t soft_i2c_mutex = NULL;
 
 /**
   * @brief  初始化软I2C
@@ -11,6 +16,10 @@
   */
 void Soft_I2C_Init(){
     gpio_init_type gpio_init_struct;
+
+    if(soft_i2c_mutex == NULL){
+        soft_i2c_mutex = xSemaphoreCreateMutex();
+    }
 
     /**********使能GPIO时钟**********/
     crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK,TRUE);
@@ -110,6 +119,18 @@ void I2C_WriteByte(uint8_t byte){
    }
 }
 
+void Soft_I2C_Lock(void){
+    if((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (soft_i2c_mutex != NULL)){
+        xSemaphoreTake(soft_i2c_mutex, portMAX_DELAY);
+    }
+}
+
+void Soft_I2C_Unlock(void){
+    if((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (soft_i2c_mutex != NULL)){
+        xSemaphoreGive(soft_i2c_mutex);
+    }
+}
+
 /**
   * @brief  I2C写地址
   * @param  address 设备地址
@@ -117,7 +138,7 @@ void I2C_WriteByte(uint8_t byte){
   * @retval None
   */
 void I2C_WriteAddress(uint8_t address,  I2C_RW_t rw){
-  uint8_t byte;
+  uint8_t byte = 0;
 
   //修改address的最后一位
   if(rw == I2C_RW_WRITE){

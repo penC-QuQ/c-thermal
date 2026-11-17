@@ -39,20 +39,20 @@
 
 
 /* delay variable */
-static __IO uint32_t fac_us;
-static __IO uint32_t fac_ms;
+__attribute__((unused)) static __IO uint32_t fac_us;
+__attribute__((unused)) static __IO uint32_t fac_ms;
 
 /* support printf function, usemicrolib is unnecessary */
 #if (__ARMCC_VERSION > 6000000)
   __asm (".global __use_no_semihosting\n\t");
   void _sys_exit(int x)
   {
-    x = x;
+    (void)x;
   }
   /* __use_no_semihosting was requested, but _ttywrch was */
   void _ttywrch(int ch)
   {
-    ch = ch;
+    (void)ch;
   }
   FILE __stdout;
 #else
@@ -88,6 +88,7 @@ static __IO uint32_t fac_ms;
   */
 PUTCHAR_PROTOTYPE
 {
+  (void)f;
   while(usart_flag_get(PRINT_UART, USART_TDBE_FLAG) == RESET);
   usart_data_transmit(PRINT_UART, (uint16_t)ch);
   while(usart_flag_get(PRINT_UART, USART_TDC_FLAG) == RESET);

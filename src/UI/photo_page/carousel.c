@@ -37,6 +37,8 @@ static void img_delete_event_cb(lv_event_t * e) {
 static lv_obj_t* create_img(char *image_path) {
     lv_obj_t* img;
 
+    if(image_path == NULL) return NULL;
+
     lv_obj_t *img_container = lv_obj_create(carousel);
     lv_obj_set_size(img_container,  4*32,  4*24);
     lv_obj_align(img_container,  LV_ALIGN_CENTER,  0,  0);
@@ -80,6 +82,14 @@ lv_obj_t * carousel_creat(lv_obj_t* parent) {
     num = lv_label_create(carousel);
 
     image_path = image_get_next();
+    if(image_path == NULL) {
+        lv_obj_t *empty_label = lv_label_create(carousel);
+        lv_label_set_text(empty_label, "No photos");
+        lv_label_set_text(num, "0/0");
+        img = NULL;
+        return carousel;
+    }
+
     img = create_img(image_path);
 
     lv_label_set_text_fmt(num, "%d/%d", image_get_current(), image_get_total());
@@ -95,7 +105,9 @@ void carousel_next() {
     image_path = image_get_next();
     if(image_path == NULL) return;
 
-    lv_obj_delete(img);
+    if(img != NULL) {
+        lv_obj_delete(img);
+    }
     img = create_img(image_path);
     lv_label_set_text_fmt(num, "%d/%d", image_get_current(), image_get_total());
 }
@@ -108,7 +120,9 @@ void carousel_last() {
     image_path = image_get_last();
     if(image_path == NULL) return;
 
-    lv_obj_delete(img);
+    if(img != NULL) {
+        lv_obj_delete(img);
+    }
     img = create_img(image_path);
     lv_label_set_text_fmt(num, "%d/%d", image_get_current(), image_get_total());
 }

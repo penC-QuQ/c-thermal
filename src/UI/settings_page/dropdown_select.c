@@ -73,6 +73,7 @@ void dropdown_select_show(lv_obj_t *parent, const char *options, uint32_t select
     lv_memcpy(opts_buf, options, opts_len + 1);
 
     uint32_t idx = 0;
+    lv_obj_t *btn_selected = NULL;
     char *token = opts_buf;
     while (token && *token) {
         /* 找到下一个 '\n' */
@@ -90,6 +91,7 @@ void dropdown_select_show(lv_obj_t *parent, const char *options, uint32_t select
         /* 选中项高亮 */
         if (idx == selected) {
             lv_obj_add_style(btn, &style_item_selected, LV_STATE_DEFAULT);
+            btn_selected = btn;
         }
 
         /* 存储索引到 user_data */
@@ -120,6 +122,11 @@ void dropdown_select_show(lv_obj_t *parent, const char *options, uint32_t select
     lv_obj_center(lbl_cancel);
 
     lv_free(opts_buf);
+
+    if (btn_selected != NULL) {
+        lv_group_focus_obj(btn_selected);
+        lv_obj_scroll_to_view_recursive(btn_selected, LV_ANIM_OFF);
+    }
 
     /* 弹出动画 */
     lv_anim_t a;

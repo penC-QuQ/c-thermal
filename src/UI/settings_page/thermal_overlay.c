@@ -57,6 +57,8 @@ void create_thermal_overlay() {
 
     refresh_list_item_status_text();
 
+    list_item_sync_focus_view(layer_group);
+
     lv_screen_load_anim(layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
     lv_anim_t a;

@@ -179,3 +179,13 @@ bool list_item_get_switch_state(lv_obj_t *list_item) {
     list_item_data_t *data = (list_item_data_t*)lv_obj_get_user_data(list_item);
     return lv_obj_has_state(data->sw, LV_STATE_CHECKED);
 }
+
+// 页面创建完成后调用：把当前焦点项立刻滚入视野，避免首帧视图与焦点不一致
+void list_item_sync_focus_view(lv_group_t *group) {
+    if(group == NULL) return;
+
+    lv_obj_t *focused = lv_group_get_focused(group);
+    if(focused == NULL) return;
+
+    lv_obj_scroll_to_view_recursive(focused, LV_ANIM_OFF);
+}

@@ -31,8 +31,8 @@
   - **函数**：应用与 UI 模块多用 `snake_case` 并带模块前缀（如 `settings_get_config`、`snackbar_show`、`status_bar_create`），底层外设与部分图像接口使用 `PascalCase_Snake`（如 `Power_Init`、`Encoder_SetState`、`Scale_Image`）；FreeRTOS 任务函数以 `task_` 开头（如 `task_thermal`、`task_sd`）。
   - **文件内私有函数与回调**：统一加 `static`；LVGL 事件、动画、定时器回调以 `_cb` 结尾（如 `back_btn_event_cb`、`anim_y_cb`、`timer_anim_end_cb`）。
 - **注释与日志**：
-  - 注释与日志信息使用中文；关键接口与内部辅助函数可使用 Doxygen 块注释（`/** @brief ... @param ... @return ... */`），行内 `//` 注释说明硬件约束或“为什么”这样写。
-  - 串口日志统一使用 `src/log.h` 的 `log_info`、`log_warning`、`log_error`、`log_printf`，行尾使用 `\r\n`。
+  - **尽量基本不写注释**：新代码默认不写注释，不要用 Doxygen 块注释（`/** @brief ... */`），也不逐行解释“这段在做什么”。只允许两类：函数顶端一行简短中文注释说明该函数的作用；硬件时序约束、LVGL 非常规行为、绕开某个 bug 这类必须交代“为什么”的一句 `//` 注释。已有注释保持不动（见「不删除」原则）。
+  - 串口日志统一使用 `src/log.h` 的 `log_info`、`log_warning`、`log_error`、`log_printf`，行尾使用 `\r\n`；日志信息使用中文。
 - **并发与 LVGL 约定**：
   - 在非 `task_lvgl` 的任务中操作 LVGL 对象时，必须用 `lv_lock()` / `lv_unlock()` 成对加锁。
   - 页面切换通过 `lv_screen_load_anim(..., true)` 自动释放旧页面；页面私有 `lv_group_t` 在 `LV_EVENT_DELETE` 回调中调用 `lv_group_delete()` 清理。

@@ -17,4 +17,6 @@ void list_item_set_status_text(lv_obj_t *list_item, const char *status_text);
 void list_item_set_switch_state(lv_obj_t *list_item, bool state);
 bool list_item_get_switch_state(lv_obj_t *list_item);
 
+void list_item_sync_focus_view(lv_group_t *group);
+
 #endif

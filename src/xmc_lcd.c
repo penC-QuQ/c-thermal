@@ -86,10 +86,10 @@ static void lcd_backlight_init(uint16_t frequency) {
   tmr_output_enable(TMR5, TRUE);
   tmr_counter_enable(TMR5, TRUE);
 
-  lcd_backlight_set_brightness(100);
+  lcd_backlight_set_brightness(500);
 }
 
-static uint16_t current_backlight_brightness = 100;
+static uint16_t current_backlight_brightness = 500;
 
 /**
  * @brief  设置LCD背光亮度

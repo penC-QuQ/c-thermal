@@ -332,6 +332,10 @@ void usb_protocol_poll(void)
                     status = 1;
                 } else {
                     lcd_backlight_set_brightness((uint16_t)value);
+                    settings_set_config(SETTINGS_CONFIG_U32_BRIGHTNESS, value);
+                    lv_lock();
+                    lv_obj_send_event(lv_screen_active(), LV_EVENT_REFRESH, NULL);
+                    lv_unlock();
                 }
             } else if (param_id == 9) {
                 float e_val;
@@ -343,6 +347,7 @@ void usb_protocol_poll(void)
                 }
             } else if (param_id == 10) {
                 settings_reset();
+                lcd_backlight_set_brightness((uint16_t)settings_get_config(SETTINGS_CONFIG_U32_BRIGHTNESS));
                 lv_lock();
                 lv_obj_send_event(lv_screen_active(), LV_EVENT_REFRESH, NULL);
                 lv_unlock();

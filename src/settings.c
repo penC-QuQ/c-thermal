@@ -10,10 +10,13 @@
 #define SETTINGS_SAVE_ADDER (0x08000000 + 0x7F000)
 #define SETTINGS_MAGIC 0xAABBCC67
 #define SETTINGS_FPS_MAX 7U
+#define SETTINGS_BRIGHTNESS_MAX 1000U
+#define SETTINGS_BRIGHTNESS_DEFAULT 500U
 
 const settings_t default_settings = {
     .magic = SETTINGS_MAGIC,
     .thermal.fps = 0x04,
+    .brightness = SETTINGS_BRIGHTNESS_DEFAULT,
 };
 
 static settings_t settings = default_settings;
@@ -42,6 +45,8 @@ static bool is_valid_config_value(settings_config_t config, settings_u32_t data)
         return (data <= GRADIENT_STYLE_BLACK_HOT);
     case SETTINGS_CONFIG_U32_FPS:
         return (data <= SETTINGS_FPS_MAX);
+    case SETTINGS_CONFIG_U32_BRIGHTNESS:
+        return (data <= SETTINGS_BRIGHTNESS_MAX);
     default:
         return false;
     }
@@ -72,6 +77,10 @@ static bool settings_sanitize(void) {
     }
     if (settings.thermal.fps > SETTINGS_FPS_MAX) {
         settings.thermal.fps = default_settings.thermal.fps;
+        changed = true;
+    }
+    if (settings.brightness > SETTINGS_BRIGHTNESS_MAX) {
+        settings.brightness = default_settings.brightness;
         changed = true;
     }
     return changed;
@@ -127,6 +136,10 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
 
     case SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM:
         *config_ptr = &settings.thermal.show_histogram;
+        break;
+
+    case SETTINGS_CONFIG_U32_BRIGHTNESS:
+        *config_ptr = &settings.brightness;
         break;
     
     default:

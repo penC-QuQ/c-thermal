@@ -65,6 +65,7 @@ static void system_init() {
 
     lv_init();
     lv_port_disp_init(); 
+    lcd_backlight_set_brightness((uint16_t)settings_get_config(SETTINGS_CONFIG_U32_BRIGHTNESS));
 
 
     // 配置输入设备拨轮

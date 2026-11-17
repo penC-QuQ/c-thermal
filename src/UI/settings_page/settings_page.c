@@ -4,6 +4,7 @@
 #include "snackbar.h"
 #include "date.h"
 #include "time.h"
+#include "brightness.h"
 #include "rtc.h"
 #include "card_list.h"
 #include "dropdown_select.h"
@@ -20,6 +21,7 @@ static void back_btn_event_cb(lv_event_t * e);
 static void thermal_overlay_btn_event_cb(lv_event_t * e);
 static void style_btn_event_cb(lv_event_t *e);
 static void fps_btn_event_cb(lv_event_t *e);
+static void brightness_btn_event_cb(lv_event_t *e);
 static void date_btn_event_cb(lv_event_t *e);
 static void time_btn_event_cb(lv_event_t *e);
 static void reset_btn_event_cb(lv_event_t *e);
@@ -31,7 +33,7 @@ static void anim_y_cb(void * var, int32_t v);
 static lv_obj_t *layer;
 static lv_group_t *layer_group;
 
-static lv_obj_t *list_item_back, *list_item_thermal_overlay, *list_item_style, *list_item_fps, *list_item_time, *list_item_date;
+static lv_obj_t *list_item_back, *list_item_thermal_overlay, *list_item_style, *list_item_fps, *list_item_brightness, *list_item_time, *list_item_date;
 
 void create_settings()
 {
@@ -63,6 +65,7 @@ void create_settings()
     list_item_fps = create_list_item(card, "FPS", "8", LIST_ITEM_MODE_ARROW, fps_btn_event_cb);
 
     card = create_card(root);
+    list_item_brightness = create_list_item(card, "Brightness", "50%", LIST_ITEM_MODE_ARROW, brightness_btn_event_cb);
     list_item_time = create_list_item(card, "Time", "12:00", LIST_ITEM_MODE_ARROW, time_btn_event_cb);
     list_item_date = create_list_item(card, "Date", "2026.03.01", LIST_ITEM_MODE_ARROW,  date_btn_event_cb);
 
@@ -114,6 +117,11 @@ static void style_btn_event_cb(lv_event_t *e) {
     lv_obj_t *parent = lv_event_get_target_obj(e);
     uint32_t cur = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
     dropdown_select_show(parent, style_options, cur, on_style_selected);
+}
+
+static void brightness_btn_event_cb(lv_event_t *e) {
+    (void)e;
+    show_setting_brightness_window(layer);
 }
 
 static void date_btn_event_cb(lv_event_t *e) {
@@ -191,6 +199,11 @@ static void refresh_list_item_status_text() {
     if(fps_idx < sizeof(fps_names)/sizeof(fps_names[0])) {
         list_item_set_status_text(list_item_fps, fps_names[fps_idx]);
     }
+
+    /* 刷新 Brightness 状态文本 */
+    uint32_t brightness = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_BRIGHTNESS);
+    snprintf(buffer, sizeof(buffer), "%lu%%", (unsigned long)((brightness + 5U) / 10U));
+    list_item_set_status_text(list_item_brightness, buffer);
 }
 
 

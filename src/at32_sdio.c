@@ -885,12 +885,20 @@ sd_error_status_type sd_deselect_select(uint32_t addr)
   * @param  buf: pointer to data buffer read or write.
   * @retval sd_error_status_type: sd card error code.
   */
+
+/* 数据阶段的软件等待上限。
+   正常一块 512 B 在 24 MHz / 4 bit 下只要几十微秒，这里留十几毫秒已经极宽松。
+   原来用的是 SDIO_DATATIMEOUT(0xFFFFFFFF)：卡一旦不响应，就会在持着 sdio_mutex
+   的状态下空转几十秒；主机 SCSI 7.3 s 超时后整笔 64 KB 读直接失败，用户看到的就是
+   「G: 盘卡住几分钟」。收成有界之后，同样的故障变成「十几毫秒 + 一次 sd_init 恢复」，
+   再由上层重试，主机基本看不到失败。 */
+#define SD_DATA_SW_TIMEOUT 1000000u
 sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_init_t, \
                                             sdio_data_struct_type* sdio_data_init_t, uint32_t *buf)
 {
   sd_error_status_type status = SD_OK;
   uint32_t count = 0;
-  uint32_t timeout = SDIO_DATATIMEOUT;
+  uint32_t timeout = SD_DATA_SW_TIMEOUT;
   uint32_t length = 0;
 
   if(buf == NULL)
@@ -1082,7 +1090,7 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
        !(SDIOx->sts & (SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_RXERRO_FLAG | SDIO_TXERRU_FLAG | SDIO_SBITERR_FLAG)) &&
        (sdio_data_init_t->transfer_direction == SDIO_DATA_TRANSFER_TO_CONTROLLER))
     {
-      uint32_t dma_wait = SDIO_DATATIMEOUT;
+      uint32_t dma_wait = SD_DATA_SW_TIMEOUT;
       while((DMA2_CHANNEL4->dtcnt != 0) && dma_wait)
       {
         dma_wait--;
@@ -1100,35 +1108,35 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
       return SD_DATA_TIMEOUT;
     }
 
+    /* 数据错误不再提前 return：必须走统一的收尾（发 CMD12 + 复位数据状态机），
+       否则 SDIO 数据通路和卡都会停留在传输中状态，之后每一笔命令都失败且无法自恢复 */
     if(sdio_flag_get(SDIOx, SDIO_DTTIMEOUT_FLAG) != RESET)
     {
-      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
-      return SD_DATA_TIMEOUT;
+      status = SD_DATA_TIMEOUT;
     }
     else if(sdio_flag_get(SDIOx, SDIO_DTFAIL_FLAG) != RESET)
     {
-      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
-      return SD_DATA_FAIL;
+      status = SD_DATA_FAIL;
     }
     else if(sdio_flag_get(SDIOx, SDIO_RXERRO_FLAG) != RESET)
     {
-      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
-      return SD_RX_OVERRUN;
+      status = SD_RX_OVERRUN;
     }
     else if(sdio_flag_get(SDIOx, SDIO_TXERRU_FLAG) != RESET)
     {
-      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
-      return SD_TX_UNDERRUN;
+      status = SD_TX_UNDERRUN;
     }
     else if(sdio_flag_get(SDIOx, SDIO_SBITERR_FLAG) != RESET)
     {
-      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
-      return SD_START_BIT_ERR;
+      status = SD_START_BIT_ERR;
     }
 
-    if((stop_flag == 1) && (sdio_flag_get(SDIOx, SDIO_DTCMPL_FLAG) != RESET) && (transfer_end == 0))
+    if(stop_flag == 1)
     {
-      /* DMA 轮询等待模式下需发送 CMD12 结束多块传输 */
+      /* DMA 轮询等待模式下需发送 CMD12 结束多块传输；
+         SDK 未使能 SDIO1 中断，这是唯一的 CMD12 发送点，成功/失败都必须发 */
+      sd_error_status_type cmd12_status;
+
       sdio_cmd_init_t->argument = 0;
       sdio_cmd_init_t->cmd_index = SD_CMD_STOP_TRANSMISSION;
       sdio_cmd_init_t->rsp_type = SDIO_RESPONSE_SHORT;
@@ -1137,17 +1145,21 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
       sdio_command_config(SDIOx, sdio_cmd_init_t);
       sdio_command_state_machine_enable(SDIOx, TRUE);
 
-      status = command_rsp1_error(SD_CMD_STOP_TRANSMISSION);
-      if(status != SD_OK)
+      cmd12_status = command_rsp1_error(SD_CMD_STOP_TRANSMISSION);
+      if((status == SD_OK) && (cmd12_status != SD_OK))
       {
-        sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
-        return status;
+        /* 数据本身没错、只是 CMD12 没拿到 R1 时才上报，避免掩盖真实数据错误 */
+        status = cmd12_status;
       }
     }
 
+    /* 收尾：关数据状态机、清残留计数，保证下一次传输从干净状态开始 */
+    sdio_data_state_machine_enable(SDIOx, FALSE);
+    SDIOx->dtctrl = 0x0;
+    SDIOx->dtcnt = 0x0;
     sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
 
-    if(transfer_error != SD_OK)
+    if((transfer_error != SD_OK) && (status == SD_OK))
     {
       status = transfer_error;
     }
@@ -2083,8 +2095,11 @@ sd_error_status_type command_rsp1_error(uint8_t cmd)
 {
   uint32_t sts_reg = 0;
   uint32_t rsp_cmd = 0;
+  uint32_t timeout = SDIO_CMD0TIMEOUT;
 
-  while(1)
+  /* 有界等待：卡无响应时必须能返回，否则会永久卡在持 sdio_mutex 的任务里，
+     连带拍照、相册、USB MSC 三条通路一起死锁 */
+  while(timeout--)
   {
     sts_reg = SDIOx->sts;
 
@@ -2092,6 +2107,12 @@ sd_error_status_type command_rsp1_error(uint8_t cmd)
     {
       break;
     }
+  }
+
+  if((sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG)) == 0)
+  {
+    sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+    return SD_CMD_RSP_TIMEOUT;
   }
 
   if(sdio_flag_get(SDIOx, SDIO_CMDTIMEOUT_FLAG) != RESET)

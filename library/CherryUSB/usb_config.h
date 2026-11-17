@@ -76,6 +76,12 @@
 #define CONFIG_USBDEV_MSC_MAX_LUN 1
 #endif
 
+/* MSC 单次搬运粒度：主机一次 64 KB 读会被拆成 N 次往返（512 B → 128 次往返）。
+ * 真正拖慢吞吐的不是这里，而是 library/CherryUSB/usbd.c 里 MSC bulk 端点的
+ * wMaxPacketSize 曾被写成 8（应为 64），512 B 一笔要拆成 64 个小包。
+ * 这里保持 512：粒度 512 时 sd_read_disk() 走的是已验证的单块路径（CMD16+CMD17），
+ * 换成 2048 会切到 sd_mult_blocks_read()，而多块读路径仍有导致整卡卡死的缺陷，
+ * 等那条路径单独修好并且验证过再考虑放大粒度。 */
 #ifndef CONFIG_USBDEV_MSC_MAX_BUFSIZE
 #define CONFIG_USBDEV_MSC_MAX_BUFSIZE 512
 #endif

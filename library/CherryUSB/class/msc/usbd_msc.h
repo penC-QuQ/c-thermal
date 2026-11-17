@@ -28,6 +28,10 @@ void usbd_msc_notify_media_change(uint8_t busid);
 
 void usbd_msc_polling(uint8_t busid);
 
+/* MSC 是否还有数据阶段没搬完（事件待处理 / 正处于 DATA_IN、DATA_OUT）。
+ * 轮询任务据此决定要不要继续密集轮询，而不是回去阻塞等定时信号量。 */
+bool usbd_msc_is_busy(uint8_t busid);
+
 #ifdef __cplusplus
 }
 #endif

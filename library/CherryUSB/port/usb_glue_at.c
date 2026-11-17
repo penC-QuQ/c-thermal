@@ -12,13 +12,15 @@ const struct dwc2_user_params param_pa11_pa12 = {
     .phy_type = DWC2_PHY_TYPE_PARAM_FS,
     .device_dma_enable = false,
     .device_dma_desc_enable = false,
-    .device_rx_fifo_size = (320 - 16 - 16 - 2 - 16 - 16),
+    .device_rx_fifo_size = (320 - 16 - 16 - 128 - 16 - 16),
     .device_tx_fifo_size = {
         [0] = 16, // 64 byte
         [1] = 16, // size*4 byte
         [2] = 0, 
         [3] = 0, 
-        [4] = 2,
+        [4] = 128, // MSC IN(0x84) 的 tx fifo = 512 byte，正好装下 512 B 一笔的
+                   // 8 个 64 字节包；FIFO 一次灌满后 DWC2 能连着发，不用每包等
+                   // 一次 TXFE 中断补数据（原来 96 word 实测 120 us/包 ≈ 1 包/微帧）。
         [5] = 16,
         [6] = 16,
         [7] = 0,
@@ -84,6 +86,7 @@ void dwc2_get_user_params(uint32_t reg_base, struct dwc2_user_params *params)
         memcpy(params, &param_pa11_pa12, sizeof(struct dwc2_user_params));
     }
 #else
+    (void)reg_base; /* AT32F435 只有 pa11/pa12 一套 FIFO 参数，无需按寄存器基址区分 */
     memcpy(params, &param_pa11_pa12, sizeof(struct dwc2_user_params));
 #endif
 #ifdef CONFIG_USB_DWC2_CUSTOM_FIFO

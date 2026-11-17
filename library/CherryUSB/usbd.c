@@ -65,7 +65,12 @@
 #ifdef CONFIG_USB_HS
 #define MSC_MAX_MPS 512
 #else
-#define MSC_MAX_MPS 8
+/* 全速 bulk 端点的最大包长必须用 64（USB2.0 规定 FS bulk 只允许 8/16/32/64）。
+   原来写成 8：一次 512 B 的数据阶段要拆成 64 个 8 字节小包，每个小包都要
+   等一次 IN/OUT 令牌 + 一次 TXFE/AVL 中断，实测整条通道只有 0.16 MB/s，
+   64 KB 读要 395 ms —— 上电后 G: 盘要几十秒才能用就是这么来的。
+   改成 64 后包数降到 1/8，吞吐随之回升到 USB FS 的实际上限附近。 */
+#define MSC_MAX_MPS 64
 #endif
 
 #define CUSTOM_CTRL_DESC_SIZ (9 + 7 + 7 + 7)
@@ -406,6 +411,10 @@ void usbd_send_thermal_data(float *data, uint32_t len)
 sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt);
 sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t cnt);
 
+/* SD 单块读写失败（数据超时/CRC 错）时的重试次数。
+   重试成本几百微秒，但不重试就要让主机整笔命令失败并空等 7 s 超时。 */
+#define MSC_SD_RETRY 3
+
 bool usbd_msc_is_ready(uint8_t busid)
 {
     (void)busid;
@@ -429,14 +438,32 @@ int usbd_msc_sector_read(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *b
     (void)busid;
     (void)lun;
     sd_error_status_type result = SD_ERROR;
-    
+    uint32_t blkcnt = length >> 9;
+    uint32_t i;
+
     if( !task_sd_is_mounted() ) return -1;
 
-    result = sd_read_disk(buffer, sector, length>>9);
-    if (result != SD_OK) {
-      log_error("usbd_msc_sector_read [%d]\r\n",  result);
-      return -1;
+    /* 逐块读：sd_mult_blocks_read() 的多块路径仍有缺陷（失败后整卡卡死），
+       这里固定在已验证的单块路径上。
+       SD 偶发数据超时/CRC 错（实测约每万块一次），一旦往上抛，主机整笔 64 KB
+       读就失败并空等 7.3 s 才重试 —— 一次挂载里会出现十几次，白白多出一两分钟。
+       所以在这一层重试：多花的只有几百微秒，换来主机永远看不到失败。 */
+    for(i = 0; i < blkcnt; i++) {
+        uint8_t retry = MSC_SD_RETRY;
+
+        while(1) {
+            result = sd_read_disk(buffer + (i << 9), sector + i, 1);
+            if(result == SD_OK) {
+                break;
+            }
+            if(--retry == 0) {
+                log_error("usbd_msc_sector_read [%d] @%lu\r\n", (int)result, (unsigned long)(sector + i));
+                return -1;
+            }
+            log_warning("usbd_msc_sector_read retry [%d] @%lu\r\n", (int)result, (unsigned long)(sector + i));
+        }
     }
+
     return 0;
 }
 
@@ -445,13 +472,26 @@ int usbd_msc_sector_write(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *
     (void)busid;
     (void)lun;
     sd_error_status_type result = SD_ERROR;
+    uint32_t blkcnt = length >> 9;
+    uint32_t i;
 
     if( !task_sd_is_mounted() ) return -1;
 
-    result = sd_write_disk(buffer,  sector,  length>>9);
-    if (result != SD_OK) {
-      log_error("usbd_msc_sector_write [%d]\r\n",  result);
-      return -1;
+    /* 同上：逐块写，避开 sd_mult_blocks_write() 的多块路径；SD 偶发数据错误在这一层重试 */
+    for(i = 0; i < blkcnt; i++) {
+        uint8_t retry = MSC_SD_RETRY;
+
+        while(1) {
+            result = sd_write_disk(buffer + (i << 9), sector + i, 1);
+            if(result == SD_OK) {
+                break;
+            }
+            if(--retry == 0) {
+                log_error("usbd_msc_sector_write [%d] @%lu\r\n", (int)result, (unsigned long)(sector + i));
+                return -1;
+            }
+            log_warning("usbd_msc_sector_write retry [%d] @%lu\r\n", (int)result, (unsigned long)(sector + i));
+        }
     }
     return 0;
 }

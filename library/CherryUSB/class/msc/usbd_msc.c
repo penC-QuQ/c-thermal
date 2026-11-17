@@ -966,6 +966,19 @@ void usbd_msc_polling(uint8_t busid)
 }
 #endif
 
+bool usbd_msc_is_busy(uint8_t busid)
+{
+    if (busid >= CONFIG_USBDEV_MAX_BUS) {
+        return false;
+    }
+#if defined(CONFIG_USBDEV_MSC_POLLING) || defined(CONFIG_USBDEV_MSC_THREAD)
+    if (g_usbd_msc[busid].event != 0) {
+        return true;
+    }
+#endif
+    return (g_usbd_msc[busid].stage == MSC_DATA_IN) || (g_usbd_msc[busid].stage == MSC_DATA_OUT);
+}
+
 struct usbd_interface *usbd_msc_init_intf(uint8_t busid, struct usbd_interface *intf, const uint8_t out_ep, const uint8_t in_ep)
 {
     intf->class_interface_handler = msc_storage_class_interface_request_handler;

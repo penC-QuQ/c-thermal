@@ -6,3 +6,7 @@ mdk_v5/*
 
 __pycache__/
 *.py[cod]
+
+# C-thermal 调试工具临时截屏
+/screen*.png
+tools/screen*.png

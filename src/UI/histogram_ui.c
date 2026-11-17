@@ -27,6 +27,7 @@ static void init_styles();
 static void generate_img_histogram_data(histogram_t *histogram);
 
 void histogram_ui_create(lv_obj_t *parent) {
+    if(container != NULL) return;
     init_styles();
 
     container = lv_obj_create(parent);
@@ -39,6 +40,14 @@ void histogram_ui_create(lv_obj_t *parent) {
     img = lv_image_create(container);
     lv_image_set_src(img, &img_histogram);
     lv_obj_add_style(img, &histogram_style, LV_STATE_DEFAULT);
+}
+
+void histogram_ui_destroy(void) {
+    if(container != NULL) {
+        lv_obj_delete(container);
+        container = NULL;
+        img = NULL;
+    }
 }
 
 static void init_styles() {

@@ -18,6 +18,7 @@ static void ext_draw_size_event_cb(lv_event_t * e);
 static void screen_power_key_event_cb(lv_event_t * e);
 static void screen_click_event_cb(lv_event_t * e);
 static void take_photos();
+static void thermal_refresh_event_cb(lv_event_t * e);
 
 static void anim_y_cb(void * var, int32_t v);
 
@@ -56,6 +57,7 @@ void create_task_thermal_UI()
     lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_KEY, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_power_key_event_cb, LV_EVENT_POWER_KEY_CLICKED, NULL);
+    lv_obj_add_event_cb(thermal_layer, thermal_refresh_event_cb, LV_EVENT_REFRESH, NULL);
 
     //热成像图
     img = lv_image_create(thermal_layer);
@@ -154,8 +156,45 @@ static void init_pointer_style() {
     styles_initialized = true;
 }
 
+static void thermal_refresh_event_cb(lv_event_t * e) {
+    (void)e;
+    if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
+        if (max == NULL) _create_pointer(&max, &text_max);
+    } else {
+        if (max != NULL) {
+            lv_obj_delete(max);
+            max = NULL;
+            text_max = NULL;
+        }
+    }
+    if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON) {
+        if (min == NULL) _create_pointer(&min, &text_min);
+    } else {
+        if (min != NULL) {
+            lv_obj_delete(min);
+            min = NULL;
+            text_min = NULL;
+        }
+    }
+    if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
+        if (center == NULL) _create_pointer(&center, &text_center);
+    } else {
+        if (center != NULL) {
+            lv_obj_delete(center);
+            center = NULL;
+            text_center = NULL;
+        }
+    }
+    if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM) == SETTINGS_SWITCH_STATE_ON) {
+        histogram_ui_create(thermal_layer);
+    } else {
+        histogram_ui_destroy();
+    }
+}
+
 static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label) {
     *pointer_obj = lv_obj_create(thermal_layer);
+    lv_obj_null_on_delete(pointer_obj);
     lv_obj_t * line1 = lv_line_create(*pointer_obj);
     lv_obj_t * line2 = lv_line_create(*pointer_obj);
     lv_obj_t * bg1 = lv_obj_create(*pointer_obj);
@@ -191,19 +230,19 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
     //更新UI
     lv_lock();
 
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
+    if(max != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
         char string[20];
         sprintf(string,"Max: %0.2f",  temp.max);
         lv_label_set_text(text_max,  string);
     }
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
+    if(min != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(min,  temp_pos.min_x,  temp_pos.min_y);
         char string[20];
         sprintf(string,"Min: %0.2f",  temp.min);
         lv_label_set_text(text_min,  string);
     }
-    if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
+    if(center != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(center,  159,  119);
         char string[20];
         sprintf(string,"Center: %0.2f",  temp.center);

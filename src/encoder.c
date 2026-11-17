@@ -139,4 +139,3 @@ void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	}
 	
 }
-

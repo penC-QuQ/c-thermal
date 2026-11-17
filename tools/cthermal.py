@@ -2,7 +2,8 @@
 """C-thermal AI 烧录与调试 CLI 工具。
 
 支持 Keil MDK 构建 (build)、固件烧录 (flash)、串口枚举 (ports)、
-串口监视 (monitor) 以及一键构建烧录监视 (run)。
+串口监视 (monitor)、一键构建烧录监视 (run)，以及基于独立 SDK
+(`cthermal_sdk.py`) 的 USB 调试通信功能（ping、模拟按键/自动化测试、屏幕截图与实时预览、参数读写）。
 """
 
 from __future__ import annotations
@@ -15,7 +16,14 @@ import time
 from pathlib import Path
 from typing import Iterable
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+# 确保能从同目录下导入 cthermal_sdk
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from cthermal_sdk import CThermalClient, STYLE_NAME_MAP, FPS_VAL_MAP
+
+REPO_ROOT = SCRIPT_DIR.parent
 DEFAULT_UV4_PATH = Path(r"C:\Program Files\Keil_v5\UV4\UV4.exe")
 DEFAULT_PROJECT_PATH = REPO_ROOT / "mdk_v5" / "thermal_camera.uvprojx"
 DEFAULT_BUILD_LOG = REPO_ROOT / "mdk_v5" / "build_log.txt"
@@ -218,7 +226,6 @@ def run_uv4_flash(uv4_path: Path, log_path: Path, timeout: float = 60.0) -> tupl
     if log_path.exists():
         log_path.write_text("", encoding="utf-8")
 
-    # 注意：UV4 -f 携带 -j0 会导致 CMSIS-DAP 擦除失败，仅构建命令使用 -j0
     cmd = [str(uv4_path), "-f", str(DEFAULT_PROJECT_PATH), "-o", str(log_path)]
     print(f"[exec] {' '.join(cmd)}", flush=True)
     try:
@@ -448,7 +455,7 @@ def monitor_serial(
                 ser.dtr = True
                 print("[monitor] 已触发 DTR 复位脉冲。")
             except Exception as exc:
-                print(f"[警告] DTR 复位操作不受当前驱动支持: {exc}", file=sys.stderr)
+                print(f"[警告] DTR 复位不受当前驱动支持: {exc}", file=sys.stderr)
 
         while time.monotonic() < deadline:
             waiting = ser.in_waiting
@@ -526,7 +533,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             eprint("[run] 编译阶段失败，中止后续烧录与监视。")
             return build_rc
     else:
-        print("[run] 已跳过编译阶段 (--skip-build)。", flush=True)
+        print("[run] 已跳过编译阶段 (--skip-build).", flush=True)
 
     flash_rc = cmd_flash(args)
     if flash_rc != 0:
@@ -543,8 +550,220 @@ def cmd_run(args: argparse.Namespace) -> int:
     )
 
 
+# =====================================================================
+# USB CLI 协议动作实现 (通过 CThermalClient SDK)
+# =====================================================================
+
+
+def cmd_ping(_args: argparse.Namespace) -> int:
+    try:
+        with CThermalClient() as client:
+            info = client.ping()
+            print("=== C-thermal 设备连接成功 (PING) ===")
+            print(f"  分辨率     : {info['width']} x {info['height']}")
+            print(f"  像素格式   : 0x{info['pixel_format']:02X} (RGB565 SWAP)")
+            print(f"  固件版本   : v{info['version']}")
+            return 0
+    except Exception as exc:
+        eprint(f"[错误] PING 失败: {exc}")
+        return 1
+
+
+def cmd_key(args: argparse.Namespace) -> int:
+    try:
+        with CThermalClient() as client:
+            if args.seq:
+                print(f"[key] 执行自动化序列: {args.seq}")
+                client.run_sequence(args.seq)
+                return 0
+
+            if not args.key_name:
+                eprint("[错误] 请指定按键名称（left, right, enter/up, power/snap）或使用 --seq。")
+                return 2
+
+            print(f"[key] 发送按键 {args.key_name}, count={args.count}, hold={args.hold}ms, interval={args.interval}ms")
+            client.press_key(args.key_name, count=args.count, hold_ms=args.hold, interval_ms=args.interval)
+            return 0
+    except Exception as exc:
+        eprint(f"[错误] 按键模拟失败: {exc}")
+        return 1
+
+
+def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
+    """打开实时预览窗口（优先 OpenCV cv2，其次 Tkinter）。"""
+    try:
+        import cv2  # type: ignore
+        use_cv2 = True
+    except ImportError:
+        use_cv2 = False
+
+    if use_cv2:
+        print("[preview] 使用 OpenCV 实时预览窗口。按 ESC 或 q 退出，方向键/回车/空格直接映射为设备按键。")
+        cv2.namedWindow("C-thermal Live", cv2.WINDOW_NORMAL)
+        cv2.resizeWindow("C-thermal Live", 640, 480)
+        interval_s = 1.0 / max(1.0, fps_limit)
+
+        try:
+            while True:
+                t_start = time.time()
+                rgb_bytes = client.get_screen_rgb()
+                import numpy as np
+                frame_np = np.frombuffer(rgb_bytes, dtype=np.uint8).reshape((240, 320, 3))
+                frame_bgr = cv2.cvtColor(frame_np, cv2.COLOR_RGB2BGR)
+                frame_big = cv2.resize(frame_bgr, (640, 480), interpolation=cv2.INTER_NEAREST)
+                cv2.imshow("C-thermal Live", frame_big)
+
+                key = cv2.waitKey(1) & 0xFF
+                if key == 27 or key == ord('q'):
+                    break
+                elif key == 81 or key == ord('a'):
+                    client.press_key("left", 1, 60, 0)
+                elif key == 83 or key == ord('d'):
+                    client.press_key("right", 1, 60, 0)
+                elif key == 13 or key == ord('w'):
+                    client.press_key("enter", 1, 60, 0)
+                elif key == 32 or key == ord('s'):
+                    client.press_key("power", 1, 60, 0)
+
+                elapsed = time.time() - t_start
+                if elapsed < interval_s:
+                    time.sleep(interval_s - elapsed)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            cv2.destroyAllWindows()
+        return 0
+    else:
+        try:
+            import tkinter as tk
+            from PIL import ImageTk
+        except ImportError:
+            eprint("[错误] 实时预览需要安装 OpenCV (`pip install opencv-python`) 或 Pillow/Tkinter。")
+            return 2
+
+        print("[preview] 使用 Tkinter 实时预览窗口。")
+        root = tk.Tk()
+        root.title("C-thermal Live Preview")
+        canvas = tk.Canvas(root, width=640, height=480)
+        canvas.pack()
+
+        def on_key_press(event):
+            if event.keysym in ("Left", "a"):
+                client.press_key("left", 1, 60, 0)
+            elif event.keysym in ("Right", "d"):
+                client.press_key("right", 1, 60, 0)
+            elif event.keysym in ("Return", "Up", "w"):
+                client.press_key("enter", 1, 60, 0)
+            elif event.keysym in ("space", "s"):
+                client.press_key("power", 1, 60, 0)
+
+        root.bind("<Key>", on_key_press)
+        running = True
+
+        def on_close():
+            nonlocal running
+            running = False
+            root.destroy()
+
+        root.protocol("WM_DELETE_WINDOW", on_close)
+
+        def update_loop():
+            if not running:
+                return
+            try:
+                img = client.get_screen_image()
+                if img:
+                    img_big = img.resize((640, 480))
+                    photo = ImageTk.PhotoImage(img_big)
+                    canvas.create_image(0, 0, anchor=tk.NW, image=photo)
+                    canvas.image = photo  # type: ignore
+            except Exception:
+                pass
+            root.after(200, update_loop)
+
+        root.after(100, update_loop)
+        root.mainloop()
+        return 0
+
+
+def cmd_screen(args: argparse.Namespace) -> int:
+    try:
+        with CThermalClient() as client:
+            if args.ascii:
+                print(client.render_ascii_screen())
+
+            if args.view:
+                return run_live_preview(client, args.fps)
+
+            client.save_screenshot(args.output)
+            print(f"[screen] 屏幕截图已成功保存至: {args.output}")
+            return 0
+    except Exception as exc:
+        eprint(f"[错误] 屏幕操作失败: {exc}")
+        return 1
+
+
+def cmd_config(args: argparse.Namespace) -> int:
+    try:
+        with CThermalClient() as client:
+            is_set_action = any([
+                args.show_max is not None,
+                args.show_min is not None,
+                args.show_center is not None,
+                args.show_histogram is not None,
+                args.style is not None,
+                args.fps is not None,
+                args.fps_index is not None,
+                args.date is not None,
+                args.time is not None,
+                args.sync_time,
+                args.backlight is not None,
+                args.emissivity is not None,
+                args.reset,
+            ])
+
+            if is_set_action:
+                client.update_settings(
+                    show_max=args.show_max,
+                    show_min=args.show_min,
+                    show_center=args.show_center,
+                    show_histogram=args.show_histogram,
+                    style=args.style,
+                    fps=args.fps,
+                    fps_index=args.fps_index,
+                    date=args.date,
+                    time=args.time,
+                    sync_time=args.sync_time,
+                    backlight=args.backlight,
+                    emissivity=args.emissivity,
+                    reset=args.reset,
+                )
+                print("[config] 所有参数已成功写入设备。")
+
+            st = client.get_settings()
+            style_inv_map = {0: "铁红 (Iron)", 1: "彩虹 (Rainbow)", 2: "白热 (White Hot)", 3: "黑热 (Black Hot)"}
+
+            print("\n=== C-thermal 设备当前配置 (SETTINGS) ===")
+            print(f"  最高温标记 (Max)   : {'开启 (ON)' if st['show_max'] else '关闭 (OFF)'}")
+            print(f"  最低温标记 (Min)   : {'开启 (ON)' if st['show_min'] else '关闭 (OFF)'}")
+            print(f"  中心温标记 (Center): {'开启 (ON)' if st['show_center'] else '关闭 (OFF)'}")
+            print(f"  直方图UI (Hist)    : {'开启 (ON)' if st['show_histogram'] else '关闭 (OFF)'}")
+            print(f"  伪彩样式 (Style)   : {style_inv_map.get(st['style'], st['style'])}")
+            print(f"  刷新率 (FPS)       : {st['fps_value']} FPS")
+            print(f"  设备 RTC 日期时间  : {st['datetime']}")
+            print(f"  背光亮度 (Backlit) : {st['backlight']} / 1000")
+            print(f"  辐射率 (Emissivity): {st['emissivity']:.2f}")
+            return 0
+    except Exception as exc:
+        eprint(f"[错误] 参数读写失败: {exc}")
+        return 1
+
+
+# =====================================================================
+# CLI 参数解析器配置
+# =====================================================================
+
 def add_build_args(parser: argparse.ArgumentParser) -> None:
-    """注册编译相关参数。"""
     parser.add_argument("--rebuild", action="store_true", help="使用 -r 全量重新编译")
     parser.add_argument(
         "--uv4-path",
@@ -559,7 +778,6 @@ def add_build_args(parser: argparse.ArgumentParser) -> None:
 
 
 def add_flash_args(parser: argparse.ArgumentParser, include_uv4_path: bool = True) -> None:
-    """注册烧录相关参数。"""
     parser.add_argument(
         "--backend",
         choices=("uv4", "usb"),
@@ -578,7 +796,6 @@ def add_flash_args(parser: argparse.ArgumentParser, include_uv4_path: bool = Tru
 
 
 def add_monitor_args(parser: argparse.ArgumentParser) -> None:
-    """注册串口监视相关参数。"""
     parser.add_argument("--port", default=None, help="串口设备名（如 COM5）；省略时自动匹配")
     parser.add_argument("--baud", type=int, default=115200, help="串口波特率 (默认: 115200)")
     parser.add_argument(
@@ -598,34 +815,77 @@ def add_monitor_args(parser: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """构建顶层 CLI 参数解析器。"""
     parser = argparse.ArgumentParser(
         prog="cthermal.py",
-        description="C-thermal 固件 AI 辅助构建、烧录与串口调试工具",
+        description="C-thermal 固件 AI 辅助构建、烧录与 USB/串口调试工具",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    # 1. build
     p_build = subparsers.add_parser("build", help="使用 Keil UV4 编译工程并输出精简摘要")
     add_build_args(p_build)
     p_build.set_defaults(func=cmd_build)
 
+    # 2. flash
     p_flash = subparsers.add_parser("flash", help="烧录固件至目标板")
     add_flash_args(p_flash, include_uv4_path=True)
     p_flash.set_defaults(func=cmd_flash)
 
+    # 3. ports
     p_ports = subparsers.add_parser("ports", help="列出当前可用串口并标注调试器/串口芯片")
     p_ports.set_defaults(func=cmd_ports)
 
+    # 4. monitor
     p_monitor = subparsers.add_parser("monitor", help="监听串口日志并支持关键字判定")
     add_monitor_args(p_monitor)
     p_monitor.set_defaults(func=cmd_monitor)
 
+    # 5. run
     p_run = subparsers.add_parser("run", help="一键执行 build -> flash -> monitor")
     p_run.add_argument("--skip-build", action="store_true", help="跳过编译，直接烧录并监视")
     add_build_args(p_run)
     add_flash_args(p_run, include_uv4_path=False)
     add_monitor_args(p_run)
     p_run.set_defaults(func=cmd_run)
+
+    # 6. ping (USB WinUSB)
+    p_ping = subparsers.add_parser("ping", help="通过 USB WinUSB 检测固件连接状态与版本分辨率")
+    p_ping.set_defaults(func=cmd_ping)
+
+    # 7. key (模拟按键与自动化测试序列)
+    p_key = subparsers.add_parser("key", help="通过 USB WinUSB 模拟按键或执行自动化测试脚本序列")
+    p_key.add_argument("key_name", nargs="?", default=None, help="按键名称: left, right, enter(up), power(snap)")
+    p_key.add_argument("--count", type=int, default=1, help="重复按键次数 (默认: 1)")
+    p_key.add_argument("--hold", type=int, default=60, help="按住按键时长毫秒 (默认: 60ms)")
+    p_key.add_argument("--interval", type=int, default=150, help="多次按键间隔毫秒 (默认: 150ms)")
+    p_key.add_argument("--seq", default=None, help="自动化测试序列脚本，例如: 'enter,wait:600,right,shot:test.png'")
+    p_key.set_defaults(func=cmd_key)
+
+    # 8. screen (查看屏幕实际情况与实时预览)
+    p_screen = subparsers.add_parser("screen", help="通过 USB WinUSB 获取设备屏幕截图、ASCII 预览或实时交互窗口")
+    p_screen.add_argument("-o", "--output", default="screen.png", help="保存截图路径 (默认: screen.png)")
+    p_screen.add_argument("--view", "--live", action="store_true", help="打开实时屏幕预览与键盘映射窗口")
+    p_screen.add_argument("--fps", type=float, default=15.0, help="实时预览限制帧率 (默认: 15.0)")
+    p_screen.add_argument("--ascii", action="store_true", help="在终端用 ANSI 半块字符打印缩略屏幕画面")
+    p_screen.set_defaults(func=cmd_screen)
+
+    # 9. config (查看与设置内部参数)
+    p_config = subparsers.add_parser("config", help="通过 USB WinUSB 读取或设置设备内部参数与 RTC 时间")
+    p_config.add_argument("action", nargs="?", default=None, choices=("get", "set"), help="操作类型 (可选 get 或 set)")
+    p_config.add_argument("--show-max", default=None, help="最高温标记开关 on/off/1/0")
+    p_config.add_argument("--show-min", default=None, help="最低温标记开关 on/off/1/0")
+    p_config.add_argument("--show-center", default=None, help="中心温标记开关 on/off/1/0")
+    p_config.add_argument("--show-histogram", default=None, help="直方图UI开关 on/off/1/0")
+    p_config.add_argument("--style", default=None, help="伪彩样式 iron/rainbow/white_hot/black_hot 或 0..3")
+    p_config.add_argument("--fps", default=None, help="刷新率数值 0.5, 1, 2, 4, 8, 16, 32, 64")
+    p_config.add_argument("--fps-index", type=int, default=None, help="刷新率索引 0..7")
+    p_config.add_argument("--date", default=None, help="设备日期 YYYY-MM-DD")
+    p_config.add_argument("--time", default=None, help="设备时间 HH:MM")
+    p_config.add_argument("--sync-time", action="store_true", help="自动将电脑当前系统日期时间同步到设备 RTC")
+    p_config.add_argument("--backlight", type=int, default=None, help="背光亮度 0..1000")
+    p_config.add_argument("--emissivity", type=float, default=None, help="辐射率发射率 0.05..1.0")
+    p_config.add_argument("--reset", action="store_true", help="恢复出厂默认设置")
+    p_config.set_defaults(func=cmd_config)
 
     return parser
 

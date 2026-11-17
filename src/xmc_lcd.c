@@ -89,6 +89,8 @@ static void lcd_backlight_init(uint16_t frequency) {
   lcd_backlight_set_brightness(100);
 }
 
+static uint16_t current_backlight_brightness = 100;
+
 /**
  * @brief  设置LCD背光亮度
  * @param  brightness : 亮度值，范围 0 ~ 1000
@@ -98,10 +100,19 @@ void lcd_backlight_set_brightness(uint16_t brightness) {
     if (brightness > 1000) {
         brightness = 1000;
     }
+    current_backlight_brightness = brightness;
 
     uint16_t pulse_value = (uint16_t)(((1000 - (uint32_t)brightness) * timerperiod) / 1000);
     log_info("设置背光亮度：%d\r\n", brightness);
     tmr_channel_value_set(TMR5, TMR_SELECT_CHANNEL_2, pulse_value);
+}
+
+/**
+ * @brief  获取LCD背光亮度
+ * @retval 亮度值 (0 ~ 1000)
+ */
+uint16_t lcd_backlight_get_brightness(void) {
+    return current_backlight_brightness;
 }
 
 /**

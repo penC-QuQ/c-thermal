@@ -94,8 +94,8 @@ static const uint8_t config_descriptor[] = {
 
     /* Interface 3: Control Port (Vendor Specific) */
     USB_INTERFACE_DESCRIPTOR_INIT(0x03, 0x00, 0x03, 0xFF, 0x00, 0x00, 0x02),
-    USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_OUT_EP, 0x02, 8, 0x00),
-    USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_IN_EP, 0x02, 8, 0x00),
+    USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_OUT_EP, 0x02, 64, 0x00),
+    USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_IN_EP, 0x02, 64, 0x00),
     USB_ENDPOINT_DESCRIPTOR_INIT(DATA_IN_EP, 0x02, 64, 0x00),
 };
 
@@ -347,21 +347,12 @@ static struct usbd_endpoint data_in_ep_struct = {
 };
 
 USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t ctrl_rx_buffer[64];
+USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t ctrl_tx_buffer[64];
 
 static void usbd_ctrl_out_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
 {
-    if( nbytes < sizeof(ctrl_rx_buffer) ) {
-        ctrl_rx_buffer[nbytes] = '\0';
-    } else {
-        ctrl_rx_buffer[sizeof(ctrl_rx_buffer) - 1] = '\0';
-    }
-
-    alignas(4) const static char string[] = "不喜欢你喵，别烦我了喵...";
-    usbd_ep_start_write(busid, CTRL_IN_EP, string, sizeof(string));
-    log_info("usb 端点0x05 从主机收到：%s\r\n", ctrl_rx_buffer);
-    log_info("usb 端点0x85 向主机发送：%s\r\n", string);
-
-    usbd_ep_start_read(busid, CTRL_OUT_EP, ctrl_rx_buffer, 64);
+    extern void usbd_ctrl_out_packet_received(uint8_t *buf, uint32_t len);
+    usbd_ctrl_out_packet_received(ctrl_rx_buffer, nbytes);
 }
 
 static void usbd_ctrl_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)

@@ -2054,6 +2054,11 @@
               <FileType>1</FileType>
               <FilePath>..\src\Apps\task_usb.c</FilePath>
             </File>
+            <File>
+              <FileName>usb_protocol.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\usb_protocol.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

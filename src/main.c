@@ -1,5 +1,6 @@
 #include "main.h"
 #include "settings_page.h"
+#include "usb_protocol.h"
 
 
 i2c_handle_type i2c = {.i2cx = I2C1};
@@ -27,7 +28,7 @@ int main(void)
 {
     system_init();
 
-    xTaskCreate(task_usb,"usb",100,(void*)0,2,NULL);
+    xTaskCreate(task_usb,"usb",512,(void*)0,2,NULL);
     // xTaskCreate(task_print_sys_status,"print_sys_status",100,(void*)0,3,NULL);
     xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
     xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
@@ -72,6 +73,8 @@ static void system_init() {
     lv_indev_set_read_cb(indev, Encoder_lvgl_indev_cb); 
     LV_EVENT_POWER_KEY_CLICKED = (lv_event_code_t)lv_event_register_id();
 
+
+    usb_protocol_init();
 
     printf("初始化完成\r\n");
 }

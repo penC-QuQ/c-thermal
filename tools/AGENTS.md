@@ -1,0 +1,30 @@
+# AGENTS.md（tools/）
+
+本文件只约束 `tools/` 下的 PC 端配套工具；固件的编码原则、构建与测试仍以仓库根目录的 [AGENTS.md](../AGENTS.md) 为准。
+
+## 目录内容
+
+| 文件 | 作用 |
+|---|---|
+| `cthermal.py` | 构建、烧录、串口监视、USB 联机调试 CLI |
+| `cthermal_sdk.py` | 零第三方依赖的 WinUSB SDK（对应固件 `src/usb_protocol.*`） |
+| `usbsniff.py` | USB 总线抓包与 `AA55` 协议解码（USBPcap + tshark） |
+
+## USB 抓包调试
+
+固件与上位机的真实总线流量用 `tools/usbsniff.py`（USBPcap + Wireshark/tshark）抓取并按 `AA55` 协议解码，比 SDK 层日志更可信：能看到端点、长度、字节序与往返耗时。
+
+- **抓包 + 解码**：`python tools\usbsniff.py capture --run "python tools\cthermal.py ping"`，抓完自动打印事务表；加 `--hex` 看原始字节，加 `--json` 供程序处理。
+- **离线复看**：`python tools\usbsniff.py decode tools\usb_cap_<时间戳>.pcap --hex`。
+- **定位总线**：`python tools\usbsniff.py hubs`，列出各根集线器上的设备 VID。
+- **协议字段**以 `src/usb_protocol.c` 为准：`AA 55 | cmd | ...`；请求走端点 `0x05`、应答走 `0x85`、截屏分块数据走 `0x86`。
+
+已知约束（踩过的坑，别重复踩）：
+
+- USBPcap 驱动只允许管理员打开控制设备，`capture` / `hubs` 会自动静默提权（本机 UAC 为 `ConsentPromptBehaviorAdmin=0`）；`decode` 不需要提权。
+- `dumpcap -D` 列不出 USBPcap 接口、`dumpcap -i \\.\USBPcapN` 会报 error 123，原因是它不自提权；抓包请始终走 `usbsniff.py`（内部调用 `USBPcapCMD.exe`）。
+- 抓包默认 snaplen 65535：设小于 30720 会把屏幕分块截断，长度校验会误报“不匹配”。
+- 抓出的 pcap 默认落在 `tools/usb_cap_<时间戳>.pcap`（已在 `.gitignore` 中忽略）；单次可能几十 MB 以上，用完及时清理。
+- 设备是复合设备（UVC + Mass Storage + WinUSB），同一 USB 地址上的 31 字节 OUT / 13 字节 IN 是 U 盘的 CBW/CSW，不是固件协议，解码时已按端点过滤。
+- 抓包进程经提权启动后，普通 shell 的 `Stop-Process` / `taskkill` 会 Access denied；`usbsniff.py` 内部负责收尾，手工抓包时需用同样的提权上下文终止。
+- 临时截屏命名为 `screen*.png`，放在 `tools/` 下（已被 `.gitignore` 忽略）；`usb_cap_*.pcap` 同理。

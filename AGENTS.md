@@ -18,7 +18,7 @@
 - `library/`：第三方库与图像/热成像算法（`CherryUSB/`、`ff16/`、`mlx90640-library-master/`、`thermal_imagery/`、`image/`）
 - `drivers/`、`freertos/`、`lvgl/`：芯片固件库、RTOS 内核与 LVGL 源码（一般不改动）
 - `mdk_v5/`：Keil MDK 工程（`thermal_camera.uvprojx`）与编译输出
-- `tools/`：PC 端构建、烧录与自动化测试工具（`cthermal.py` CLI 与 `cthermal_sdk.py` WinUSB SDK）
+- `tools/`：PC 端构建、烧录与自动化测试工具（`cthermal.py` CLI、`cthermal_sdk.py` WinUSB SDK、`usbsniff.py` USB 抓包解码）；细节见 `tools/AGENTS.md`
 
 ## 代码风格（基于现有代码）
 

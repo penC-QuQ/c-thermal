@@ -10,3 +10,6 @@ __pycache__/
 # C-thermal 调试工具临时截屏
 /screen*.png
 tools/screen*.png
+
+# USB 抓包文件（tools/usbsniff.py 生成）
+tools/usb_cap_*.pcap

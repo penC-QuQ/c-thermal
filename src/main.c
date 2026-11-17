@@ -32,7 +32,7 @@ int main(void)
     // xTaskCreate(task_print_sys_status,"print_sys_status",100,(void*)0,3,NULL);
     xTaskCreate(task_lvgl,"lvgl",3000,(void*)0,3,NULL);
     xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
-    xTaskCreate(task_indev,"indev",250,(void*)0,3,NULL);
+    xTaskCreate(task_indev,"indev",512,(void*)0,3,NULL);
     xTaskCreate(task_battery_monitor,"battery_monitor",500,(void*)0,2,NULL);
     xTaskCreate(task_sd,"sd",500,(void*)0,2,&task_sd_handle);
     

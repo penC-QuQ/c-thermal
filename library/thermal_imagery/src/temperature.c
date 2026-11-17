@@ -5,8 +5,16 @@
 
 #include "temperature.h"
 #include "stdlib.h"
+#include <stdbool.h>
+#include <string.h>
 
-static inline uint16_t get_hue(uint16_t pixel);
+__attribute__((unused)) static inline uint16_t get_hue(uint16_t pixel);
+
+static inline bool is_finite_f32(float v) {
+    uint32_t bits;
+    memcpy(&bits, &v, sizeof(bits));
+    return (bits & 0x7F800000U) != 0x7F800000U;
+}
 
 static temp_t temp_data;
 
@@ -19,26 +27,33 @@ static temp_t temp_data;
 temp_t temperature_get(float *p_temp,  uint16_t num)
 {
     temp_t temp = {0.0f, 0.0f, 0.0f}; // 初始化返回值
+    bool initialized = false;
     
     // 参数有效性检查
     if (p_temp == NULL || num == 0) {
         return temp;
     }
     
-    // 初始化最大值和最小值
-    temp.min = p_temp[0];
-    temp.max = p_temp[0];
-    
-    // 一次遍历同时寻找最大值和最小值
-    for(uint32_t i=1; i<num; i++){
-        if(p_temp[i] < temp.min){
-            temp.min = p_temp[i];
-        } else if(p_temp[i] > temp.max){
-            temp.max = p_temp[i];
+    // 一次遍历同时寻找有限浮点值的最大值和最小值，避免 NaN 污染结果
+    for(uint32_t i=0; i<num; i++){
+        float v = p_temp[i];
+        if (!is_finite_f32(v)) continue;
+        if (!initialized) {
+            temp.min = v;
+            temp.max = v;
+            initialized = true;
+        } else if(v < temp.min){
+            temp.min = v;
+        } else if(v > temp.max){
+            temp.max = v;
         }
     }
 
-    temp.center = p_temp[367];
+    if (num > 367 && is_finite_f32(p_temp[367])) {
+        temp.center = p_temp[367];
+    } else {
+        temp.center = temp.min;
+    }
     
     // 更新全局变量
     temp_data = temp;

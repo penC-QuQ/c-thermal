@@ -12,6 +12,31 @@
 #include "task_usb.h"
 #include "thermal_page.h"
 #include "dialog.h"
+#include <stdbool.h>
+#include <string.h>
+
+static inline bool is_finite_f32(float v) {
+    uint32_t bits;
+    memcpy(&bits, &v, sizeof(bits));
+    return (bits & 0x7F800000U) != 0x7F800000U;
+}
+
+// 坏点与偶发 sqrtf 负值产生的非有限像素，优先用邻域有限均值插值修复
+static void sanitize_thermal_frame(float *temps, uint16_t count, float fallback) {
+    for (uint16_t i = 0; i < count; i++) {
+        if (is_finite_f32(temps[i])) continue;
+
+        float sum = 0.0f;
+        uint8_t n = 0;
+        uint16_t row = i / 32U;
+        uint16_t col = i % 32U;
+        if (col > 0U && is_finite_f32(temps[i - 1U])) { sum += temps[i - 1U]; n++; }
+        if (col < 31U && is_finite_f32(temps[i + 1U])) { sum += temps[i + 1U]; n++; }
+        if (row > 0U && is_finite_f32(temps[i - 32U])) { sum += temps[i - 32U]; n++; }
+        if (row < 23U && is_finite_f32(temps[i + 32U])) { sum += temps[i + 32U]; n++; }
+        temps[i] = (n > 0U) ? (sum / (float)n) : fallback;
+    }
+}
 
 
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
@@ -119,6 +144,10 @@ void task_thermal(){
         tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8.0f;
 
         MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
+        int meas_mode = (mlx90640Frame[832] & MLX90640_CTRL_MEAS_MODE_MASK) >> MLX90640_CTRL_MEAS_MODE_SHIFT;
+        MLX90640_BadPixelsCorrection(mlx90640.brokenPixels, mlx90640To, meas_mode, &mlx90640);
+        MLX90640_BadPixelsCorrection(mlx90640.outlierPixels, mlx90640To, meas_mode, &mlx90640);
+        sanitize_thermal_frame(mlx90640To, 768, tr);
 
         last_subpage = (int8_t)status;
         subpage_pair_mask |= (uint8_t)(1U << ((uint8_t)status & 0x01U));

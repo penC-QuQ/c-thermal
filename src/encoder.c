@@ -7,7 +7,15 @@
 #include "log.h"
 #include "lvgl.h"
 #include "FreeRTOS.h"
+#include "task.h"
 #include "semphr.h"
+#include <stdbool.h>
+
+#define ENCODER_DIFF_MAX                4
+#define ENCODER_REPEAT_DELAY_MS         350U
+#define ENCODER_REPEAT_INTERVAL_MS      110U
+#define ENCODER_ACCEL_HOLD_MS           1500U
+#define ENCODER_ACCEL_INTERVAL_MS       60U
 
 typedef enum {
     ENCODER_DEBOUNCE_IDLE = 0,      // 空闲状态（默认释放状态）
@@ -27,19 +35,23 @@ typedef struct {
 	encoder_pin_state_t state;
 	encoder_debounce_state_t debounce_state;
 	uint16_t debounce_timer;
+	TickType_t press_tick;
+	TickType_t last_repeat_tick;
+	bool repeating;
 } encoder_key_t;
 
 typedef struct encoder {
 	encoder_key_t left;
 	encoder_key_t right;
 	encoder_key_t up;
-	encoder_pin_t last_pin;
+	int16_t enc_diff_acc;
 }encoder_t;
 
 static encoder_t encoder = {
 	.left.state = ENCODER_PIN_STATE_RELEASED,
 	.up.state = ENCODER_PIN_STATE_RELEASED,
 	.right.state = ENCODER_PIN_STATE_RELEASED,
+	.enc_diff_acc = 0,
 };
 
 /**
@@ -68,8 +80,74 @@ static encoder_key_t* get_key(encoder_pin_t pin) {
 	return NULL;
 }
 
+/**
+ * @brief 累计编码器步进量（任务间临界区保护）
+ * @param delta 步进增量（-1 或 +1）
+ * @param is_repeat 是否来自长按连发（为 true 时仅在未消费差值为 0 时写入，防止慢页面积压）
+ */
+static void add_enc_diff(int16_t delta, bool is_repeat) {
+	taskENTER_CRITICAL();
+	if (is_repeat) {
+		if (encoder.enc_diff_acc == 0) {
+			encoder.enc_diff_acc = delta;
+		}
+	} else {
+		int16_t next = (int16_t)(encoder.enc_diff_acc + delta);
+		if (next > ENCODER_DIFF_MAX) {
+			next = ENCODER_DIFF_MAX;
+		} else if (next < -ENCODER_DIFF_MAX) {
+			next = -ENCODER_DIFF_MAX;
+		}
+		encoder.enc_diff_acc = next;
+	}
+	taskEXIT_CRITICAL();
+}
+
+/**
+ * @brief 处理左/右方向持续按住时的长按连发与两段加速
+ * @param pin 编码器引脚
+ * @param key 引脚状态结构体
+ * @param now 当前系统 tick
+ */
+static void handle_long_press_repeat(encoder_pin_t pin, encoder_key_t *key, TickType_t now) {
+	if (pin != ENCODER_PIN_LEFT && pin != ENCODER_PIN_RIGHT) {
+		return;
+	}
+
+	// 确认键按下或左右同时触发时不连发，释放确认键后重新开始计时间隔
+	if (encoder.up.state == ENCODER_PIN_STATE_PRESS ||
+	    (encoder.left.state == ENCODER_PIN_STATE_PRESS &&
+	     encoder.right.state == ENCODER_PIN_STATE_PRESS)) {
+		key->last_repeat_tick = now;
+		return;
+	}
+
+	int16_t delta = (pin == ENCODER_PIN_LEFT) ? -1 : 1;
+	uint32_t held_ms = (uint32_t)(now - key->press_tick) * portTICK_PERIOD_MS;
+
+	if (!key->repeating) {
+		if (held_ms >= ENCODER_REPEAT_DELAY_MS) {
+			key->repeating = true;
+			key->last_repeat_tick = now;
+			add_enc_diff(delta, true);
+		}
+		return;
+	}
+
+	uint32_t interval_ms = (held_ms >= ENCODER_ACCEL_HOLD_MS)
+	                       ? ENCODER_ACCEL_INTERVAL_MS
+	                       : ENCODER_REPEAT_INTERVAL_MS;
+	uint32_t since_rep_ms = (uint32_t)(now - key->last_repeat_tick) * portTICK_PERIOD_MS;
+
+	if (since_rep_ms >= interval_ms) {
+		key->last_repeat_tick = now;
+		add_enc_diff(delta, true);
+	}
+}
+
 void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state) {
 	encoder_key_t *key = get_key(pin);
+	TickType_t now = xTaskGetTickCount();
 
 	if(key == NULL) return;
 
@@ -77,6 +155,8 @@ void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state) {
 		case ENCODER_DEBOUNCE_IDLE:
 			if(key->state != state) {
 				key->debounce_state = ENCODER_DEBOUNCE_DELAY;
+			} else if(key->state == ENCODER_PIN_STATE_PRESS) {
+				handle_long_press_repeat(pin, key, now);
 			}
 			break;
 
@@ -91,7 +171,18 @@ void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state) {
 		case ENCODER_DEBOUNCE_PRESSED:
 			if(key->state != state) {
 				key->state = state;
-				encoder.last_pin = pin;
+				if(state == ENCODER_PIN_STATE_PRESS) {
+					key->press_tick = now;
+					key->last_repeat_tick = now;
+					key->repeating = false;
+					if(pin == ENCODER_PIN_LEFT) {
+						add_enc_diff(-1, false);
+					} else if(pin == ENCODER_PIN_RIGHT) {
+						add_enc_diff(1, false);
+					}
+				} else {
+					key->repeating = false;
+				}
 			}
 			key->debounce_state = ENCODER_DEBOUNCE_END;
 			break;
@@ -105,38 +196,14 @@ void Encoder_SetState(encoder_pin_t pin ,encoder_pin_state_t state) {
 	}
 }
 
-/**
- * @brief 获取最后一个更新状态的引脚
- */
-static encoder_pin_t Encoder_GetLastPin(){
-	encoder_pin_t temp =  encoder.last_pin;
-	encoder.last_pin = ENCODER_PIN_NULL;
-	return temp;
-}
-
 void Encoder_lvgl_indev_cb(lv_indev_t * indev, lv_indev_data_t*data){
 	(void)indev;
-	encoder_pin_t			last_pin = 0;
-	__attribute__((unused)) encoder_pin_state_t		last_pin_state = 1;
-	
-	data->enc_diff = 0;
-	data->state = !encoder.up.state;
-	
-	last_pin = Encoder_GetLastPin();
 
-
-	if(last_pin == ENCODER_PIN_NULL)return; 
-
-	if(last_pin == ENCODER_PIN_LEFT){
-		if(encoder.left.state == ENCODER_PIN_STATE_RELEASED) return;
-		data->enc_diff = -1;
-	}else if(last_pin == ENCODER_PIN_RIGHT){
-		if(encoder.right.state == ENCODER_PIN_STATE_RELEASED) return;
-		data->enc_diff = 1;	
-	}else if(last_pin == ENCODER_PIN_UP){
-		data->state = !encoder.up.state;
-	}else{
-		log_warning("未知引脚 [%d]\r\n",  last_pin);
-	}
-	
+	taskENTER_CRITICAL();
+	data->enc_diff = encoder.enc_diff_acc;
+	encoder.enc_diff_acc = 0;
+	data->state = (encoder.up.state == ENCODER_PIN_STATE_PRESS)
+	              ? LV_INDEV_STATE_PRESSED
+	              : LV_INDEV_STATE_RELEASED;
+	taskEXIT_CRITICAL();
 }

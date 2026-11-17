@@ -1,5 +1,6 @@
 #include "dropdown_select.h"
 #include "bezier3.h"
+#include "i18n.h"
 #include "string.h"
 
 static void init_styles();
@@ -97,7 +98,7 @@ void dropdown_select_show(lv_obj_t *parent, const char *options, uint32_t select
 
         lv_obj_t *lbl = lv_label_create(btn);
         lv_label_set_text(lbl, token);
-        lv_obj_set_style_text_font(lbl, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_font(lbl, LV_FONT_DEFAULT, 0);
         lv_obj_center(lbl);
 
         idx++;
@@ -113,8 +114,8 @@ void dropdown_select_show(lv_obj_t *parent, const char *options, uint32_t select
     lv_obj_add_event_cb(btn_cancel, cancel_click_cb, LV_EVENT_CLICKED, NULL);
 
     lv_obj_t *lbl_cancel = lv_label_create(btn_cancel);
-    lv_label_set_text(lbl_cancel, "Cancel");
-    lv_obj_set_style_text_font(lbl_cancel, &lv_font_montserrat_14, 0);
+    lv_label_set_text(lbl_cancel, i18n_get(I18N_STR_CANCEL));
+    lv_obj_set_style_text_font(lbl_cancel, LV_FONT_DEFAULT, 0);
     lv_obj_set_style_text_color(lbl_cancel, lv_color_hex(0x666666), LV_STATE_DEFAULT);
     lv_obj_center(lbl_cancel);
 

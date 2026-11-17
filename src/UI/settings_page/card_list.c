@@ -5,6 +5,7 @@ static void list_item_delete_cb(lv_event_t *e);
 
 typedef struct {
     lv_obj_t *sw;
+    lv_obj_t *text_obj;
     lv_obj_t *status_text_obj;
     lv_event_cb_t func_cb;
 } list_item_data_t;
@@ -65,7 +66,7 @@ lv_obj_t *create_list_item(lv_obj_t *parent, const char *text, const char *statu
 
     lv_obj_t *label = lv_label_create(left_cont);
     lv_label_set_text(label, text);
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(label, LV_FONT_DEFAULT, 0);
     lv_obj_set_style_text_color(label, lv_color_hex(0x333333), 0);
 
     // 右侧：状态文字 + 箭头 / 开关
@@ -83,7 +84,7 @@ lv_obj_t *create_list_item(lv_obj_t *parent, const char *text, const char *statu
         status = lv_label_create(right_cont);
         lv_label_set_text(status, status_text);
         lv_obj_set_style_text_color(status, lv_color_hex(0x999999), 0);
-        lv_obj_set_style_text_font(status, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_font(status, LV_FONT_DEFAULT, 0);
     }
 
     // 开关
@@ -103,6 +104,7 @@ lv_obj_t *create_list_item(lv_obj_t *parent, const char *text, const char *statu
     }
 
     data->sw = sw;
+    data->text_obj = label;
     data->status_text_obj = status;
 
     return btn;
@@ -130,6 +132,14 @@ static void list_item_delete_cb(lv_event_t *e) {
     lv_free((void*)data);
 }
 
+
+void list_item_set_text(lv_obj_t *list_item, const char *text) {
+    if (!list_item || !text) return;
+    list_item_data_t *data = (list_item_data_t*)lv_obj_get_user_data(list_item);
+    if (!data || !data->text_obj) return;
+
+    lv_label_set_text(data->text_obj, text);
+}
 
 void list_item_set_status_text(lv_obj_t *list_item, const char *status_text) {
     list_item_data_t *data = (list_item_data_t*)lv_obj_get_user_data(list_item);

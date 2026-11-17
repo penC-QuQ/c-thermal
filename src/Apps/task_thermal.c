@@ -12,6 +12,7 @@
 #include "task_usb.h"
 #include "thermal_page.h"
 #include "dialog.h"
+#include "i18n.h"
 #include <stdbool.h>
 #include <string.h>
 
@@ -77,7 +78,7 @@ void task_thermal(){
     int result = MLX90640_SelfTest(0x66);
     if(result != MLX90640_NO_ERROR) {
         log_error("MLX90640热成像传感器 通信失败[%d]\r\n", result);
-        confirm_dialog_show("Error", "MLX90640, error", NULL, NULL);
+        confirm_dialog_show(i18n_get(I18N_STR_ERROR), i18n_get(I18N_STR_MLX90640_ERR_MSG), NULL, NULL);
     }
     lv_unlock();
     

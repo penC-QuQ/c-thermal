@@ -4,6 +4,7 @@
 #include "settings_page.h"
 #include "photo_page.h"
 #include "task_thermal.h"
+#include "i18n.h"
 
 
 void create_menu();
@@ -66,21 +67,21 @@ void create_menu()
     lv_obj_t * btn = lv_button_create(menu_layer);
     lv_obj_set_width(btn, lv_pct(40));
     lv_obj_t * label = lv_label_create(btn);
-    lv_label_set_text(label,  "Thermal");
+    lv_label_set_text(label, i18n_get(I18N_STR_MENU_THERMAL));
     lv_group_add_obj(group,  btn);
     lv_obj_add_event_cb(btn,  Thermal_button_event_cb,  LV_EVENT_CLICKED,  NULL);
 
     btn = lv_button_create(menu_layer);
     lv_obj_set_width(btn, lv_pct(40));
     label = lv_label_create(btn);
-    lv_label_set_text(label,  "Settings");
+    lv_label_set_text(label, i18n_get(I18N_STR_MENU_SETTINGS));
     lv_group_add_obj(group,  btn);
     lv_obj_add_event_cb(btn,  Settings_button_event_cb,  LV_EVENT_CLICKED,  NULL);
 
     btn = lv_button_create(menu_layer);
     lv_obj_set_width(btn, lv_pct(40));
     label = lv_label_create(btn);
-    lv_label_set_text(label,  "Photos");
+    lv_label_set_text(label, i18n_get(I18N_STR_MENU_PHOTOS));
     lv_group_add_obj(group,  btn);
     lv_obj_add_event_cb(btn,  Photos_button_event_cb,  LV_EVENT_CLICKED,  NULL);
 

@@ -2,6 +2,7 @@
 #include "thermal_page.h"
 #include "rtc.h"
 #include "task_sd.h"
+#include "i18n.h"
 
 
 static void init_styles();
@@ -15,6 +16,8 @@ static lv_obj_t* time_text = NULL;
 static lv_obj_t* sd_ico = NULL;
 
 static lv_timer_t* updata_time_timer = NULL;
+static float last_battery_voltage = 3.2f;
+static battery_state_t last_battery_state = BATTERY_STATE_DISCHARGING;
 
 void status_bar_create() {
     init_styles();
@@ -68,20 +71,29 @@ static void init_styles() {
 
 
 
+static void apply_battery_text(void) {
+    if (battery_text == NULL) return;
+    if (last_battery_state == BATTERY_STATE_DISCHARGING) {
+        char buffer[10];
+        snprintf(buffer, 10, "%0.2fV", last_battery_voltage);
+        lv_label_set_text(battery_text, buffer);
+    } else if (last_battery_state == BATTERY_STATE_CHARGING) {
+        lv_label_set_text(battery_text, i18n_get(I18N_STR_CHARGING));
+    }
+}
+
 void status_bar_updata_battery_ico(float battery_voltage,  battery_state_t battery_state) {
     lv_lock();
 
-    if (battery_text != NULL) {
-        if (battery_state == BATTERY_STATE_DISCHARGING) {
-            char buffer[10];
-            snprintf(buffer,  10,  "%0.2fV",  battery_voltage);
-            lv_label_set_text(battery_text,  buffer);
-        } else if (battery_state == BATTERY_STATE_CHARGING) {
-            lv_label_set_text(battery_text,  "charging");
-        }
-    }
+    last_battery_voltage = battery_voltage;
+    last_battery_state = battery_state;
+    apply_battery_text();
 
     lv_unlock();
+}
+
+void status_bar_refresh_text(void) {
+    apply_battery_text();
 }
 
 void status_bar_updata_sd_card_ico(bool inserted) {

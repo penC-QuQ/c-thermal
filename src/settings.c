@@ -17,6 +17,7 @@ const settings_t default_settings = {
     .magic = SETTINGS_MAGIC,
     .thermal.fps = 0x04,
     .brightness = SETTINGS_BRIGHTNESS_DEFAULT,
+    .language = SETTINGS_LANGUAGE_ZH,
 };
 
 static settings_t settings = default_settings;
@@ -47,6 +48,8 @@ static bool is_valid_config_value(settings_config_t config, settings_u32_t data)
         return (data <= SETTINGS_FPS_MAX);
     case SETTINGS_CONFIG_U32_BRIGHTNESS:
         return (data <= SETTINGS_BRIGHTNESS_MAX);
+    case SETTINGS_CONFIG_U32_LANGUAGE:
+        return (data <= SETTINGS_LANGUAGE_ZH);
     default:
         return false;
     }
@@ -81,6 +84,10 @@ static bool settings_sanitize(void) {
     }
     if (settings.brightness > SETTINGS_BRIGHTNESS_MAX) {
         settings.brightness = default_settings.brightness;
+        changed = true;
+    }
+    if (settings.language > SETTINGS_LANGUAGE_ZH) {
+        settings.language = default_settings.language;
         changed = true;
     }
     return changed;
@@ -140,6 +147,10 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
 
     case SETTINGS_CONFIG_U32_BRIGHTNESS:
         *config_ptr = &settings.brightness;
+        break;
+
+    case SETTINGS_CONFIG_U32_LANGUAGE:
+        *config_ptr = &settings.language;
         break;
     
     default:

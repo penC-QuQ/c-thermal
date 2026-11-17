@@ -2,6 +2,7 @@
 #include "image.h"
 #include "string.h"
 #include "photo_page.h"
+#include "i18n.h"
 
 static lv_obj_t *carousel;
 static lv_obj_t *img;
@@ -84,7 +85,7 @@ lv_obj_t * carousel_creat(lv_obj_t* parent) {
     image_path = image_get_next();
     if(image_path == NULL) {
         lv_obj_t *empty_label = lv_label_create(carousel);
-        lv_label_set_text(empty_label, "No photos");
+        lv_label_set_text(empty_label, i18n_get(I18N_STR_NO_PHOTOS));
         lv_label_set_text(num, "0/0");
         img = NULL;
         return carousel;

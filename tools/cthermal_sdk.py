@@ -46,6 +46,11 @@ FPS_VAL_MAP = {
     0.5: 0, 1.0: 1, 2.0: 2, 4.0: 3, 8.0: 4, 16.0: 5, 32.0: 6, 64.0: 7,
 }
 
+LANGUAGE_NAME_MAP = {
+    "en": 0, "english": 0, "0": 0,
+    "zh": 1, "zh_cn": 1, "cn": 1, "chinese": 1, "1": 1,
+}
+
 
 class GUID(ctypes.Structure):
     _fields_ = [
@@ -458,9 +463,11 @@ class CThermalClient:
         yy, mm, dd, hh, min_, ss = resp[28], resp[29], resp[30], resp[31], resp[32], resp[33]
         backlight = struct.unpack("<H", resp[34:36])[0]
         emissivity = struct.unpack("<f", resp[36:40])[0]
+        language = struct.unpack("<I", resp[40:44])[0] if len(resp) >= 44 else 1
 
         style_inv_map = {0: "iron", 1: "rainbow", 2: "white_hot", 3: "black_hot"}
         fps_inv_map = {0: 0.5, 1: 1.0, 2: 2.0, 3: 4.0, 4: 8.0, 5: 16.0, 6: 32.0, 7: 64.0}
+        lang_inv_map = {0: "en", 1: "zh"}
 
         return {
             "show_max": bool(show_max),
@@ -480,6 +487,8 @@ class CThermalClient:
             "second": ss,
             "backlight": backlight,
             "emissivity": emissivity,
+            "language": language,
+            "language_name": lang_inv_map.get(language, "zh"),
         }
 
     def set_setting(self, param_id: int, value_u32: int) -> bool:
@@ -572,8 +581,18 @@ class CThermalClient:
             em_u32 = struct.unpack("<I", struct.pack("<f", em))[0]
             settings_to_apply.append((9, em_u32))
 
-        if kwargs.get("reset"):
+        if "reset" in kwargs and kwargs["reset"]:
             settings_to_apply.append((10, 1))
+
+        if "language" in kwargs and kwargs["language"] is not None:
+            lang = kwargs["language"]
+            if isinstance(lang, str) and lang.lower() in LANGUAGE_NAME_MAP:
+                lcode = LANGUAGE_NAME_MAP[lang.lower()]
+            else:
+                lcode = int(lang)
+            if lcode not in (0, 1):
+                raise ValueError(f"语言参数必须是 0(en) 或 1(zh): {lang}")
+            settings_to_apply.append((11, lcode))
 
         for param_id, val_u32 in settings_to_apply:
             if not self.set_setting(param_id, val_u32):

@@ -1,13 +1,14 @@
 #include "ff.h"
 #include "stddef.h"
 #include "dialog.h"
+#include "i18n.h"
 #include "log.h"
 
 static void format_sdcard();
 static void not_format_sdcard();
 
 void show_format_SDcard_dialog() {
-    confirm_dialog_show("Invalid File System",  "SD card lacks valid FAT. Format it?",  format_sdcard,  not_format_sdcard);
+    confirm_dialog_show(i18n_get(I18N_STR_INVALID_FS_TITLE), i18n_get(I18N_STR_INVALID_FS_MSG), format_sdcard, not_format_sdcard);
 }
 
 static void format_sdcard() {

@@ -51,7 +51,7 @@ void snackbar_show(const char* text,  uint32_t time) {
     lv_obj_t* label = lv_label_create(snackbar);
     lv_label_set_text(label,  text);
     lv_obj_set_style_text_color(label,  lv_color_hsv_to_rgb(90,  0,  100),  LV_STATE_DEFAULT);
-    lv_obj_set_style_text_font(label, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_font(label, LV_FONT_DEFAULT, 0);
     lv_obj_align(label, LV_ALIGN_LEFT_MID, 5, 0);
 
     lv_obj_update_layout(snackbar);

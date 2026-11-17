@@ -1,6 +1,7 @@
 #include "brightness.h"
 #include "bezier3.h"
 #include "settings.h"
+#include "i18n.h"
 #include "xmc_lcd.h"
 #include "log.h"
 #include <stdio.h>
@@ -78,12 +79,12 @@ void show_setting_brightness_window(lv_obj_t *parent) {
     lv_obj_set_scrollbar_mode(header_row, LV_SCROLLBAR_MODE_OFF);
 
     lv_obj_t *label_title = lv_label_create(header_row);
-    lv_label_set_text(label_title, "Brightness");
-    lv_obj_set_style_text_font(label_title, &lv_font_montserrat_14, LV_STATE_DEFAULT);
+    lv_label_set_text(label_title, i18n_get(I18N_STR_SETTINGS_BRIGHTNESS));
+    lv_obj_set_style_text_font(label_title, LV_FONT_DEFAULT, LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(label_title, lv_color_hex(0x333333), LV_STATE_DEFAULT);
 
     label_value = lv_label_create(header_row);
-    lv_obj_set_style_text_font(label_value, &lv_font_montserrat_14, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(label_value, LV_FONT_DEFAULT, LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(label_value, lv_color_hex(0x2196F3), LV_STATE_DEFAULT);
 
     original_brightness = (uint16_t)settings_get_config(SETTINGS_CONFIG_U32_BRIGHTNESS);
@@ -117,14 +118,14 @@ void show_setting_brightness_window(lv_obj_t *parent) {
     lv_obj_set_style_bg_color(button, lv_color_hsv_to_rgb(0, 0, 80), LV_STATE_DEFAULT);
     lv_obj_add_event_cb(button, cancel_event_cb, LV_EVENT_CLICKED, NULL);
     label = lv_label_create(button);
-    lv_label_set_text(label, "Cancel");
+    lv_label_set_text(label, i18n_get(I18N_STR_CANCEL));
 
     button = lv_button_create(button_container);
     lv_obj_set_style_radius(button, 20, LV_STATE_DEFAULT);
     lv_obj_set_style_shadow_opa(button, LV_OPA_0, LV_STATE_DEFAULT);
     lv_obj_add_event_cb(button, confirm_event_cb, LV_EVENT_CLICKED, NULL);
     label = lv_label_create(button);
-    lv_label_set_text(label, "Confirm");
+    lv_label_set_text(label, i18n_get(I18N_STR_CONFIRM));
 
     lv_anim_t a;
     lv_anim_init(&a);

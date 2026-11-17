@@ -8,6 +8,11 @@ typedef enum {
     SETTINGS_SWITCH_STATE_ON
 } settings_switch_state_t;
 
+typedef enum {
+    SETTINGS_LANGUAGE_EN = 0,
+    SETTINGS_LANGUAGE_ZH = 1
+} settings_language_t;
+
 typedef unsigned long settings_u32_t;
 
 typedef enum {
@@ -20,6 +25,7 @@ typedef enum {
     SETTINGS_CONFIG_U32_GRADIENT_STYLE,     //设置映射样式
     SETTINGS_CONFIG_U32_FPS,                //刷新率
     SETTINGS_CONFIG_U32_BRIGHTNESS,         //屏幕亮度
+    SETTINGS_CONFIG_U32_LANGUAGE,           //系统语言
 } settings_config_t;
 
 
@@ -36,6 +42,7 @@ typedef struct {
     uint32_t magic;             //用于判断是否首次使用
     settings_thermal_t thermal;
     settings_u32_t brightness;  //屏幕背光亮度 (0 ~ 1000)
+    settings_u32_t language;    //系统语言 (SETTINGS_LANGUAGE_*)
 } settings_t;
 
 void settings_init();

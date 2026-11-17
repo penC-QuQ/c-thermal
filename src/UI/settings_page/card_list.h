@@ -4,14 +4,15 @@
 #include "lvgl.h"
 
 typedef enum {
-    LIST_ITEM_MODE_PLAIN,   // ÎŞ¿ª¹Ø¡¢ÎŞ¼ıÍ·
-    LIST_ITEM_MODE_SWITCH,  // ÏÔÊ¾¿ª¹Ø
-    LIST_ITEM_MODE_ARROW    // ÏÔÊ¾¼ıÍ·
+    LIST_ITEM_MODE_PLAIN,   // æ— å¼€å…³ã€æ— ç®­å¤´
+    LIST_ITEM_MODE_SWITCH,  // æ˜¾ç¤ºå¼€å…³
+    LIST_ITEM_MODE_ARROW    // æ˜¾ç¤ºç®­å¤´
 } list_item_mode_t;
 
 lv_obj_t *create_card(lv_obj_t *parent);
 lv_obj_t *create_list_item(lv_obj_t *parent, const char *text, const char *status_text, list_item_mode_t mode, lv_event_cb_t func_cb);
 
+void list_item_set_text(lv_obj_t *list_item, const char *text);
 void list_item_set_status_text(lv_obj_t *list_item, const char *status_text);
 void list_item_set_switch_state(lv_obj_t *list_item, bool state);
 bool list_item_get_switch_state(lv_obj_t *list_item);

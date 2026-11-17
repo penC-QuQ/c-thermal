@@ -10,6 +10,7 @@
 #include "format_sdcard.h"
 #include "status_bar.h"
 #include "histogram_ui.h"
+#include "i18n.h"
 
 void create_task_thermal_UI();
 void delete_task_thermal_UI();
@@ -190,6 +191,7 @@ static void thermal_refresh_event_cb(lv_event_t * e) {
     } else {
         histogram_ui_destroy();
     }
+    status_bar_refresh_text();
 }
 
 static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label) {
@@ -344,12 +346,12 @@ static void take_photos() {
         return;
     } else if (fr == FR_NOT_ENABLED) {
         log_info("未插入SD卡\r\n");
-        snackbar_show("No SD card inserted",  500);
+        snackbar_show(i18n_get(I18N_STR_NO_SD_CARD), 500);
         return;
     } else if (fr != FR_OK) {
         log_info("保存图片错误[%d]\r\n",  fr);
-        char buffer[35];
-        snprintf(buffer,  35,  "Error saving image [%d]",  fr);
+        char buffer[48];
+        snprintf(buffer, sizeof(buffer), i18n_get(I18N_STR_ERR_SAVE_IMAGE_FMT), fr);
         snackbar_show(buffer,  500);
         return;
     }

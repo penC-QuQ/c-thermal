@@ -2,6 +2,7 @@
 #include "colour.h"
 #include "bezier3.h"
 #include "snackbar.h"
+#include "i18n.h"
 
 static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data);
 static void anim_window_opa_completed_cd(lv_anim_t * a);
@@ -151,7 +152,7 @@ static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data) {
     lv_image_dsc_t *img_dsc = pvPortMalloc(sizeof(lv_image_dsc_t));
     if(img_dsc == NULL) {
         log_warning("img_dsc 请求内存失败\r\n");
-        snackbar_show("Out of memory", 500);
+        snackbar_show(i18n_get(I18N_STR_OUT_OF_MEMORY), 500);
         return NULL;
     }
 
@@ -168,7 +169,7 @@ static lv_image_dsc_t * img_dsc_create(RGB888_t *picture_data) {
     if(img_dsc->data == NULL) {
         vPortFree(img_dsc);
         log_warning("img_dsc->data 请求内存失败\r\n");
-        snackbar_show("Out of memory", 500);
+        snackbar_show(i18n_get(I18N_STR_OUT_OF_MEMORY), 500);
         return NULL;
     }
 

@@ -1,5 +1,6 @@
 #include "dialog.h"
 #include "lvgl.h"
+#include "i18n.h"
 #include <stdbool.h>
 
 static lv_obj_t* root;
@@ -74,14 +75,14 @@ void confirm_dialog_show(const char *title, const char *message,  void (*confirm
     lv_obj_set_style_bg_color(button, lv_color_hsv_to_rgb(0,0,80), LV_STATE_DEFAULT);
     lv_obj_add_event_cb(button, button_click_cb, LV_EVENT_CLICKED, cancel_cb);
     label = lv_label_create(button);
-    lv_label_set_text(label, "Cancel");
+    lv_label_set_text(label, i18n_get(I18N_STR_CANCEL));
 
     button = lv_button_create(button_container);
     lv_obj_set_style_radius(button, 20, LV_ALIGN_DEFAULT);
     lv_obj_set_style_shadow_opa(button, LV_OPA_0, LV_STATE_DEFAULT);
     lv_obj_add_event_cb(button, button_click_cb, LV_EVENT_CLICKED, confirm_cb);
     label = lv_label_create(button);
-    lv_label_set_text(label, "Confirm");
+    lv_label_set_text(label, i18n_get(I18N_STR_CONFIRM));
 
     
 }

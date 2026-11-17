@@ -2391,6 +2391,16 @@
               <FileType>1</FileType>
               <FilePath>..\src\UI\histogram_ui.c</FilePath>
             </File>
+            <File>
+              <FileName>i18n.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\i18n.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_font_sourcehan_14.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\ui_font_sourcehan_14.c</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

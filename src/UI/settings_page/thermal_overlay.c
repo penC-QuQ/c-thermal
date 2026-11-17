@@ -3,6 +3,7 @@
 #include "card_list.h"
 #include "settings_page.h"
 #include "settings.h"
+#include "i18n.h"
 
 
 static void back_btn_event_cb(lv_event_t * e);
@@ -44,15 +45,15 @@ void create_thermal_overlay() {
     lv_obj_set_scroll_snap_y(root, LV_SCROLL_SNAP_CENTER);
 
     card = create_card(root);
-    list_item_back = create_list_item(card, "Back", NULL, LIST_ITEM_MODE_PLAIN, back_btn_event_cb); 
+    list_item_back = create_list_item(card, i18n_get(I18N_STR_BACK), NULL, LIST_ITEM_MODE_PLAIN, back_btn_event_cb); 
 
     card = create_card(root);
-    list_item_max = create_list_item(card, "Max", NULL, LIST_ITEM_MODE_SWITCH, max_switch_event_handler); 
-    list_item_min = create_list_item(card, "Min", NULL, LIST_ITEM_MODE_SWITCH, min_switch_event_handler);
-    list_item_center = create_list_item(card, "Center", NULL, LIST_ITEM_MODE_SWITCH, center_switch_event_handler);
+    list_item_max = create_list_item(card, i18n_get(I18N_STR_OVERLAY_MAX), NULL, LIST_ITEM_MODE_SWITCH, max_switch_event_handler); 
+    list_item_min = create_list_item(card, i18n_get(I18N_STR_OVERLAY_MIN), NULL, LIST_ITEM_MODE_SWITCH, min_switch_event_handler);
+    list_item_center = create_list_item(card, i18n_get(I18N_STR_OVERLAY_CENTER), NULL, LIST_ITEM_MODE_SWITCH, center_switch_event_handler);
 
     card = create_card(root);
-    list_item_histogram = create_list_item(card, "Histogram", NULL, LIST_ITEM_MODE_SWITCH, histogram_switch_event_handler); 
+    list_item_histogram = create_list_item(card, i18n_get(I18N_STR_OVERLAY_HISTOGRAM), NULL, LIST_ITEM_MODE_SWITCH, histogram_switch_event_handler); 
 
     refresh_list_item_status_text();
 
@@ -82,6 +83,12 @@ static void back_btn_event_cb(lv_event_t * e)
 
 
 static void refresh_list_item_status_text() {
+    list_item_set_text(list_item_back, i18n_get(I18N_STR_BACK));
+    list_item_set_text(list_item_max, i18n_get(I18N_STR_OVERLAY_MAX));
+    list_item_set_text(list_item_min, i18n_get(I18N_STR_OVERLAY_MIN));
+    list_item_set_text(list_item_center, i18n_get(I18N_STR_OVERLAY_CENTER));
+    list_item_set_text(list_item_histogram, i18n_get(I18N_STR_OVERLAY_HISTOGRAM));
+
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
         list_item_set_switch_state(list_item_max, true);
     } else {

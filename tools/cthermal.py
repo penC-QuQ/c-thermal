@@ -734,6 +734,7 @@ def cmd_config(args: argparse.Namespace) -> int:
                 args.sync_time,
                 args.backlight is not None,
                 args.emissivity is not None,
+                args.language is not None,
                 args.reset,
             ])
 
@@ -751,12 +752,14 @@ def cmd_config(args: argparse.Namespace) -> int:
                     sync_time=args.sync_time,
                     backlight=args.backlight,
                     emissivity=args.emissivity,
+                    language=args.language,
                     reset=args.reset,
                 )
                 print("[config] 所有参数已成功写入设备。")
 
             st = client.get_settings()
             style_inv_map = {0: "铁红 (Iron)", 1: "彩虹 (Rainbow)", 2: "白热 (White Hot)", 3: "黑热 (Black Hot)"}
+            lang_inv_map = {0: "English (en)", 1: "简体中文 (zh)"}
 
             print("\n=== C-thermal 设备当前配置 (SETTINGS) ===")
             print(f"  最高温标记 (Max)   : {'开启 (ON)' if st['show_max'] else '关闭 (OFF)'}")
@@ -768,6 +771,7 @@ def cmd_config(args: argparse.Namespace) -> int:
             print(f"  设备 RTC 日期时间  : {st['datetime']}")
             print(f"  背光亮度 (Backlit) : {st['backlight']} / 1000")
             print(f"  辐射率 (Emissivity): {st['emissivity']:.2f}")
+            print(f"  系统语言 (Language): {lang_inv_map.get(st['language'], st['language'])}")
             return 0
     except Exception as exc:
         eprint(f"[错误] 参数读写失败: {exc}")
@@ -899,6 +903,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_config.add_argument("--sync-time", action="store_true", help="自动将电脑当前系统日期时间同步到设备 RTC")
     p_config.add_argument("--backlight", type=int, default=None, help="背光亮度 0..1000")
     p_config.add_argument("--emissivity", type=float, default=None, help="辐射率发射率 0.05..1.0")
+    p_config.add_argument("--language", default=None, help="系统语言 en/zh 或 0/1")
     p_config.add_argument("--reset", action="store_true", help="恢复出厂默认设置")
     p_config.set_defaults(func=cmd_config)
 

@@ -1,6 +1,7 @@
 #include "lvgl.h"
 #include "rtc.h"
 #include "bezier3.h"
+#include "i18n.h"
 
 
 static void init_styles();
@@ -93,14 +94,14 @@ void show_setting_time_window(lv_obj_t *parent) {
     lv_obj_set_style_bg_color(button, lv_color_hsv_to_rgb(0,0,80), LV_STATE_DEFAULT);
     lv_obj_add_event_cb(button, cancel_event_cb, LV_EVENT_CLICKED, NULL);
     label = lv_label_create(button);
-    lv_label_set_text(label, "Cancel");
+    lv_label_set_text(label, i18n_get(I18N_STR_CANCEL));
 
     button = lv_button_create(button_container);
     lv_obj_set_style_radius(button, 20, LV_ALIGN_DEFAULT);
     lv_obj_set_style_shadow_opa(button, LV_OPA_0, LV_STATE_DEFAULT);
     lv_obj_add_event_cb(button, confirm_event_cb, LV_EVENT_CLICKED, NULL);
     label = lv_label_create(button);
-    lv_label_set_text(label, "Confirm");
+    lv_label_set_text(label, i18n_get(I18N_STR_CONFIRM));
 
     lv_anim_t a;
     lv_anim_init(&a);

@@ -82,6 +82,15 @@ void lv_bmp_deinit(void)
  *   STATIC FUNCTIONS
  **********************/
 
+static bool is_bmp_ext(const char * fn)
+{
+    const char * ext = lv_fs_get_ext(fn);
+    return (ext[0] == 'b' || ext[0] == 'B') &&
+           (ext[1] == 'm' || ext[1] == 'M') &&
+           (ext[2] == 'p' || ext[2] == 'P') &&
+           (ext[3] == '\0');
+}
+
 /**
  * Get info about a BMP image
  * @param dsc image descriptor containing the source and type of the image and other info.
@@ -98,7 +107,7 @@ static lv_result_t decoder_info(lv_image_decoder_t * decoder, lv_image_decoder_d
     /*If it's a BMP file...*/
     if(src_type == LV_IMAGE_SRC_FILE) {
         const char * fn = src;
-        if(lv_strcmp(lv_fs_get_ext(fn), "bmp") == 0) {              /*Check the extension*/
+        if(is_bmp_ext(fn)) {              /*Check the extension*/
             /*Save the data in the header*/
             uint8_t headers[54];
 
@@ -152,7 +161,7 @@ static lv_result_t decoder_open(lv_image_decoder_t * decoder, lv_image_decoder_d
     if(dsc->src_type == LV_IMAGE_SRC_FILE) {
         const char * fn = dsc->src;
 
-        if(lv_strcmp(lv_fs_get_ext(fn), "bmp") != 0) {
+        if(!is_bmp_ext(fn)) {
             return LV_RESULT_INVALID;       /*Check the extension*/
         }
 

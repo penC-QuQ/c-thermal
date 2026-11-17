@@ -146,21 +146,25 @@ const struct usb_bos_descriptor bos_desc = {
 
 static const uint8_t *device_descriptor_callback(uint8_t speed)
 {
+    (void)speed;
     return device_descriptor;
 }
 
 static const uint8_t *config_descriptor_callback(uint8_t speed)
 {
+    (void)speed;
     return config_descriptor;
 }
 
 static const uint8_t *device_quality_descriptor_callback(uint8_t speed)
 {
+    (void)speed;
     return device_quality_descriptor;
 }
 
 static const char *string_descriptor_callback(uint8_t speed, uint8_t index)
 {
+    (void)speed;
     if (index > 3) {
         return NULL;
     }
@@ -303,12 +307,16 @@ static void usbd_event_handler(uint8_t busid, uint8_t event)
 
 void usbd_video_open(uint8_t busid, uint8_t intf)
 {
+    (void)busid;
+    (void)intf;
     tx_flag = 1;
     USB_LOG_RAW("OPEN\r\n");
     iso_tx_busy = false;
 }
 void usbd_video_close(uint8_t busid, uint8_t intf)
 {
+    (void)busid;
+    (void)intf;
     USB_LOG_RAW("CLOSE\r\n");
     tx_flag = 0;
     iso_tx_busy = false;
@@ -355,17 +363,25 @@ USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t ctrl_tx_buffer[64];
 
 static void usbd_ctrl_out_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
 {
+    (void)busid;
+    (void)ep;
     extern void usbd_ctrl_out_packet_received(uint8_t *buf, uint32_t len);
     usbd_ctrl_out_packet_received(ctrl_rx_buffer, nbytes);
 }
 
 static void usbd_ctrl_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
 {
+    (void)busid;
+    (void)ep;
+    (void)nbytes;
     // Transmission complete
 }
 
 static void usbd_data_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
 {
+    (void)busid;
+    (void)ep;
+    (void)nbytes;
     // Thermal data transmission complete
     extern void task_usb_data_tx_done();
     task_usb_data_tx_done();
@@ -398,17 +414,20 @@ bool usbd_msc_is_ready(uint8_t busid)
 
 void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t *block_size)
 {
+    (void)busid;
+    (void)lun;
     if(task_sd_is_mounted()) {
         *block_num = sd_card_info.card_capacity/512; 
         *block_size = 512;
     } else {
-        log_error("获取SD卡容量失败\r\n");
         *block_num = 0;
         *block_size = 512;
     }
 }
 int usbd_msc_sector_read(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *buffer, uint32_t length)
 {
+    (void)busid;
+    (void)lun;
     sd_error_status_type result = SD_ERROR;
     
     if( !task_sd_is_mounted() ) return -1;
@@ -423,6 +442,8 @@ int usbd_msc_sector_read(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *b
 
 int usbd_msc_sector_write(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *buffer, uint32_t length)
 {
+    (void)busid;
+    (void)lun;
     sd_error_status_type result = SD_ERROR;
 
     if( !task_sd_is_mounted() ) return -1;

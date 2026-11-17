@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+void task_sd_premount(void);
 bool task_sd_is_mounted();
 
 #endif

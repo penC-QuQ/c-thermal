@@ -1,6 +1,7 @@
 #include "main.h"
 #include "settings_page.h"
 #include "usb_protocol.h"
+#include "task_sd.h"
 
 
 i2c_handle_type i2c = {.i2cx = I2C1};
@@ -34,7 +35,7 @@ int main(void)
     xTaskCreate(task_thermal,"thermal",1500,(void*)0,2,  &task_thermal_handle);
     xTaskCreate(task_indev,"indev",512,(void*)0,3,NULL);
     xTaskCreate(task_battery_monitor,"battery_monitor",500,(void*)0,2,NULL);
-    xTaskCreate(task_sd,"sd",500,(void*)0,2,&task_sd_handle);
+    xTaskCreate(task_sd,"sd",500,(void*)0,1,&task_sd_handle);
     
     
 
@@ -59,7 +60,7 @@ static void system_init() {
     Encoder_Init();
     rtc_init();
     settings_init();
-
+    task_sd_premount();
 
     usbd_init();
 

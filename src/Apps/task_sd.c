@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include "status_bar.h"
 #include "usbd_core.h"
+#include "usbd_msc.h"
 #include "usbd.h"
 #include "format_sdcard.h"
 
@@ -15,6 +16,7 @@ typedef enum {
 } card_state_t;
 
 static volatile bool is_mounted = false;
+static flag_status card_detect_last = SET;
 
 static bool card_state_changed();
 static card_state_t get_card_state();
@@ -41,6 +43,18 @@ void sd_card_detect_init() {
 
 
 
+void task_sd_premount(void) {
+    sd_card_detect_init();
+    if (get_card_state() == CARD_INSERTED) {
+        if (f_mount(&fs, "", 1) == FR_OK) {
+            log_info("sd卡挂载成功\r\n");
+            is_mounted = true;
+            /* 记录当前卡检测引脚为已插入状态，避免 task_sd 启动后重复挂载 */
+            card_detect_last = RESET;
+        }
+    }
+}
+
 void task_sd() {
     card_state_t state = 0;
 
@@ -65,16 +79,19 @@ void task_sd() {
 
 
 static bool card_state_changed() {
-    static flag_status data = SET;
     flag_status new_data;
     
     new_data = gpio_input_data_bit_read(GPIOB,  GPIO_PINS_3);
-    if(data != new_data) {
-        data = new_data;
-        return true;
-    } else {
-        return false;
+    if(card_detect_last != new_data) {
+        /* 插拔防抖：等待触点电平稳定后再确认状态变化，避免半插入触发重复初始化重试 */
+        vTaskDelay(pdMS_TO_TICKS(80));
+        new_data = gpio_input_data_bit_read(GPIOB,  GPIO_PINS_3);
+        if(card_detect_last != new_data) {
+            card_detect_last = new_data;
+            return true;
+        }
     }
+    return false;
 }
 
 
@@ -107,13 +124,14 @@ static void card_inserted_handle() {
 
         is_mounted = true;
 
-        log_info("usb_reset\r\n");
-        usbd_reset();
+        /* 通过 MSC 介质变更通知刷新容量与 UNIT ATTENTION，避免整机 USB 重枚举断流 */
+        usbd_msc_notify_media_change(0);
 
         status_bar_updata_sd_card_ico(true);
     } else if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
         is_mounted = false;
+        usbd_msc_notify_media_change(0);
         status_bar_updata_sd_card_ico(false);
         lv_lock();
         lv_async_call(format_dialog_async_cb, NULL);
@@ -121,6 +139,7 @@ static void card_inserted_handle() {
     } else {
         log_warning("sd卡挂载失败[%d]\r\n", fr);
         is_mounted = false;
+        usbd_msc_notify_media_change(0);
         status_bar_updata_sd_card_ico(false);
     }
 }
@@ -131,8 +150,7 @@ static void card_removed_handle() {
 
     is_mounted = false;
 
-    log_info("usb_reset\r\n");
-    usbd_reset();
+    usbd_msc_notify_media_change(0);
 
     status_bar_updata_sd_card_ico(false);
 }

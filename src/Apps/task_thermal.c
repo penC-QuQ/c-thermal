@@ -43,6 +43,8 @@ static void sanitize_thermal_frame(float *temps, uint16_t count, float fallback)
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
 static void MLX90640_init();
 
+static bool mlx90640_ee_loaded = false;
+
 extern TaskHandle_t task_thermal_handle;
 
 
@@ -86,6 +88,7 @@ void task_thermal(){
 
     int8_t last_subpage = -1;
     uint8_t subpage_pair_mask = 0;
+    bool is_recovering = false;
 
     while(1){
         uint16_t status_reg = 0;
@@ -109,16 +112,18 @@ void task_thermal(){
 
         status = MLX90640_GetFrameData(0x66, mlx90640Frame);
 
-        //临时解决SD卡上电浪涌导致电源跌落，热成像传感器掉电复位
+        //临时解决SD卡上电浪涌导致电源跌落，热成像传感器掉电复位（EEPROM参数已缓存，仅需快速恢复寄存器配置）
         uint8_t expected_fps = (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
         if(status < 0) {
             if(MLX90640_GetRefreshRate(0x66) != expected_fps) {
-                vTaskDelay(200/portTICK_PERIOD_MS);
-
-                log_warning("MLX90640配置被更改 重新初始化\r\n");
+                if(!is_recovering) {
+                    log_warning("MLX90640配置被更改 快速恢复\r\n");
+                    is_recovering = true;
+                }
                 MLX90640_init();
                 last_subpage = -1;
                 subpage_pair_mask = 0;
+                vTaskDelay(pdMS_TO_TICKS(10));
                 continue;
             }
             vTaskDelay(pdMS_TO_TICKS(20));
@@ -128,14 +133,16 @@ void task_thermal(){
         //直接复用GetFrameData已读回的0x800D寄存器，避免每帧额外I2C读
         uint8_t current_fps = (uint8_t)((mlx90640Frame[832] & ~MLX90640_CTRL_REFRESH_MASK) >> MLX90640_CTRL_REFRESH_SHIFT);
         if(current_fps != expected_fps) {
-            vTaskDelay(200/portTICK_PERIOD_MS);
-
-            log_warning("MLX90640配置被更改 重新初始化\r\n");
+            if(!is_recovering) {
+                log_warning("MLX90640配置被更改 快速恢复\r\n");
+                is_recovering = true;
+            }
             MLX90640_init();
             last_subpage = -1;
             subpage_pair_mask = 0;
             continue;
         }
+        is_recovering = false;
 
         //二次确认：若预检与GetFrameData之间恰好发生子帧翻转导致同号，则跳过等待异号子帧
         if(last_subpage >= 0 && status == last_subpage) {
@@ -196,17 +203,20 @@ void task_thermal(){
 
 
 static void MLX90640_init() {
-    eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
-    if(eeMLX90640 == NULL) {
-        log_error("MLX90640 EEPROM 内存申请失败\r\n");
-        return;
+    if(!mlx90640_ee_loaded) {
+        eeMLX90640 = (uint16_t*)pvPortMalloc(832*2);
+        if(eeMLX90640 == NULL) {
+            log_error("MLX90640 EEPROM 内存申请失败\r\n");
+            return;
+        }
+        status = MLX90640_DumpEE (0x66, eeMLX90640);   
+        if(status == 0) {
+            status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
+            mlx90640_ee_loaded = true;
+        }
+        vPortFree(eeMLX90640);
+        eeMLX90640 = NULL;
     }
-    status = MLX90640_DumpEE (0x66, eeMLX90640);   
-    if(status == 0) {
-        status = MLX90640_ExtractParameters(eeMLX90640, &mlx90640); 
-    }
-    vPortFree(eeMLX90640);
-    eeMLX90640 = NULL;
     MLX90640_SetRefreshRate(0x66,(uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS));
 }
 

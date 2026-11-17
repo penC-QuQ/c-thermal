@@ -25,6 +25,20 @@
 
 #include "at32_sdio.h"
 #include "at32f435_437_board.h"
+#include "FreeRTOS.h"
+#include "task.h"
+
+static void sd_delay_ms(uint16_t ms)
+{
+  if(xTaskGetSchedulerState() == taskSCHEDULER_RUNNING)
+  {
+    vTaskDelay(pdMS_TO_TICKS(ms));
+  }
+  else
+  {
+    delay_ms(ms);
+  }
+}
 
 /** @addtogroup AT32F435_periph_examples
   * @{
@@ -76,6 +90,12 @@ sd_error_status_type sd_init(void)
   gpio_init_type gpio_init_struct = {0};
   uint8_t retry = 0;
 
+  /* 重置传输状态，确保重初始化时从轮询模式开始 */
+  device_mode = SD_TRANSFER_POLLING_MODE;
+  stop_flag = 0;
+  transfer_error = SD_OK;
+  transfer_end = 0;
+
   /* gpioc and gpiod periph clock enable */
   crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
   crm_periph_clock_enable(CRM_GPIOB_PERIPH_CLOCK, TRUE);
@@ -83,16 +103,21 @@ sd_error_status_type sd_init(void)
   /* sdio periph clock enable */
   crm_periph_clock_enable(CRM_SDIO1_PERIPH_CLOCK, TRUE);
 
-  /* configure pb.04, pb.00, pb.01, pb.05, pb.15 pin: d0, d1, d2, d3, clk pin */
+  /* configure pb.04, pb.00, pb.01, pb.05 data pins (with pull-up) and pb.15 clk pin */
   gpio_init_struct.gpio_drive_strength = GPIO_DRIVE_STRENGTH_STRONGER;
   gpio_init_struct.gpio_mode = GPIO_MODE_MUX;
   gpio_init_struct.gpio_out_type = GPIO_OUTPUT_PUSH_PULL;
-  gpio_init_struct.gpio_pins = GPIO_PINS_4 | GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_5 | GPIO_PINS_15;
+  gpio_init_struct.gpio_pins = GPIO_PINS_4 | GPIO_PINS_0 | GPIO_PINS_1 | GPIO_PINS_5;
+  gpio_init_struct.gpio_pull = GPIO_PULL_UP;
+  gpio_init(GPIOB, &gpio_init_struct);
+
+  gpio_init_struct.gpio_pins = GPIO_PINS_15;
   gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
   gpio_init(GPIOB, &gpio_init_struct);
 
   /* configure pa.06 cmd line */
   gpio_init_struct.gpio_pins = GPIO_PINS_6;
+  gpio_init_struct.gpio_pull = GPIO_PULL_UP;
   gpio_init(GPIOA, &gpio_init_struct);
 
   //片选引脚
@@ -178,8 +203,8 @@ sd_error_status_type sd_init(void)
   {
     if(sd_card_info.card_type == SDIO_STD_CAPACITY_SD_CARD_V1_1 || sd_card_info.card_type == SDIO_STD_CAPACITY_SD_CARD_V2_0)
     {
-      /* set sdio_ck to 12mhz */
-      clkdiv = system_core_clock / 12000000;
+      /* set sdio_ck <= 12mhz */
+      clkdiv = (system_core_clock + 11999999U) / 12000000U;
 
       if(clkdiv >= 2)
       {
@@ -188,8 +213,8 @@ sd_error_status_type sd_init(void)
     }
     else
     {
-      /* set sdio_ck to 25mhz */
-      clkdiv = system_core_clock / 25000000;
+      /* set sdio_ck <= 25mhz */
+      clkdiv = (system_core_clock + 24999999U) / 25000000U;
 
       if(clkdiv >= 2)
       {
@@ -262,7 +287,7 @@ sd_error_status_type sd_power_on(void)
   sdio_power_set(SDIOx, SDIO_POWER_ON);
   /* enable to output sdio_ck */
   sdio_clock_enable(SDIOx, TRUE);
-  delay_ms(10);
+  sd_delay_ms(10);
   
   for(retry = 0; retry < 5; retry++)
   {
@@ -322,7 +347,7 @@ sd_error_status_type sd_power_on(void)
     /* send acmd41, check voltage operation range */
     while((!valid_voltage) && (count < SD_MAX_VOLT_TRIAL))
     {
-      delay_ms(10);
+      sd_delay_ms(10);
 
       /* send cmd55 before acmd41 */
       sdio_command_init_struct.argument = 0x00;
@@ -389,7 +414,7 @@ sd_error_status_type sd_power_on(void)
     /* send cmd1 */
     while((!valid_voltage) && (count < SD_MAX_VOLT_TRIAL))
     {
-      delay_ms(10);
+      sd_delay_ms(10);
 
       sdio_command_init_struct.argument = SD_VOLTAGE_WINDOW_MMC;
       sdio_command_init_struct.cmd_index = SD_CMD_SEND_OP_COND;
@@ -872,8 +897,11 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
   {
     return SD_INVALID_PARAMETER;
   }
-  /* clear dtctrl register */
+  /* 清除残留数据控制与状态标志，避免上次错误影响本次传输 */
+  SDIOx->dtctrl = 0x0;
   SDIOx->dtcnt = 0x0;
+  SDIOx->inten &= ~(SDIO_INTR_STS_READ_MASK | SDIO_INTR_STS_WRITE_MASK);
+  sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
 
   /* sdio command config */
   sdio_data_config(SDIOx, sdio_data_init_t);
@@ -902,6 +930,15 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
   status = command_rsp1_error(sdio_cmd_init_t->cmd_index);
   if(status != SD_OK)
   {
+    if(device_mode == SD_TRANSFER_DMA_MODE)
+    {
+      SDIOx->inten &= ~(SDIO_INTR_STS_READ_MASK | SDIO_INTR_STS_WRITE_MASK);
+      sdio_dma_enable(SDIOx, FALSE);
+      dma_channel_enable(DMA2_CHANNEL4, FALSE);
+    }
+    sdio_data_state_machine_enable(SDIOx, FALSE);
+    SDIOx->dtctrl = 0x0;
+    sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
     return status;
   }
 
@@ -1039,11 +1076,76 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
       }
     }
 
+    SDIOx->inten &= ~(SDIO_INTR_STS_READ_MASK | SDIO_INTR_STS_WRITE_MASK);
+
+    if((timeout > 0) &&
+       !(SDIOx->sts & (SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_RXERRO_FLAG | SDIO_TXERRU_FLAG | SDIO_SBITERR_FLAG)) &&
+       (sdio_data_init_t->transfer_direction == SDIO_DATA_TRANSFER_TO_CONTROLLER))
+    {
+      uint32_t dma_wait = SDIO_DATATIMEOUT;
+      while((DMA2_CHANNEL4->dtcnt != 0) && dma_wait)
+      {
+        dma_wait--;
+      }
+    }
+
+    sdio_dma_enable(SDIOx, FALSE);
+    dma_channel_enable(DMA2_CHANNEL4, FALSE);
+
     if(timeout == 0)
     {
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      SDIOx->dtctrl = 0x0;
       sd_init();
       return SD_DATA_TIMEOUT;
     }
+
+    if(sdio_flag_get(SDIOx, SDIO_DTTIMEOUT_FLAG) != RESET)
+    {
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_DATA_TIMEOUT;
+    }
+    else if(sdio_flag_get(SDIOx, SDIO_DTFAIL_FLAG) != RESET)
+    {
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_DATA_FAIL;
+    }
+    else if(sdio_flag_get(SDIOx, SDIO_RXERRO_FLAG) != RESET)
+    {
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_RX_OVERRUN;
+    }
+    else if(sdio_flag_get(SDIOx, SDIO_TXERRU_FLAG) != RESET)
+    {
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_TX_UNDERRUN;
+    }
+    else if(sdio_flag_get(SDIOx, SDIO_SBITERR_FLAG) != RESET)
+    {
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_START_BIT_ERR;
+    }
+
+    if((stop_flag == 1) && (sdio_flag_get(SDIOx, SDIO_DTCMPL_FLAG) != RESET) && (transfer_end == 0))
+    {
+      /* DMA 轮询等待模式下需发送 CMD12 结束多块传输 */
+      sdio_cmd_init_t->argument = 0;
+      sdio_cmd_init_t->cmd_index = SD_CMD_STOP_TRANSMISSION;
+      sdio_cmd_init_t->rsp_type = SDIO_RESPONSE_SHORT;
+      sdio_cmd_init_t->wait_type = SDIO_WAIT_FOR_NO;
+
+      sdio_command_config(SDIOx, sdio_cmd_init_t);
+      sdio_command_state_machine_enable(SDIOx, TRUE);
+
+      status = command_rsp1_error(SD_CMD_STOP_TRANSMISSION);
+      if(status != SD_OK)
+      {
+        sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+        return status;
+      }
+    }
+
+    sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
 
     if(transfer_error != SD_OK)
     {
@@ -1469,7 +1571,12 @@ sd_error_status_type sd_block_write(const uint8_t *buf, long long addr, uint16_t
     status = sd_status_send(&card_status);
   }
   /* check ready_for_data flag */
-  while(((card_status & 0x00000100) == 0) && (timeout > 0));
+  while((status == SD_OK) && ((card_status & 0x00000100) == 0) && (timeout > 0));
+
+  if(status != SD_OK)
+  {
+    return status;
+  }
 
   if(timeout == 0)
   {
@@ -1596,7 +1703,12 @@ sd_error_status_type sd_mult_blocks_write(const uint8_t *buf, long long addr, ui
     status = sd_status_send(&card_status);
   }
   /* check ready_for_data flag */
-  while(((card_status & 0x00000100) == 0) && (timeout > 0));
+  while((status == SD_OK) && ((card_status & 0x00000100) == 0) && (timeout > 0));
+
+  if(status != SD_OK)
+  {
+    return status;
+  }
 
   if(timeout == 0)
   {
@@ -1625,7 +1737,7 @@ sd_error_status_type sd_mult_blocks_write(const uint8_t *buf, long long addr, ui
     }
 
     /* send cmd23, set block count */
-    sdio_command_init_struct.argument = blk_size;
+    sdio_command_init_struct.argument = nblks;
     sdio_command_init_struct.cmd_index = SD_CMD_SET_BLOCK_COUNT;
     sdio_command_init_struct.rsp_type = SDIO_RESPONSE_SHORT;
     sdio_command_init_struct.wait_type = SDIO_WAIT_FOR_NO;

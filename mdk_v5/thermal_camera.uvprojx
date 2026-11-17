@@ -2312,6 +2312,11 @@
               <FilePath>..\src\UI\image_resource\img_SD_card.c</FilePath>
             </File>
             <File>
+              <FileName>img_USB.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\image_resource\img_USB.c</FilePath>
+            </File>
+            <File>
               <FileName>format_sdcard.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\format_sdcard.c</FilePath>

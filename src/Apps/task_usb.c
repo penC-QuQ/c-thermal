@@ -1,6 +1,7 @@
 #include "colour.h"
 #include "main.h"
 #include "task_usb.h"
+#include "status_bar.h"
 #include "usbd_core.h"
 #include "usbd_msc.h"
 #include "usb_protocol.h"
@@ -22,6 +23,51 @@ static uint32_t msc_spin_budgets = 0;
    避免把 task_sd(优先级 1) 永久饿死。 */
 #define MSC_SPIN_BUDGETS 200
 
+/* 主机连接状态去抖时长：枚举/挂起切换时状态会短暂跳变，稳定这么久才更新状态栏 */
+#define USB_HOST_DEBOUNCE_MS 50
+
+/* 主机是否已连接（状态栏 USB 图标用） */
+static volatile bool usb_host_connected = false;
+
+bool task_usb_is_host_connected(void)
+{
+    return usb_host_connected;
+}
+
+/* 判定"USB 已连接电脑"：设备已被主机配置（SET_CONFIGURATION 之后）且总线未挂起。
+   注意拔线时 DWC2 不会上报 disconnect —— CherryUSB 的 AT32 端口关掉了 VBUS 传感，
+   GOTGINT.SEDET 分支是空的；实际是总线静止约 3 ms 后触发 USB 挂起中断、
+   把 is_suspend 置位，所以用"已配置且未挂起"来识别主机是否在线。
+   副作用：PC 睡眠/端口选择性挂起时也判为断开，对状态图标来说这正是预期的"断开"。 */
+static void task_usb_sample_host_state(void)
+{
+    static bool candidate = false;
+    static bool candidate_valid = false;
+    static TickType_t candidate_since = 0;
+
+    bool connected = usb_device_is_configured(0) && !usb_device_is_suspend(0);
+    TickType_t now;
+
+    if (connected == usb_host_connected) {
+        candidate_valid = false;
+        return;
+    }
+
+    now = xTaskGetTickCount();
+    if (!candidate_valid || candidate != connected) {
+        candidate = connected;
+        candidate_since = now;
+        candidate_valid = true;
+        return;
+    }
+    if ((now - candidate_since) < pdMS_TO_TICKS(USB_HOST_DEBOUNCE_MS)) return;
+
+    candidate_valid = false;
+    usb_host_connected = connected;
+    log_info("USB主机%s\r\n", connected ? "已连接" : "已断开");
+    status_bar_updata_usb_ico(connected);
+}
+
 void task_usb()
 {
     frame_finish = xSemaphoreCreateBinary();
@@ -30,6 +76,8 @@ void task_usb()
     }
 
     while(1) {
+        task_usb_sample_host_state();
+
         /* MSC 有数据要搬时纯忙轮询，不再每轮等 1 tick：
            原来每轮循环开头都要 xSemaphoreTake(frame_finish, 1 tick)，而 frame_finish
            只有 task_thermal 完成一帧才给一次（约 8.7 Hz），所以每一笔 512 B 的

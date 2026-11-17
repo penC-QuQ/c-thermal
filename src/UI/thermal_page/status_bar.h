@@ -52,6 +52,7 @@ typedef struct {
 void status_bar_create();
 void status_bar_updata_battery_ico(float battery_voltage,  battery_state_t battery_state);
 void status_bar_updata_sd_card_ico(bool inserted);
+void status_bar_updata_usb_ico(bool connected);
 void status_bar_refresh_text(void);
 
 void status_bar_set_anim_config(const status_bar_anim_config_t *config);

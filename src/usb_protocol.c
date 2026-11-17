@@ -19,6 +19,7 @@ extern lv_indev_t * indev;
 extern lv_display_t * disp;
 extern float emissivity;
 extern uint8_t ctrl_rx_buffer[64];
+extern volatile bool thermal_data_tx_busy;
 uint16_t lcd_backlight_get_brightness(void);
 
 static lv_indev_read_cb_t orig_indev_read_cb = NULL;
@@ -378,6 +379,19 @@ void usb_protocol_poll(void)
         }
 
         if (status == 0 && length > 0) {
+            /* 等待上一次 DATA_IN_EP 发送完成，避免覆盖 usb_capture_buf 或冲突端点传输 */
+            uint32_t tx_wait_ms = 0;
+            while (thermal_data_tx_busy && tx_wait_ms < 100) {
+                vTaskDelay(pdMS_TO_TICKS(1));
+                tx_wait_ms += 1;
+            }
+            if (thermal_data_tx_busy) {
+                status = 1;
+                length = 0;
+            }
+        }
+
+        if (status == 0 && length > 0) {
             int32_t y1 = (int32_t)(offset / 640);
             int32_t y2 = (int32_t)((offset + length) / 640 - 1);
 
@@ -402,6 +416,16 @@ void usb_protocol_poll(void)
             }
         }
 
+        /* 先挂起 DATA_IN_EP 数据传输并校验结果，再通过 0x85 通知上位机读取 */
+        if (status == 0 && length > 0) {
+            thermal_data_tx_busy = true;
+            if (usbd_ep_start_write(0, DATA_IN_EP, usb_capture_buf, length) != 0) {
+                thermal_data_tx_busy = false;
+                status = 1;
+                length = 0;
+            }
+        }
+
         memset(ctrl_tx_buffer, 0, 8);
         ctrl_tx_buffer[0] = 0xAA;
         ctrl_tx_buffer[1] = 0x55;
@@ -413,10 +437,6 @@ void usb_protocol_poll(void)
         ctrl_tx_buffer[7] = (length >> 24) & 0xFF;
 
         usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 8);
-
-        if (status == 0 && length > 0) {
-            usbd_ep_start_write(0, DATA_IN_EP, usb_capture_buf, length);
-        }
     }
 
     usbd_ep_start_read(0, 0x05, ctrl_rx_buffer, 64);

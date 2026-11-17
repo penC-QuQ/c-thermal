@@ -602,16 +602,31 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
         cv2.namedWindow("C-thermal Live", cv2.WINDOW_NORMAL)
         cv2.resizeWindow("C-thermal Live", 640, 480)
         interval_s = 1.0 / max(1.0, fps_limit)
+        consecutive_errors = 0
 
         try:
             while True:
                 t_start = time.time()
-                rgb_bytes = client.get_screen_rgb()
-                import numpy as np
-                frame_np = np.frombuffer(rgb_bytes, dtype=np.uint8).reshape((240, 320, 3))
-                frame_bgr = cv2.cvtColor(frame_np, cv2.COLOR_RGB2BGR)
-                frame_big = cv2.resize(frame_bgr, (640, 480), interpolation=cv2.INTER_NEAREST)
-                cv2.imshow("C-thermal Live", frame_big)
+                try:
+                    rgb_bytes = client.get_screen_rgb()
+                    consecutive_errors = 0
+                    import numpy as np
+                    frame_np = np.frombuffer(rgb_bytes, dtype=np.uint8).reshape((240, 320, 3))
+                    frame_bgr = cv2.cvtColor(frame_np, cv2.COLOR_RGB2BGR)
+                    frame_big = cv2.resize(frame_bgr, (640, 480), interpolation=cv2.INTER_NEAREST)
+                    cv2.imshow("C-thermal Live", frame_big)
+                except Exception as exc:
+                    consecutive_errors += 1
+                    eprint(f"[warn] 屏幕读取异常 ({consecutive_errors}/5): {exc}")
+                    if consecutive_errors >= 5:
+                        raise
+                    client.transport.flush_pipes((0x85, 0x86))
+                    if consecutive_errors >= 2:
+                        client.close()
+                        time.sleep(0.1)
+                        client.open()
+                    else:
+                        time.sleep(0.05)
 
                 key = cv2.waitKey(1) & 0xFF
                 if key == 27 or key == ord('q'):

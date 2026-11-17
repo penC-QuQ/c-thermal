@@ -267,15 +267,18 @@ const uint8_t video_descriptor[] = {
 
 volatile bool tx_flag = 0;
 volatile bool iso_tx_busy = false;
+volatile bool thermal_data_tx_busy = false;
 
 static void usbd_event_handler(uint8_t busid, uint8_t event)
 {
     switch (event) {
         case USBD_EVENT_RESET:
+            thermal_data_tx_busy = false;
             break;
         case USBD_EVENT_CONNECTED:
             break;
         case USBD_EVENT_DISCONNECTED:
+            thermal_data_tx_busy = false;
             break;
         case USBD_EVENT_RESUME:
             break;
@@ -284,6 +287,7 @@ static void usbd_event_handler(uint8_t busid, uint8_t event)
         case USBD_EVENT_CONFIGURED:
             tx_flag = 0;
             iso_tx_busy = false;
+            thermal_data_tx_busy = false;
             extern uint8_t ctrl_rx_buffer[64];
             usbd_ep_start_read(busid, CTRL_OUT_EP, ctrl_rx_buffer, 64);
             break;
@@ -368,8 +372,6 @@ static void usbd_data_in_cb(uint8_t busid, uint8_t ep, uint32_t nbytes)
 }
 
 
-volatile bool thermal_data_tx_busy = false;
-
 void task_usb_data_tx_done()
 {
     thermal_data_tx_busy = false;
@@ -388,6 +390,12 @@ void usbd_send_thermal_data(float *data, uint32_t len)
 sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt);
 sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t cnt);
 
+bool usbd_msc_is_ready(uint8_t busid)
+{
+    (void)busid;
+    return task_sd_is_mounted();
+}
+
 void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t *block_size)
 {
     if(task_sd_is_mounted()) {
@@ -395,7 +403,7 @@ void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t 
         *block_size = 512;
     } else {
         log_error("获取SD卡容量失败\r\n");
-        *block_num = 1;
+        *block_num = 0;
         *block_size = 512;
     }
 }

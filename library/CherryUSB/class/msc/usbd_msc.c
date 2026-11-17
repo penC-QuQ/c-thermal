@@ -36,6 +36,7 @@ USB_NOCACHE_RAM_SECTION struct usbd_msc_priv {
 
     USB_MEM_ALIGNX bool readonly;
     bool popup;
+    bool csw_pending;
     uint8_t sKey; /* Sense key */
     uint8_t ASC;  /* Additional Sense Code */
     uint8_t ASQ;  /* Additional Sense Qualifier */
@@ -70,6 +71,7 @@ static void usbd_msc_reset(uint8_t busid)
 {
     g_usbd_msc[busid].stage = MSC_READ_CBW;
     g_usbd_msc[busid].readonly = false;
+    g_usbd_msc[busid].csw_pending = false;
 }
 
 static int msc_storage_class_interface_request_handler(uint8_t busid, struct usb_setup_packet *setup, uint8_t **data, uint32_t *len)
@@ -94,6 +96,8 @@ static int msc_storage_class_interface_request_handler(uint8_t busid, struct usb
 
     return 0;
 }
+
+static void usbd_msc_send_csw(uint8_t busid, uint8_t CSW_Status);
 
 void msc_storage_notify_handler(uint8_t busid, uint8_t event, void *arg)
 {
@@ -131,6 +135,12 @@ void msc_storage_notify_handler(uint8_t busid, uint8_t event, void *arg)
             USB_LOG_DBG("Start reading cbw\r\n");
             usbd_ep_start_read(busid, mass_ep_data[busid][MSD_OUT_EP_IDX].ep_addr, (uint8_t *)&g_usbd_msc[busid].cbw, USB_SIZEOF_MSC_CBW);
             break;
+        case USBD_EVENT_CLEAR_HALT:
+            if ((uint8_t)(uintptr_t)arg == mass_ep_data[busid][MSD_IN_EP_IDX].ep_addr && g_usbd_msc[busid].csw_pending) {
+                g_usbd_msc[busid].csw_pending = false;
+                usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED);
+            }
+            break;
 
         default:
             break;
@@ -139,11 +149,15 @@ void msc_storage_notify_handler(uint8_t busid, uint8_t event, void *arg)
 
 static void usbd_msc_bot_abort(uint8_t busid)
 {
-    if ((g_usbd_msc[busid].cbw.bmFlags == 0) && (g_usbd_msc[busid].cbw.dDataLength != 0)) {
+    if (g_usbd_msc[busid].cbw.dDataLength == 0U) {
+        usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED);
+        return;
+    }
+    if ((g_usbd_msc[busid].cbw.bmFlags & 0x80U) == 0U) {
         usbd_ep_set_stall(busid, mass_ep_data[busid][MSD_OUT_EP_IDX].ep_addr);
     }
+    g_usbd_msc[busid].csw_pending = true;
     usbd_ep_set_stall(busid, mass_ep_data[busid][MSD_IN_EP_IDX].ep_addr);
-    usbd_ep_start_read(busid, mass_ep_data[busid][0].ep_addr, (uint8_t *)&g_usbd_msc[busid].cbw, USB_SIZEOF_MSC_CBW);
 }
 
 static void usbd_msc_send_csw(uint8_t busid, uint8_t CSW_Status)
@@ -177,6 +191,7 @@ static void usbd_msc_send_info(uint8_t busid, uint8_t *buffer, uint8_t size)
 
 static bool SCSI_processWrite(uint8_t busid, uint32_t nbytes);
 static bool SCSI_processRead(uint8_t busid);
+__WEAK bool usbd_msc_is_ready(uint8_t busid);
 
 /**
 * @brief  SCSI_SetSenseData
@@ -203,6 +218,12 @@ static bool SCSI_testUnitReady(uint8_t busid, uint8_t **data, uint32_t *len)
     if (g_usbd_msc[busid].cbw.dDataLength != 0U) {
         SCSI_SetSenseData(busid, SCSI_KCQIR_INVALIDCOMMAND);
         return false;
+    }
+    if (!usbd_msc_is_ready(busid)) {
+        /* 介质未就绪时返回 NOT READY / MEDIUM NOT PRESENT，避免主机持续尝试读扇区并触发端口复位 */
+        SCSI_SetSenseData(busid, 0x023A00U);
+        usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED);
+        return true;
     }
     *data = NULL;
     *len = 0;
@@ -464,6 +485,10 @@ static bool SCSI_readFormatCapacity(uint8_t busid, uint8_t **data, uint32_t *len
         SCSI_SetSenseData(busid, SCSI_KCQIR_INVALIDCOMMAND);
         return false;
     }
+    if (!usbd_msc_is_ready(busid) || g_usbd_msc[busid].scsi_blk_nbr[g_usbd_msc[busid].cbw.bLUN] == 0U) {
+        SCSI_SetSenseData(busid, 0x023A00U);
+        return false;
+    }
     uint8_t format_capacity[SCSIRESP_READFORMATCAPACITIES_SIZEOF] = {
         0x00,
         0x00,
@@ -489,6 +514,10 @@ static bool SCSI_readCapacity10(uint8_t busid, uint8_t **data, uint32_t *len)
 {
     if (g_usbd_msc[busid].cbw.dDataLength == 0U) {
         SCSI_SetSenseData(busid, SCSI_KCQIR_INVALIDCOMMAND);
+        return false;
+    }
+    if (!usbd_msc_is_ready(busid) || g_usbd_msc[busid].scsi_blk_nbr[g_usbd_msc[busid].cbw.bLUN] == 0U) {
+        SCSI_SetSenseData(busid, 0x023A00U);
         return false;
     }
 
@@ -862,11 +891,11 @@ static void usbdev_msc_thread(CONFIG_USB_OSAL_THREAD_SET_ARGV)
         }
         if (event == MSC_DATA_OUT) {
             if (SCSI_processWrite(busid, g_usbd_msc[busid].nbytes) == false) {
-                usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED); /* send fail status to host,and the host will retry*/
+                usbd_msc_bot_abort(busid); /* 写失败时按 BOT 规范 STALL 并等待 CLEAR_HALT 后回复 CSW */
             }
         } else if (event == MSC_DATA_IN) {
             if (SCSI_processRead(busid) == false) {
-                usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED); /* send fail status to host,and the host will retry*/
+                usbd_msc_bot_abort(busid); /* 读失败时按 BOT 规范 STALL IN 端点并在 CLEAR_HALT 后回复 CSW */
             }
         } else {
         }
@@ -883,11 +912,11 @@ void usbd_msc_polling(uint8_t busid)
         g_usbd_msc[busid].event = 0;
         if (event == MSC_DATA_OUT) {
             if (SCSI_processWrite(busid, g_usbd_msc[busid].nbytes) == false) {
-                usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED); /* send fail status to host,and the host will retry*/
+                usbd_msc_bot_abort(busid); /* 写失败时按 BOT 规范 STALL 并等待 CLEAR_HALT 后回复 CSW */
             }
         } else if (event == MSC_DATA_IN) {
             if (SCSI_processRead(busid) == false) {
-                usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED); /* send fail status to host,and the host will retry*/
+                usbd_msc_bot_abort(busid); /* 读失败时按 BOT 规范 STALL IN 端点并在 CLEAR_HALT 后回复 CSW */
             }
         } else {
         }
@@ -965,4 +994,10 @@ __WEAK int usbd_msc_sector_write(uint8_t busid, uint8_t lun, uint32_t sector, ui
     (void)length;
 
     return 0;
+}
+
+__WEAK bool usbd_msc_is_ready(uint8_t busid)
+{
+    (void)busid;
+    return true;
 }

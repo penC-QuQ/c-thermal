@@ -875,10 +875,24 @@ int usbd_ep_is_stalled(uint8_t busid, const uint8_t ep, uint8_t *stalled)
     return 0;
 }
 
+static inline uint32_t dwc2_irq_lock(void)
+{
+    uint32_t primask;
+    __asm volatile("mrs %0, primask" : "=r"(primask) :: "memory");
+    __asm volatile("cpsid i" ::: "memory");
+    return primask;
+}
+
+static inline void dwc2_irq_unlock(uint32_t primask)
+{
+    __asm volatile("msr primask, %0" :: "r"(primask) : "memory");
+}
+
 int usbd_ep_start_write(uint8_t busid, const uint8_t ep, const uint8_t *data, uint32_t data_len)
 {
     uint8_t ep_idx = USB_EP_GET_IDX(ep);
     uint32_t pktcnt = 0;
+    uint32_t primask;
 
     USB_ASSERT_MSG(!((uint32_t)data % 0x04), "dwc2 data must be 4-byte aligned");
 
@@ -894,6 +908,9 @@ int usbd_ep_start_write(uint8_t busid, const uint8_t ep, const uint8_t *data, ui
         return -2;
     }
 
+    /* 保护端点状态与共享 DIEPEMPMSK 寄存器，避免任务上下文与 USB 中断竞态 */
+    primask = dwc2_irq_lock();
+
     g_dwc2_udc[busid].in_ep[ep_idx].xfer_buf = (uint8_t *)data;
     g_dwc2_udc[busid].in_ep[ep_idx].xfer_len = data_len;
     g_dwc2_udc[busid].in_ep[ep_idx].actual_xfer_len = 0;
@@ -904,6 +921,7 @@ int usbd_ep_start_write(uint8_t busid, const uint8_t ep, const uint8_t *data, ui
     if (data_len == 0) {
         USB_OTG_INEP(ep_idx)->DIEPTSIZ |= (USB_OTG_DIEPTSIZ_PKTCNT & (1U << 19));
         USB_OTG_INEP(ep_idx)->DIEPCTL |= (USB_OTG_DIEPCTL_CNAK | USB_OTG_DIEPCTL_EPENA);
+        dwc2_irq_unlock(primask);
         return 0;
     }
 
@@ -949,6 +967,8 @@ int usbd_ep_start_write(uint8_t busid, const uint8_t ep, const uint8_t *data, ui
             USB_OTG_DEV->DIEPEMPMSK |= 1UL << (ep_idx & 0x0f);
         }
     }
+
+    dwc2_irq_unlock(primask);
     return 0;
 }
 

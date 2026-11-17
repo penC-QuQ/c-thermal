@@ -12,12 +12,13 @@
 
 ## 目录结构速览
 
-- `src/`：应用入口（`main.c`）、板级与外设驱动（`power.*`、`encoder.*`、`flash.*`、`rtc.*`、`settings.*`、`xmc_lcd.*`、`soft_i2c.*`、`at32_sdio.*` 等）
+- `src/`：应用入口（`main.c`）、板级与外设驱动（`power.*`、`encoder.*`、`flash.*`、`rtc.*`、`settings.*`、`xmc_lcd.*`、`soft_i2c.*`、`at32_sdio.*`、`usb_protocol.*` 等）
   - `src/Apps/`：FreeRTOS 任务模块（`task_thermal`、`task_sd`、`task_lvgl`、`task_indev`、`task_usb`、`task_battery_monitor`、`task_print_sys_status`）
   - `src/UI/`：LVGL 界面与组件（`thermal_page/`、`settings_page/`、`photo_page/`、`image_resource/` 及 `dialog.*`、`snackbar.*`、`temperature_scale.*`、`histogram_ui.*` 等）
 - `library/`：第三方库与图像/热成像算法（`CherryUSB/`、`ff16/`、`mlx90640-library-master/`、`thermal_imagery/`、`image/`）
 - `drivers/`、`freertos/`、`lvgl/`：芯片固件库、RTOS 内核与 LVGL 源码（一般不改动）
 - `mdk_v5/`：Keil MDK 工程（`thermal_camera.uvprojx`）与编译输出
+- `tools/`：PC 端构建、烧录与自动化测试工具（`cthermal.py` CLI 与 `cthermal_sdk.py` WinUSB SDK）
 
 ## 代码风格（基于现有代码）
 
@@ -39,9 +40,6 @@
 
 ## 构建与测试
 
-- **构建方式**：使用 Keil MDK-ARM v5（ARM Compiler V6.23）打开 `mdk_v5/thermal_camera.uvprojx` 编译，或在命令行执行：
-  ```powershell
-  & "C:\Program Files\Keil_v5\UV4\UV4.exe" -b mdk_v5\thermal_camera.uvprojx -j0 -o mdk_v5\build_log.txt
-  ```
-- **验证标准**：查看 `mdk_v5/build_log.txt`，确保输出 `0 Error(s), 0 Warning(s)`。
-- **运行与测试**：本项目为嵌入式固件（AT32F435），无本地单元测试套件；编译通过后需烧录至开发板进行功能与串口日志验证。
+- **构建方式**：使用 Keil MDK-ARM v5（ARM Compiler V6.23）打开 `mdk_v5/thermal_camera.uvprojx` 编译，或执行 `python tools\cthermal.py build`（也可直接调用 `UV4.exe -b mdk_v5\thermal_camera.uvprojx -j0 -o mdk_v5\build_log.txt`）。
+- **验证标准**：查看 `mdk_v5/build_log.txt`（或 `build` 摘要），确保输出 `0 Error(s), 0 Warning(s)`。
+- **烧录与联机测试工具**：本项目为嵌入式固件（AT32F435），无本地单元测试套件。仓库内置 `tools/cthermal.py`（CLI）与 `tools/cthermal_sdk.py`（WinUSB SDK，对应固件 `src/usb_protocol.*`），支持固件烧录、串口监听以及基于 WinUSB 的联机测试与自动化（连接检测、按键模拟、截屏与参数读写）；具体子命令与参数请运行 `python tools\cthermal.py --help` 或查阅脚本源码。临时截屏建议命名为 `screen*.png` 或 `tools/screen*.png`（已在 `.gitignore` 中忽略）。

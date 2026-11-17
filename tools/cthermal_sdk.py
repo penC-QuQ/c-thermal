@@ -81,9 +81,10 @@ class WinUSBTransport:
         self.handle = INVALID_HANDLE_VALUE
         self.winusb_handle = wt.HANDLE(0)
         self.setupapi = ctypes.windll.setupapi
-        self.kernel32 = ctypes.windll.kernel32
+        self.kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.last_error = 0
         try:
-            self.winusb = ctypes.windll.winusb
+            self.winusb = ctypes.WinDLL("winusb", use_last_error=True)
         except OSError:
             self.winusb = None
 
@@ -122,6 +123,12 @@ class WinUSBTransport:
 
                 self.winusb.WinUsb_FlushPipe.restype = wt.BOOL
                 self.winusb.WinUsb_FlushPipe.argtypes = [wt.HANDLE, wt.BYTE]
+
+                self.winusb.WinUsb_AbortPipe.restype = wt.BOOL
+                self.winusb.WinUsb_AbortPipe.argtypes = [wt.HANDLE, wt.BYTE]
+
+                self.winusb.WinUsb_ResetPipe.restype = wt.BOOL
+                self.winusb.WinUsb_ResetPipe.argtypes = [wt.HANDLE, wt.BYTE]
 
                 self.winusb.WinUsb_SetPipePolicy.restype = wt.BOOL
                 self.winusb.WinUsb_SetPipePolicy.argtypes = [wt.HANDLE, wt.BYTE, wt.ULONG, wt.ULONG, ctypes.c_void_p]
@@ -221,25 +228,42 @@ class WinUSBTransport:
                 pass
             self.handle = INVALID_HANDLE_VALUE
 
+    def flush_pipes(self, eps: tuple[int, ...] = (0x85, 0x86)) -> None:
+        if not self.winusb or not self.winusb_handle:
+            return
+        for ep in eps:
+            try:
+                self.winusb.WinUsb_AbortPipe(self.winusb_handle, wt.BYTE(ep))
+                self.winusb.WinUsb_FlushPipe(self.winusb_handle, wt.BYTE(ep))
+            except Exception:
+                pass
+
     def write_pipe(self, ep: int, data: bytes) -> bool:
         if not self.winusb or not self.winusb_handle:
             return False
+        self.last_error = 0
         written = wt.DWORD(0)
         buf = ctypes.create_string_buffer(data)
         ok = self.winusb.WinUsb_WritePipe(
             self.winusb_handle, wt.BYTE(ep), buf, wt.DWORD(len(data)), ctypes.byref(written), None
         )
+        if not ok:
+            self.last_error = ctypes.get_last_error()
         return bool(ok and written.value == len(data))
 
     def read_pipe(self, ep: int, length: int) -> bytes:
         if not self.winusb or not self.winusb_handle:
             return b""
+        self.last_error = 0
         read_bytes = wt.DWORD(0)
         buf = ctypes.create_string_buffer(length)
         ok = self.winusb.WinUsb_ReadPipe(
             self.winusb_handle, wt.BYTE(ep), buf, wt.DWORD(length), ctypes.byref(read_bytes), None
         )
-        if ok and read_bytes.value > 0:
+        if not ok:
+            self.last_error = ctypes.get_last_error()
+            return b""
+        if read_bytes.value > 0:
             return bytes(buf.raw[:read_bytes.value])
         return b""
 
@@ -325,7 +349,7 @@ class CThermalClient:
                 raise ValueError(f"自动化序列中出现未知指令: {token}")
         return True
 
-    def get_screen_raw(self) -> bytes:
+    def get_screen_raw(self, chunk_retries: int = 3) -> bytes:
         """分块读取并返回 153600 字节原始 RGB565 (Big-Endian) 帧缓冲数据。"""
         total_size = 320 * 240 * 2
         chunk_size = 30720
@@ -335,19 +359,37 @@ class CThermalClient:
         while offset < total_size:
             length = min(chunk_size, total_size - offset)
             req = struct.pack("<BBBBII", 0xAA, 0x55, 0x05, 0x08, offset, length)
-            if not self.transport.write_pipe(0x05, req):
-                raise RuntimeError("发送 SCREEN_READ 请求失败。")
-            resp = self.transport.read_pipe(0x85, 64)
-            if len(resp) < 8 or resp[0] != 0xAA or resp[1] != 0x55 or resp[2] != 0x05 or resp[3] != 0:
-                raise RuntimeError("SCREEN_READ 响应异常。")
-            actual_len = struct.unpack("<I", resp[4:8])[0]
-            if actual_len != length:
-                raise RuntimeError(f"SCREEN_READ 长度不匹配: 期望 {length}, 实际 {actual_len}")
-            chunk_data = self.transport.read_pipe(0x86, actual_len)
-            if len(chunk_data) != actual_len:
-                raise RuntimeError("读取屏幕数据分块不完整。")
+
+            chunk_data = b""
+            last_err_msg = ""
+            for attempt in range(max(1, chunk_retries)):
+                if not self.transport.write_pipe(0x05, req):
+                    last_err_msg = f"发送 SCREEN_READ 请求失败 (offset={offset}, winerr={self.transport.last_error})。"
+                else:
+                    resp = self.transport.read_pipe(0x85, 64)
+                    if len(resp) < 8 or resp[0] != 0xAA or resp[1] != 0x55 or resp[2] != 0x05 or resp[3] != 0:
+                        last_err_msg = f"SCREEN_READ 响应异常 (offset={offset}, resp_len={len(resp)}, winerr={self.transport.last_error})。"
+                    else:
+                        actual_len = struct.unpack("<I", resp[4:8])[0]
+                        if actual_len != length:
+                            last_err_msg = f"SCREEN_READ 长度不匹配: 期望 {length}, 实际 {actual_len}"
+                        else:
+                            chunk_data = self.transport.read_pipe(0x86, actual_len)
+                            if len(chunk_data) == actual_len:
+                                break
+                            last_err_msg = (
+                                f"读取屏幕数据分块不完整 (offset={offset}, 期望 {actual_len}, "
+                                f"实际 {len(chunk_data)}, winerr={self.transport.last_error})。"
+                            )
+
+                if attempt + 1 < chunk_retries:
+                    self.transport.flush_pipes((0x85, 0x86))
+                    time.sleep(0.02)
+            else:
+                raise RuntimeError(last_err_msg or "读取屏幕数据分块不完整。")
+
             full_data.extend(chunk_data)
-            offset += actual_len
+            offset += length
         return bytes(full_data)
 
     def get_screen_rgb(self) -> bytes:

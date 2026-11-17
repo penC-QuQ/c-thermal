@@ -19,20 +19,20 @@ void HLS2RGB( uint8_t *r, uint8_t *g, uint8_t *b, float h, float l, float s)
     float cmax,cmin;
  
     // 根据亮度和饱和度计算RGB的最大值和最小值
-    if(l <= 0.5)
-        cmax = l*(1+s);
+    if(l <= 0.5f)
+        cmax = l*(1.0f+s);
     else
-        cmax = l*(1-s)+s;
-    cmin = 2*l-cmax;
+        cmax = l*(1.0f-s)+s;
+    cmin = 2.0f*l-cmax;
  
     // 如果饱和度为0，说明是灰色，直接计算RGB值
     // 否则通过HLS2RGBvalue函数计算各个颜色分量
-    if(s == 0){
-        *r = *g = *b = l*255;
+    if(s == 0.0f){
+        *r = *g = *b = l*255.0f;
     }else{
-        *r = HLS2RGBvalue(cmin,cmax,h+120)*255;
-        *g = HLS2RGBvalue(cmin,cmax,h)*255;
-        *b = HLS2RGBvalue(cmin,cmax,h-120)*255;
+        *r = HLS2RGBvalue(cmin,cmax,h+120.0f)*255.0f;
+        *g = HLS2RGBvalue(cmin,cmax,h)*255.0f;
+        *b = HLS2RGBvalue(cmin,cmax,h-120.0f)*255.0f;
     }
 }
 
@@ -51,18 +51,18 @@ void HLS2RGB( uint8_t *r, uint8_t *g, uint8_t *b, float h, float l, float s)
 static inline float HLS2RGBvalue(float n1,float n2, float hue)
 {
     // 标准化色相值到0-360度范围内
-    if(hue > 360)
-        hue -= 360;
-    else if(hue < 0)
-        hue += 360;
+    if(hue > 360.0f)
+        hue -= 360.0f;
+    else if(hue < 0.0f)
+        hue += 360.0f;
         
     // 根据色相值所在区间计算RGB分量值
-    if(hue < 60)
-        return n1+(n2-n1)*hue/60;
-    else if(hue < 180)
+    if(hue < 60.0f)
+        return n1+(n2-n1)*hue/60.0f;
+    else if(hue < 180.0f)
         return n2;
-    else if(hue < 240)
-        return n1+(n2-n1)*(240-hue)/60;
+    else if(hue < 240.0f)
+        return n1+(n2-n1)*(240.0f-hue)/60.0f;
     else
         return n1;
 }

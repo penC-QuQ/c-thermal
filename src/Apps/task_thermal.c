@@ -1,6 +1,7 @@
 #include "task_thermal.h"
 #include "Apps.h"
 #include "MLX90640_API.h"
+#include "MLX90640_I2C_Driver.h"
 #include "colour.h"
 #include "gradient.h"
 #include "scale.h"
@@ -56,27 +57,77 @@ void task_thermal(){
     lv_unlock();
     
     MLX90640_init();
-    
+
+    int8_t last_subpage = -1;
+    uint8_t subpage_pair_mask = 0;
+
     while(1){
+        uint16_t status_reg = 0;
+        uint16_t wait_ticks = 0;
+        //先以1ms间隔等待期望的异号子帧DATA_READY，避免同号锁相与死等占用I2C总线
+        while(wait_ticks < 2500) {
+            if(MLX90640_I2CRead(0x66, MLX90640_STATUS_REG, 1, &status_reg) != MLX90640_NO_ERROR) {
+                break;
+            }
+            if(MLX90640_GET_DATA_READY(status_reg) != 0) {
+                int8_t ready_subpage = (int8_t)MLX90640_GET_FRAME(status_reg);
+                if(last_subpage < 0 || ready_subpage != last_subpage) {
+                    break;
+                }
+                //跨周期落回同号子帧：仅清DATA_READY，等待下一拍异号子帧
+                MLX90640_I2CWrite(0x66, MLX90640_STATUS_REG, MLX90640_INIT_STATUS_VALUE);
+            }
+            wait_ticks++;
+            vTaskDelay(pdMS_TO_TICKS(1));
+        }
+
         status = MLX90640_GetFrameData(0x66, mlx90640Frame);
 
         //临时解决SD卡上电浪涌导致电源跌落，热成像传感器掉电复位
-        if(MLX90640_GetRefreshRate(0x66) != (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS)) {
-            vTaskDelay(200/portTICK_PERIOD_MS);
-    
-            log_warning("MLX90640配置被更改 重新初始化\r\n");
-            MLX90640_init();
-            continue;
-        }
-
+        uint8_t expected_fps = (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
         if(status < 0) {
+            if(MLX90640_GetRefreshRate(0x66) != expected_fps) {
+                vTaskDelay(200/portTICK_PERIOD_MS);
+
+                log_warning("MLX90640配置被更改 重新初始化\r\n");
+                MLX90640_init();
+                last_subpage = -1;
+                subpage_pair_mask = 0;
+                continue;
+            }
             vTaskDelay(pdMS_TO_TICKS(20));
             continue;
         }
-        
-        tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8;
+
+        //直接复用GetFrameData已读回的0x800D寄存器，避免每帧额外I2C读
+        uint8_t current_fps = (uint8_t)((mlx90640Frame[832] & ~MLX90640_CTRL_REFRESH_MASK) >> MLX90640_CTRL_REFRESH_SHIFT);
+        if(current_fps != expected_fps) {
+            vTaskDelay(200/portTICK_PERIOD_MS);
+
+            log_warning("MLX90640配置被更改 重新初始化\r\n");
+            MLX90640_init();
+            last_subpage = -1;
+            subpage_pair_mask = 0;
+            continue;
+        }
+
+        //二次确认：若预检与GetFrameData之间恰好发生子帧翻转导致同号，则跳过等待异号子帧
+        if(last_subpage >= 0 && status == last_subpage) {
+            continue;
+        }
+
+        tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8.0f;
 
         MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
+
+        last_subpage = (int8_t)status;
+        subpage_pair_mask |= (uint8_t)(1U << ((uint8_t)status & 0x01U));
+
+        //高帧率(>=16Hz, 索引>=5)下凑齐Subpage 0与1成对更新后再渲染，消除半幅残影并减半后处理负载
+        if(expected_fps >= 5 && subpage_pair_mask != 0x03) {
+            continue;
+        }
+        subpage_pair_mask = 0;
     
         temp = temperature_get(mlx90640To,  768);
 
@@ -109,7 +160,7 @@ void task_thermal(){
         
         
 
-        vTaskDelay(pdMS_TO_TICKS(5));
+        taskYIELD();
     }
 }
 

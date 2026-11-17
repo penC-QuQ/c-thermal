@@ -464,22 +464,31 @@ void MLX90640_CalculateTo(uint16_t *frameData, const paramsMLX90640 *params, flo
     vdd = MLX90640_GetVdd(frameData, params);
     ta = MLX90640_GetTa(frameData, params);
     
-    ta4 = (ta + 273.15);
+    ta4 = (ta + 273.15f);
     ta4 = ta4 * ta4;
     ta4 = ta4 * ta4;
-    tr4 = (tr + 273.15);
+    tr4 = (tr + 273.15f);
     tr4 = tr4 * tr4;
     tr4 = tr4 * tr4;
-    taTr = tr4 - (tr4-ta4)/emissivity;
+    taTr = tr4 - (tr4 - ta4) / emissivity;
     
-    ktaScale = POW2(params->ktaScale);
-    kvScale = POW2(params->kvScale);
-    alphaScale = POW2(params->alphaScale);
+    ktaScale = ldexpf(1.0f, params->ktaScale);
+    kvScale = ldexpf(1.0f, params->kvScale);
+    alphaScale = ldexpf(1.0f, params->alphaScale);
+    float invKtaScale = 1.0f / ktaScale;
+    float invKvScale = 1.0f / kvScale;
+    float taMinus25 = ta - 25.0f;
+    float vddMinus33 = vdd - 3.3f;
+    float cpCorr = (1.0f + params->cpKta * taMinus25) * (1.0f + params->cpKv * vddMinus33);
+    float ksTaCorr = 1.0f + params->KsTa * taMinus25;
+    float alphaNumerator = (float)SCALEALPHA * alphaScale * ksTaCorr;
+    float invEmissivity = 1.0f / emissivity;
+    float ksTo1Const = 1.0f - params->ksTo[1] * 273.15f;
     
-    alphaCorrR[0] = 1 / (1 + params->ksTo[0] * 40);
-    alphaCorrR[1] = 1 ;
-    alphaCorrR[2] = (1 + params->ksTo[1] * params->ct[2]);
-    alphaCorrR[3] = alphaCorrR[2] * (1 + params->ksTo[2] * (params->ct[3] - params->ct[2]));
+    alphaCorrR[0] = 1.0f / (1.0f + params->ksTo[0] * 40.0f);
+    alphaCorrR[1] = 1.0f;
+    alphaCorrR[2] = (1.0f + params->ksTo[1] * params->ct[2]);
+    alphaCorrR[3] = alphaCorrR[2] * (1.0f + params->ksTo[2] * (params->ct[3] - params->ct[2]));
     
 //------------------------- Gain calculation -----------------------------------    
     
@@ -491,15 +500,16 @@ void MLX90640_CalculateTo(uint16_t *frameData, const paramsMLX90640 *params, flo
     irDataCP[0] = (int16_t)frameData[776] * gain;
     irDataCP[1] = (int16_t)frameData[808] * gain;
     
-    irDataCP[0] = irDataCP[0] - params->cpOffset[0] * (1 + params->cpKta * (ta - 25)) * (1 + params->cpKv * (vdd - 3.3));
+    irDataCP[0] = irDataCP[0] - params->cpOffset[0] * cpCorr;
     if( mode ==  params->calibrationModeEE)
     {
-        irDataCP[1] = irDataCP[1] - params->cpOffset[1] * (1 + params->cpKta * (ta - 25)) * (1 + params->cpKv * (vdd - 3.3));
+        irDataCP[1] = irDataCP[1] - params->cpOffset[1] * cpCorr;
     }
     else
     {
-      irDataCP[1] = irDataCP[1] - (params->cpOffset[1] + params->ilChessC[0]) * (1 + params->cpKta * (ta - 25)) * (1 + params->cpKv * (vdd - 3.3));
+      irDataCP[1] = irDataCP[1] - (params->cpOffset[1] + params->ilChessC[0]) * cpCorr;
     }
+    float tgcCp = params->tgc * irDataCP[subPage];
 
     for( int pixelNumber = 0; pixelNumber < 768; pixelNumber++)
     {
@@ -516,29 +526,27 @@ void MLX90640_CalculateTo(uint16_t *frameData, const paramsMLX90640 *params, flo
           pattern = chessPattern; 
         }               
         
-        if(pattern == frameData[833])
+        if(pattern == subPage)
         {    
             irData = (int16_t)frameData[pixelNumber] * gain;
             
-            kta = params->kta[pixelNumber]/ktaScale;
-            kv = params->kv[pixelNumber]/kvScale;
-            irData = irData - params->offset[pixelNumber]*(1 + kta*(ta - 25))*(1 + kv*(vdd - 3.3));
+            kta = params->kta[pixelNumber] * invKtaScale;
+            kv = params->kv[pixelNumber] * invKvScale;
+            irData = irData - params->offset[pixelNumber]*(1.0f + kta*taMinus25)*(1.0f + kv*vddMinus33);
             
             if(mode !=  params->calibrationModeEE)
             {
               irData = irData + params->ilChessC[2] * (2 * ilPattern - 1) - params->ilChessC[1] * conversionPattern; 
             }                       
     
-            irData = irData - params->tgc * irDataCP[subPage];
-            irData = irData / emissivity;
+            irData = (irData - tgcCp) * invEmissivity;
             
-            alphaCompensated = SCALEALPHA*alphaScale/params->alpha[pixelNumber];
-            alphaCompensated = alphaCompensated*(1 + params->KsTa * (ta - 25));
+            alphaCompensated = alphaNumerator / params->alpha[pixelNumber];
                         
             Sx = alphaCompensated * alphaCompensated * alphaCompensated * (irData + alphaCompensated * taTr);
-            Sx = sqrt(sqrt(Sx)) * params->ksTo[1];            
+            Sx = sqrtf(sqrtf(Sx)) * params->ksTo[1];            
             
-            To = sqrt(sqrt(irData/(alphaCompensated * (1 - params->ksTo[1] * 273.15) + Sx) + taTr)) - 273.15;                     
+            To = sqrtf(sqrtf(irData/(alphaCompensated * ksTo1Const + Sx) + taTr)) - 273.15f;                     
                     
             if(To < params->ct[1])
             {
@@ -557,7 +565,7 @@ void MLX90640_CalculateTo(uint16_t *frameData, const paramsMLX90640 *params, flo
                 range = 3;            
             }      
             
-            To = sqrt(sqrt(irData / (alphaCompensated * alphaCorrR[range] * (1 + params->ksTo[range] * (To - params->ct[range]))) + taTr)) - 273.15;
+            To = sqrtf(sqrtf(irData / (alphaCompensated * alphaCorrR[range] * (1.0f + params->ksTo[range] * (To - params->ct[range]))) + taTr)) - 273.15f;
                         
             result[pixelNumber] = To;
         }
@@ -663,8 +671,8 @@ float MLX90640_GetVdd(uint16_t *frameData, const paramsMLX90640 *params)
     uint16_t resolutionRAM;  
     
     resolutionRAM = (frameData[832] & ~MLX90640_CTRL_RESOLUTION_MASK) >> MLX90640_CTRL_RESOLUTION_SHIFT;   
-    resolutionCorrection = POW2(params->resolutionEE) / POW2(resolutionRAM);
-    vdd = (resolutionCorrection * (int16_t)frameData[810] - params->vdd25) / params->kVdd + 3.3;
+    resolutionCorrection = ldexpf(1.0f, (int)params->resolutionEE - (int)resolutionRAM);
+    vdd = (resolutionCorrection * (int16_t)frameData[810] - params->vdd25) / params->kVdd + 3.3f;
     
     return vdd;
 }
@@ -682,10 +690,10 @@ float MLX90640_GetTa(uint16_t *frameData, const paramsMLX90640 *params)
     
     ptat = (int16_t)frameData[800];
     
-    ptatArt = (ptat / (ptat * params->alphaPTAT + (int16_t)frameData[768])) * POW2(18);
+    ptatArt = (ptat / (ptat * params->alphaPTAT + (int16_t)frameData[768])) * 262144.0f;
     
-    ta = (ptatArt / (1 + params->KvPTAT * (vdd - 3.3)) - params->vPTAT25);
-    ta = ta / params->KtPTAT + 25;
+    ta = (ptatArt / (1.0f + params->KvPTAT * (vdd - 3.3f)) - params->vPTAT25);
+    ta = ta / params->KtPTAT + 25.0f;
     
     return ta;
 }

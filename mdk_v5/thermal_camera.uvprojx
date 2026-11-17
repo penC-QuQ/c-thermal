@@ -2401,6 +2401,11 @@
               <FileType>1</FileType>
               <FilePath>..\src\UI\ui_font_sourcehan_14.c</FilePath>
             </File>
+            <File>
+              <FileName>ui_font_mono_14.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\ui_font_mono_14.c</FilePath>
+            </File>
           </Files>
         </Group>
       </Groups>

@@ -20,6 +20,8 @@ static lv_image_dsc_t img_temperature_scale = {
 
 static lv_style_t container_style;
 static lv_style_t temperature_scale_style;
+static lv_style_t label_style;
+LV_FONT_DECLARE(ui_font_mono_14);
 static lv_obj_t *container;
 static lv_obj_t *max_label;
 static lv_obj_t *min_label;
@@ -39,6 +41,7 @@ void temperature_scale_create(lv_obj_t *parent) {
     lv_obj_add_style(container,  &container_style,  LV_STATE_DEFAULT);
 
     max_label = lv_label_create(container);
+    lv_obj_add_style(max_label, &label_style, LV_STATE_DEFAULT);
 
     lv_obj_t *temperature_scale = lv_obj_create(container);
     lv_obj_set_scrollbar_mode(temperature_scale, LV_SCROLLBAR_MODE_OFF);
@@ -51,6 +54,7 @@ void temperature_scale_create(lv_obj_t *parent) {
     lv_image_set_scale_x(img,  32*256);
 
     min_label = lv_label_create(container);
+    lv_obj_add_style(min_label, &label_style, LV_STATE_DEFAULT);
    
 }
 
@@ -74,6 +78,8 @@ static void init_styles() {
     lv_style_set_pad_all(&temperature_scale_style,  0);
     lv_style_set_clip_corner(&temperature_scale_style,  true);
 
+    lv_style_init(&label_style);
+    lv_style_set_text_font(&label_style, &ui_font_mono_14);
 
     styles_initialized = true;
 }

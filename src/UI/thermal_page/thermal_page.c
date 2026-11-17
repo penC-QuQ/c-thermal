@@ -55,7 +55,9 @@ void create_task_thermal_UI()
     thermal_layer = lv_obj_create(NULL);
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
+    lv_obj_remove_flag(thermal_layer, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_WITH_ARROW);
     lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_KEY, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_power_key_event_cb, LV_EVENT_POWER_KEY_CLICKED, NULL);
     lv_obj_add_event_cb(thermal_layer, thermal_refresh_event_cb, LV_EVENT_REFRESH, NULL);
@@ -111,6 +113,7 @@ void delete_task_thermal_UI()
 static lv_style_t style_line;
 static lv_style_t text_style;
 static lv_style_t text_bg;
+LV_FONT_DECLARE(ui_font_mono_14);
 static void init_pointer_style();
 static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label);
 
@@ -152,6 +155,7 @@ static void init_pointer_style() {
     //文字样式
     lv_style_init(&text_style);
     lv_style_set_text_color(&text_style,  lv_color_hsv_to_rgb(0,0,95));
+    lv_style_set_text_font(&text_style,  &ui_font_mono_14);
     lv_style_set_align(&text_style,  LV_ALIGN_LEFT_MID);
 
     styles_initialized = true;
@@ -272,13 +276,18 @@ static void ext_draw_size_event_cb(lv_event_t * e)
 static void screen_click_event_cb(lv_event_t * e)
 {
     lv_event_code_t code = lv_event_get_code(e);
-    lv_key_t key =  lv_event_get_key(e);
+
+    if(code == LV_EVENT_CLICKED) {
+        create_menu();
+        return;
+    }
 
     if(code != LV_EVENT_KEY) {
         log_warning("未定义事件[%d]\r\n",  code);
         return;
     }
 
+    lv_key_t key = lv_event_get_key(e);
     if(key == LV_KEY_ENTER) {
         create_menu();
     }

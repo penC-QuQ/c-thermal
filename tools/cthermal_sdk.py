@@ -5,6 +5,9 @@
 与功能完善的高级客户端 (`CThermalClient`)，支持设备连接、
 状态 Ping、按键模拟、自动化动作序列、屏幕抓取（原始/RGB/PIL/ASCII/截图/实时预览）
 以及参数与 RTC 时间读写。
+
+打开设备时会通过 EP0 厂商请求（bRequest = 0x18）告诉固件"SDK 已连接"，关闭时通知断开；
+后台线程每秒发一次心跳续命，固件侧 3 秒收不到心跳即按掉线处理（状态栏 USB 图标随之熄灭）。
 """
 
 from __future__ import annotations
@@ -12,6 +15,7 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes as wt
 import struct
+import threading
 import time
 from pathlib import Path
 from typing import Any, Iterable
@@ -24,6 +28,14 @@ DIGCF_PRESENT = 0x00000002
 DIGCF_DEVICEINTERFACE = 0x00000010
 INVALID_HANDLE_VALUE = wt.HANDLE(-1).value
 SPDRP_HARDWAREID = 0x00000001
+
+# 上位机会话：EP0 厂商请求 bRequest = 0x18，wValue 为操作码（对应固件 src/usb_protocol.h）
+SESSION_REQUEST_CODE = 0x18
+SESSION_OP_DETACH = 0
+SESSION_OP_ATTACH = 1
+SESSION_OP_KEEPALIVE = 2
+SESSION_HEARTBEAT_S = 1.0
+VENDOR_REQUEST_DEVICE_OUT = 0x40
 
 KEY_NAME_MAP = {
     "left": 1,
@@ -61,6 +73,16 @@ class GUID(ctypes.Structure):
     ]
 
 
+class WINUSB_SETUP_PACKET(ctypes.Structure):
+    _fields_ = [
+        ("RequestType", ctypes.c_ubyte),
+        ("Request", ctypes.c_ubyte),
+        ("Value", ctypes.c_ushort),
+        ("Index", ctypes.c_ushort),
+        ("Length", ctypes.c_ushort),
+    ]
+
+
 class SP_DEVICE_INTERFACE_DATA(ctypes.Structure):
     _fields_ = [
         ("cbSize", wt.DWORD),
@@ -80,11 +102,15 @@ def string_to_guid(guid_str: str) -> GUID:
 class WinUSBTransport:
     """基于 Windows ctypes 与 WinUSB 的零第三方依赖底层传输类。"""
 
-    def __init__(self, vid: int = 0xFFE7, pid: int = 0x0721):
+    def __init__(self, vid: int = 0xFFE7, pid: int = 0x0721, attach_session: bool = True):
         self.vid = vid
         self.pid = pid
         self.handle = INVALID_HANDLE_VALUE
         self.winusb_handle = wt.HANDLE(0)
+        self.attach_session = attach_session
+        self.session_thread: threading.Thread | None = None
+        self.session_stop: threading.Event | None = None
+        self.session_attached = False
         self.setupapi = ctypes.windll.setupapi
         self.kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         self.last_error = 0
@@ -137,6 +163,12 @@ class WinUSBTransport:
 
                 self.winusb.WinUsb_SetPipePolicy.restype = wt.BOOL
                 self.winusb.WinUsb_SetPipePolicy.argtypes = [wt.HANDLE, wt.BYTE, wt.ULONG, wt.ULONG, ctypes.c_void_p]
+
+                self.winusb.WinUsb_ControlTransfer.restype = wt.BOOL
+                self.winusb.WinUsb_ControlTransfer.argtypes = [
+                    wt.HANDLE, WINUSB_SETUP_PACKET, ctypes.c_char_p, wt.DWORD,
+                    ctypes.POINTER(wt.DWORD), ctypes.c_void_p,
+                ]
         except Exception:
             pass
 
@@ -189,6 +221,8 @@ class WinUSBTransport:
         if self.winusb is None:
             return False
 
+        self._stop_session()
+
         path = self.find_device_path()
         if not path:
             return False
@@ -217,9 +251,65 @@ class WinUSBTransport:
             self.winusb.WinUsb_SetPipePolicy(
                 self.winusb_handle, wt.BYTE(ep), wt.ULONG(0x03), wt.ULONG(4), ctypes.byref(timeout_val)
             )
+
+        self._start_session()
         return True
 
+    def control_write(self, request: int, value: int = 0, index: int = 0,
+                      request_type: int = VENDOR_REQUEST_DEVICE_OUT) -> bool:
+        """发一条无数据的 EP0 控制请求（厂商自定义请求走这里，不占用 bulk 管道）。"""
+        if not self.winusb or not self.winusb_handle:
+            return False
+
+        packet = WINUSB_SETUP_PACKET(request_type, request, value, index, 0)
+        transferred = wt.DWORD(0)
+        buf = ctypes.create_string_buffer(1)
+        self.last_error = 0
+        ok = self.winusb.WinUsb_ControlTransfer(
+            self.winusb_handle, packet, buf, wt.DWORD(0), ctypes.byref(transferred), None
+        )
+        if not ok:
+            self.last_error = ctypes.get_last_error()
+        return bool(ok)
+
+    def _send_session(self, op: int) -> bool:
+        return self.control_write(SESSION_REQUEST_CODE, op)
+
+    def _session_loop(self) -> None:
+        stop = self.session_stop
+        while stop is not None and not stop.wait(SESSION_HEARTBEAT_S):
+            self._send_session(SESSION_OP_KEEPALIVE)
+
+    def _start_session(self) -> None:
+        """通知固件 SDK 已连接，并启动心跳续命线程（attach_session=False 时完全不参与会话）。"""
+        if not self.attach_session:
+            return
+        self._send_session(SESSION_OP_ATTACH)
+        self.session_attached = True
+        self.session_stop = threading.Event()
+        self.session_thread = threading.Thread(
+            target=self._session_loop, name="cthermal-session", daemon=True
+        )
+        self.session_thread.start()
+
+    def _stop_session(self) -> None:
+        """停心跳并通知固件断开；设备已拔线时失败也无所谓。"""
+        stop = self.session_stop
+        self.session_stop = None
+        if stop is not None:
+            stop.set()
+
+        thread = self.session_thread
+        self.session_thread = None
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=2.0)
+
+        if self.session_attached:
+            self._send_session(SESSION_OP_DETACH)
+            self.session_attached = False
+
     def close(self) -> None:
+        self._stop_session()
         if self.winusb and self.winusb_handle:
             try:
                 self.winusb.WinUsb_Free(self.winusb_handle)
@@ -276,8 +366,8 @@ class WinUSBTransport:
 class CThermalClient:
     """C-thermal 高级 USB 客户端，供命令行及上位机 GUI/自动化脚本调用。"""
 
-    def __init__(self, vid: int = 0xFFE7, pid: int = 0x0721):
-        self.transport = WinUSBTransport(vid=vid, pid=pid)
+    def __init__(self, vid: int = 0xFFE7, pid: int = 0x0721, attach_session: bool = True):
+        self.transport = WinUSBTransport(vid=vid, pid=pid, attach_session=attach_session)
 
     def __enter__(self) -> CThermalClient:
         if not self.open():

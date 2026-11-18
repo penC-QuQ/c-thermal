@@ -12,18 +12,20 @@ const struct dwc2_user_params param_pa11_pa12 = {
     .phy_type = DWC2_PHY_TYPE_PARAM_FS,
     .device_dma_enable = false,
     .device_dma_desc_enable = false,
-    .device_rx_fifo_size = (320 - 16 - 16 - 128 - 16 - 16),
+    /* 320 word 总 FIFO 在 MSC(512 B)、UVC、厂商控制口之外再分出 CDC 虚拟串口：
+       rx 88 word(352 B)、EP2 通知端点 8 word、EP7 虚拟串口 IN 32 word(128 B) */
+    .device_rx_fifo_size = (320 - 16 - 16 - 8 - 128 - 16 - 16 - 32),
     .device_tx_fifo_size = {
         [0] = 16, // 64 byte
         [1] = 16, // size*4 byte
-        [2] = 0, 
+        [2] = 8,  // 虚拟串口通知端点，8 byte 包
         [3] = 0, 
         [4] = 128, // MSC IN(0x84) 的 tx fifo = 512 byte，正好装下 512 B 一笔的
                    // 8 个 64 字节包；FIFO 一次灌满后 DWC2 能连着发，不用每包等
                    // 一次 TXFE 中断补数据（原来 96 word 实测 120 us/包 ≈ 1 包/微帧）。
         [5] = 16,
         [6] = 16,
-        [7] = 0,
+        [7] = 32, // 虚拟串口批量 IN(0x87)：128 byte，够排两包 64 B 日志
         [8] = 0,
         [9] = 0,
         [10] = 0,

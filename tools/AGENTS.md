@@ -10,6 +10,14 @@
 | `cthermal_sdk.py` | 零第三方依赖的 WinUSB SDK（对应固件 `src/usb_protocol.*`） |
 | `usbsniff.py` | USB 总线抓包与 `AA55` 协议解码（USBPcap + tshark） |
 
+## USB 虚拟串口与会话
+
+固件把 CDC ACM 虚拟串口和 UVC/MSC/WinUSB 一起做成复合设备（VID:PID = FFE7:0721）。
+
+- **看固件日志**：`python tools\cthermal.py monitor --vcp`（按 VID:PID 匹配到 CDC 串口，免去 `--port COMx`）。打开串口时固件会同时把 `printf` 日志镜像到这个端口；未打开前日志不进缓冲，不占总线。
+- **状态栏 USB 图标**：显示条件是"虚拟串口被主机打开（DTR 置位）"或"SDK 会话在线"，与是否插着 USB 线无关。
+- **会话握手**（`WinUSBTransport` 内部完成，走 EP0 厂商请求 `bRequest = 0x18`，不占用 bulk 控制管道）：`wValue` 1 = attach、2 = keepalive（每秒一次）、0 = detach；固件 3 秒收不到心跳按掉线处理，上位机异常退出后图标会自动熄灭。调试时可传 `attach_session=False` 让 SDK 不参与会话。
+
 ## USB 抓包调试
 
 固件与上位机的真实总线流量用 `tools/usbsniff.py`（USBPcap + Wireshark/tshark）抓取并按 `AA55` 协议解码，比 SDK 层日志更可信：能看到端点、长度、字节序与往返耗时。

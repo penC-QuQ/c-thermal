@@ -78,7 +78,7 @@ void status_bar_create() {
 
     is_animating_width = false;
     is_sd_inserted = task_sd_is_mounted();
-    is_usb_connected = task_usb_is_host_connected();
+    is_usb_connected = task_usb_is_active();
 
     bar = lv_obj_create(get_thermal_layer());
     lv_obj_null_on_delete(&bar);

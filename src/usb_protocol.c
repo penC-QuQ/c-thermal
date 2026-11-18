@@ -139,6 +139,45 @@ static void encoder_sim_trigger(encoder_pin_t pin, uint16_t hold_ms)
     }
 }
 
+/* SDK 会话状态：attach 之后靠心跳续命，超时按掉线处理（上位机异常退出时图标能自己灭掉）。
+   这几个函数都从 USB 中断里调用，只累加计数、不碰 FreeRTOS 的 tick 接口
+   （xTaskGetTickCount 内部是 taskENTER_CRITICAL，在中断里会命中 port.c 的 configASSERT）。 */
+static volatile bool sdk_attached = false;
+static volatile uint32_t sdk_alive_events = 0;
+static uint32_t sdk_seen_events = 0;
+static TickType_t sdk_last_alive = 0;
+
+void usb_protocol_sdk_attach(void)
+{
+    sdk_attached = true;
+    sdk_alive_events++;
+}
+
+void usb_protocol_sdk_keepalive(void)
+{
+    sdk_alive_events++;
+}
+
+void usb_protocol_sdk_detach(void)
+{
+    sdk_attached = false;
+}
+
+/* 只在任务上下文调用：把中断里累加的存活计数换算成 tick，再判断心跳是否超时 */
+bool usb_protocol_sdk_connected(void)
+{
+    TickType_t now = xTaskGetTickCount();
+
+    if (sdk_alive_events != sdk_seen_events) {
+        sdk_seen_events = sdk_alive_events;
+        sdk_last_alive = now;
+    }
+
+    if (!sdk_attached) return false;
+
+    return (now - sdk_last_alive) < pdMS_TO_TICKS(USB_SESSION_TIMEOUT_MS);
+}
+
 void usb_protocol_init(void)
 {
     static bool usb_proto_initialized = false;
@@ -161,6 +200,11 @@ void usb_protocol_rx_isr(const uint8_t *buf, uint32_t len)
     memcpy(rx_packet_data, buf, len);
     rx_packet_len = len;
     rx_packet_ready = true;
+
+    /* 有厂商端口的数据往来也算 SDK 活着，心跳丢一两拍时不会误判掉线 */
+    if (sdk_attached) {
+        sdk_alive_events++;
+    }
 }
 
 void usb_protocol_poll(void)

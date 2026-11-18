@@ -356,6 +356,29 @@ def cmd_ports(_args: argparse.Namespace) -> int:
     return 0
 
 
+def find_vcp_port(list_ports_mod) -> str | None:
+    """按设备 VID/PID 找到固件枚举出来的 USB 虚拟串口（CDC ACM）。"""
+    for port in list_ports_mod.comports():
+        if "VID:PID=FFE7:0721" in (port.hwid or "").upper():
+            return port.device
+    print(
+        "[错误] 未找到 C-thermal 的 USB 虚拟串口，请确认设备已连接且固件已包含 CDC 功能。",
+        file=sys.stderr,
+    )
+    return None
+
+
+def resolve_monitor_port(args: argparse.Namespace) -> str | None:
+    """--vcp 时按 VID/PID 选 USB 虚拟串口，否则沿用 --port / 自动匹配。"""
+    if not getattr(args, "vcp", False):
+        return args.port
+
+    _, list_ports = import_serial()
+    if list_ports is None:
+        return None
+    return find_vcp_port(list_ports)
+
+
 def resolve_serial_port(requested_port: str | None, list_ports_mod) -> str | None:
     """解析或自动选择要监听的串口。"""
     if requested_port:
@@ -515,8 +538,11 @@ def monitor_serial(
 
 def cmd_monitor(args: argparse.Namespace) -> int:
     """串口监视子命令入口。"""
+    port = resolve_monitor_port(args)
+    if port is None and getattr(args, "vcp", False):
+        return 2
     return monitor_serial(
-        port_name=args.port,
+        port_name=port,
         baud=args.baud,
         duration=args.duration,
         until_text=args.until,
@@ -540,8 +566,11 @@ def cmd_run(args: argparse.Namespace) -> int:
         eprint("[run] 烧录阶段失败，中止串口监视。")
         return flash_rc
 
+    port = resolve_monitor_port(args)
+    if port is None and getattr(args, "vcp", False):
+        return 2
     return monitor_serial(
-        port_name=args.port,
+        port_name=port,
         baud=args.baud,
         duration=args.duration,
         until_text=args.until,
@@ -816,6 +845,11 @@ def add_flash_args(parser: argparse.ArgumentParser, include_uv4_path: bool = Tru
 
 def add_monitor_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--port", default=None, help="串口设备名（如 COM5）；省略时自动匹配")
+    parser.add_argument(
+        "--vcp",
+        action="store_true",
+        help="改为监听固件的 USB 虚拟串口（按 VID:PID=FFE7:0721 匹配）",
+    )
     parser.add_argument("--baud", type=int, default=115200, help="串口波特率 (默认: 115200)")
     parser.add_argument(
         "--duration",

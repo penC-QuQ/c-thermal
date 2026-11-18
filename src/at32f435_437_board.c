@@ -24,6 +24,7 @@
   */
 
 #include "at32f435_437_board.h"
+#include "usb_serial.h"
 
 /** @addtogroup AT32F435_437_board
   * @{
@@ -89,6 +90,8 @@ __attribute__((unused)) static __IO uint32_t fac_ms;
 PUTCHAR_PROTOTYPE
 {
   (void)f;
+  /* 日志同时进 USB 虚拟串口的发送环形缓冲，上位机打开 COM 口就能看到 */
+  usb_serial_putc((uint8_t)ch);
   while(usart_flag_get(PRINT_UART, USART_TDBE_FLAG) == RESET);
   usart_data_transmit(PRINT_UART, (uint16_t)ch);
   while(usart_flag_get(PRINT_UART, USART_TDC_FLAG) == RESET);

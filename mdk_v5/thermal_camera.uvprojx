@@ -2059,6 +2059,11 @@
               <FileType>1</FileType>
               <FilePath>..\src\usb_protocol.c</FilePath>
             </File>
+            <File>
+              <FileName>usb_serial.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\usb_serial.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

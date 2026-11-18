@@ -5,6 +5,7 @@
 #include "usbd_core.h"
 #include "usbd_msc.h"
 #include "usb_protocol.h"
+#include "usb_serial.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "log.h"
@@ -23,22 +24,22 @@ static uint32_t msc_spin_budgets = 0;
    避免把 task_sd(优先级 1) 永久饿死。 */
 #define MSC_SPIN_BUDGETS 200
 
-/* 主机连接状态去抖时长：枚举/挂起切换时状态会短暂跳变，稳定这么久才更新状态栏 */
+/* 主机使用状态去抖时长：打开/关闭串口、SDK 上下线都会让状态跳变，稳定这么久才更新状态栏 */
 #define USB_HOST_DEBOUNCE_MS 50
 
-/* 主机是否已连接（状态栏 USB 图标用） */
-static volatile bool usb_host_connected = false;
+/* 上位机是否正在使用设备（状态栏 USB 图标用） */
+static volatile bool usb_host_active = false;
 
-bool task_usb_is_host_connected(void)
+bool task_usb_is_active(void)
 {
-    return usb_host_connected;
+    return usb_host_active;
 }
 
-/* 判定"USB 已连接电脑"：设备已被主机配置（SET_CONFIGURATION 之后）且总线未挂起。
-   注意拔线时 DWC2 不会上报 disconnect —— CherryUSB 的 AT32 端口关掉了 VBUS 传感，
+/* 判定状态栏 USB 图标的显示条件：虚拟串口被主机打开，或 SDK 会话在线。
+   前置条件仍是"设备已被主机配置（SET_CONFIGURATION 之后）且总线未挂起"：
+   拔线时 DWC2 不会上报 disconnect —— CherryUSB 的 AT32 端口关掉了 VBUS 传感，
    GOTGINT.SEDET 分支是空的；实际是总线静止约 3 ms 后触发 USB 挂起中断、
-   把 is_suspend 置位，所以用"已配置且未挂起"来识别主机是否在线。
-   副作用：PC 睡眠/端口选择性挂起时也判为断开，对状态图标来说这正是预期的"断开"。 */
+   把 is_suspend 置位，所以用"已配置且未挂起"来识别主机是否在线。 */
 static void task_usb_sample_host_state(void)
 {
     static bool candidate = false;
@@ -46,16 +47,17 @@ static void task_usb_sample_host_state(void)
     static TickType_t candidate_since = 0;
 
     bool connected = usb_device_is_configured(0) && !usb_device_is_suspend(0);
+    bool active = connected && (usb_serial_is_opened() || usb_protocol_sdk_connected());
     TickType_t now;
 
-    if (connected == usb_host_connected) {
+    if (active == usb_host_active) {
         candidate_valid = false;
         return;
     }
 
     now = xTaskGetTickCount();
-    if (!candidate_valid || candidate != connected) {
-        candidate = connected;
+    if (!candidate_valid || candidate != active) {
+        candidate = active;
         candidate_since = now;
         candidate_valid = true;
         return;
@@ -63,9 +65,14 @@ static void task_usb_sample_host_state(void)
     if ((now - candidate_since) < pdMS_TO_TICKS(USB_HOST_DEBOUNCE_MS)) return;
 
     candidate_valid = false;
-    usb_host_connected = connected;
-    log_info("USB主机%s\r\n", connected ? "已连接" : "已断开");
-    status_bar_updata_usb_ico(connected);
+    usb_host_active = active;
+    if (active) {
+        log_info("USB 上位机已连接（串口=%d SDK=%d）\r\n",
+                 (int)usb_serial_is_opened(), (int)usb_protocol_sdk_connected());
+    } else {
+        log_info("USB 上位机已断开\r\n");
+    }
+    status_bar_updata_usb_ico(active);
 }
 
 void task_usb()
@@ -77,6 +84,7 @@ void task_usb()
 
     while(1) {
         task_usb_sample_host_state();
+        usb_serial_poll();
 
         /* MSC 有数据要搬时纯忙轮询，不再每轮等 1 tick：
            原来每轮循环开头都要 xSemaphoreTake(frame_finish, 1 tick)，而 frame_finish
@@ -86,6 +94,7 @@ void task_usb()
         for(uint32_t spin = 0; spin < MSC_SPIN_LIMIT; spin++) {
             usbd_msc_polling(0);
             usb_protocol_poll();
+            usb_serial_poll();
             if(usbd_msc_is_busy(0) == false) {
                 msc_spin_budgets = 0;
                 break;
@@ -114,6 +123,7 @@ void task_usb()
         }
 
         usb_protocol_poll();
+        usb_serial_poll();
     }
 }
 

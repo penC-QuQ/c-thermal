@@ -6,6 +6,8 @@
 #include "usbd_core.h"
 #include "usbd_video.h"
 #include "usbd_msc.h"
+#include "usb_serial.h"
+#include "usb_protocol.h"
 #include "colour.h"
 #include "at32_sdio.h"
 #include "task_sd.h"
@@ -27,6 +29,11 @@
 #define CTRL_IN_EP  0x85
 #define CTRL_OUT_EP 0x05
 #define DATA_IN_EP  0x86
+
+/* CDC ACM 虚拟串口：通知端点 + 数据收发端点 */
+#define CDC_NOTIFY_EP 0x82
+#define CDC_IN_EP     0x87
+#define CDC_OUT_EP    0x02
 
 #ifdef CONFIG_USB_HS
 #define MAX_PAYLOAD_SIZE  1024 // for high speed with one transcations every one micro frame
@@ -74,7 +81,9 @@
 #endif
 
 #define CUSTOM_CTRL_DESC_SIZ (9 + 7 + 7 + 7)
-#define USB_CONFIG_DESC_SIZ (USB_VIDEO_DESC_SIZ + MSC_DESCRIPTOR_LEN + CUSTOM_CTRL_DESC_SIZ)
+/* IAD + 通信接口 + 4 个功能描述符 + 通知端点 + 数据接口 + 2 个数据端点 */
+#define CDC_DESCRIPTOR_LEN (8 + 9 + 5 + 5 + 4 + 5 + 7 + 9 + 7 + 7)
+#define USB_CONFIG_DESC_SIZ (USB_VIDEO_DESC_SIZ + MSC_DESCRIPTOR_LEN + CUSTOM_CTRL_DESC_SIZ + CDC_DESCRIPTOR_LEN)
 
 #ifdef CONFIG_USBDEV_ADVANCE_DESC
 static const uint8_t device_descriptor[] = {
@@ -82,7 +91,7 @@ static const uint8_t device_descriptor[] = {
 };
 
 static const uint8_t config_descriptor[] = {
-    USB_CONFIG_DESCRIPTOR_INIT(USB_CONFIG_DESC_SIZ, 0x04, 0x01, USB_CONFIG_BUS_POWERED, USBD_MAX_POWER),
+    USB_CONFIG_DESCRIPTOR_INIT(USB_CONFIG_DESC_SIZ, 0x06, 0x01, USB_CONFIG_BUS_POWERED, USBD_MAX_POWER),
 
     //VIDEO_VC_DESCRIPTOR_INIT(0x00, VIDEO_INT_EP, 0x0100, VIDEO_VC_TERMINAL_LEN, 48000000, 0x02),
     VIDEO_VC_NOEP_DESCRIPTOR_INIT(0x00, VIDEO_INT_EP, 0x0100, VIDEO_VC_TERMINAL_LEN, 48000000, 0x02),
@@ -102,6 +111,18 @@ static const uint8_t config_descriptor[] = {
     USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_OUT_EP, 0x02, 64, 0x00),
     USB_ENDPOINT_DESCRIPTOR_INIT(CTRL_IN_EP, 0x02, 64, 0x00),
     USB_ENDPOINT_DESCRIPTOR_INIT(DATA_IN_EP, 0x02, 64, 0x00),
+
+    /* Interface 4/5: CDC ACM 虚拟串口（日志输出 + 上位机数据通道） */
+    USB_IAD_DESCRIPTOR_INIT(USB_SERIAL_INTF_NUM, 0x02, 0x02, 0x02, 0x01),
+    USB_INTERFACE_DESCRIPTOR_INIT(USB_SERIAL_INTF_NUM, 0x00, 0x01, 0x02, 0x02, 0x01, 0x00),
+    0x05, 0x24, 0x00, 0x10, 0x01, /* Header Functional Descriptor */
+    0x05, 0x24, 0x01, 0x00, 0x05, /* Call Management Functional Descriptor */
+    0x04, 0x24, 0x02, 0x02,       /* Abstract Control Management Functional Descriptor */
+    0x05, 0x24, 0x06, 0x04, 0x05, /* Union Functional Descriptor: 通信接口 4 管数据接口 5 */
+    USB_ENDPOINT_DESCRIPTOR_INIT(CDC_NOTIFY_EP, 0x03, 8, 0x10),
+    USB_INTERFACE_DESCRIPTOR_INIT(0x05, 0x00, 0x02, 0x0A, 0x00, 0x00, 0x00),
+    USB_ENDPOINT_DESCRIPTOR_INIT(CDC_OUT_EP, 0x02, 64, 0x00),
+    USB_ENDPOINT_DESCRIPTOR_INIT(CDC_IN_EP, 0x02, 64, 0x00),
 };
 
 static const uint8_t device_quality_descriptor[] = {
@@ -278,16 +299,46 @@ volatile bool tx_flag = 0;
 volatile bool iso_tx_busy = false;
 volatile bool thermal_data_tx_busy = false;
 
+/* EP0 厂商请求：上位机 SDK 用 attach / keepalive / detach 维持会话。
+   走 EP0 而不是 bulk 控制管道，避免和截图这类长命令抢 0x85 的应答。 */
+static int usbd_session_vendor_handler(uint8_t busid, struct usb_setup_packet *setup, uint8_t **data, uint32_t *len)
+{
+    (void)busid;
+    (void)data;
+
+    if (setup->bRequest != USB_SESSION_REQUEST_CODE) {
+        return -1;
+    }
+
+    *len = 0;
+
+    switch (LO_BYTE(setup->wValue)) {
+        case USB_SESSION_OP_DETACH:
+            usb_protocol_sdk_detach();
+            return 0;
+        case USB_SESSION_OP_ATTACH:
+            usb_protocol_sdk_attach();
+            return 0;
+        case USB_SESSION_OP_KEEPALIVE:
+            usb_protocol_sdk_keepalive();
+            return 0;
+        default:
+            return -1;
+    }
+}
+
 static void usbd_event_handler(uint8_t busid, uint8_t event)
 {
     switch (event) {
         case USBD_EVENT_RESET:
             thermal_data_tx_busy = false;
+            usb_serial_reset();
             break;
         case USBD_EVENT_CONNECTED:
             break;
         case USBD_EVENT_DISCONNECTED:
             thermal_data_tx_busy = false;
+            usb_serial_reset();
             break;
         case USBD_EVENT_RESUME:
             break;
@@ -361,6 +412,15 @@ static struct usbd_endpoint ctrl_in_ep_struct = {
 static struct usbd_endpoint data_in_ep_struct = {
     .ep_cb = usbd_data_in_cb,
     .ep_addr = DATA_IN_EP
+};
+
+static struct usbd_endpoint cdc_in_ep_struct = {
+    .ep_cb = usb_serial_ep_in_done,
+    .ep_addr = CDC_IN_EP
+};
+static struct usbd_endpoint cdc_out_ep_struct = {
+    .ep_cb = usb_serial_ep_out,
+    .ep_addr = CDC_OUT_EP
 };
 
 USB_NOCACHE_RAM_SECTION USB_MEM_ALIGNX uint8_t ctrl_rx_buffer[64];
@@ -515,10 +575,17 @@ void usbd_init()
 
     usbd_add_interface(busid, usbd_msc_init_intf(busid, &intf2, MSC_OUT_EP, MSC_IN_EP));
 
+    intf3.vendor_handler = usbd_session_vendor_handler;
     usbd_add_interface(busid, &intf3);
     usbd_add_endpoint(busid, &ctrl_in_ep_struct);
     usbd_add_endpoint(busid, &ctrl_out_ep_struct);
     usbd_add_endpoint(busid, &data_in_ep_struct);
+
+    intf4.class_interface_handler = usb_serial_class_request;
+    intf4.notify_handler = usb_serial_notify;
+    usbd_add_interface(busid, &intf4);
+    usbd_add_endpoint(busid, &cdc_in_ep_struct);
+    usbd_add_endpoint(busid, &cdc_out_ep_struct);
 
     usbd_initialize(busid, reg_base, usbd_event_handler);
 }

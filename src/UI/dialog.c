@@ -28,7 +28,8 @@ void confirm_dialog_show(const char *title, const char *message,  void (*confirm
     lv_indev_set_group(indev,  group);
     lv_group_set_default(group);
 
-    root = lv_obj_create(lv_screen_active());
+    /* 挂到顶层图层：遮罩要能盖住常驻在顶层状态栏上 */
+    root = lv_obj_create(lv_layer_top());
     lv_obj_null_on_delete(&root);
     lv_obj_set_size(root, lv_pct(100), lv_pct(100));
     lv_obj_remove_style_all(root);

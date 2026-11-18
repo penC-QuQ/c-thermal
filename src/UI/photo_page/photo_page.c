@@ -1,5 +1,6 @@
 #include "photo_page.h"
 #include "thermal_page.h"
+#include "status_bar.h"
 #include "ff.h"
 #include "bezier3.h"
 #include "image.h"
@@ -43,6 +44,8 @@ void create_photo() {
     lv_group_add_obj(photo_layer_group, carousel);
     lv_group_set_editing(photo_layer_group, true);
     lv_obj_add_event_cb(carousel, carousel_clicked_event_cb, LV_EVENT_CLICKED, NULL);
+
+    status_bar_set_visible(false);
 
     lv_screen_load_anim(photo_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 

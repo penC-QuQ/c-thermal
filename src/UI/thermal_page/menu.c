@@ -1,238 +1,431 @@
 #include "lvgl.h"
 #include "bezier3.h"
+#include "menu.h"
+#include "status_bar.h"
 #include "thermal_page.h"
 #include "settings_page.h"
 #include "photo_page.h"
 #include "task_thermal.h"
 #include "i18n.h"
 
+#define MENU_ITEM_COUNT            3
+#define MENU_ITEM_INSET            10
+#define MENU_ITEM_WIDTH            (STATUS_BAR_EXPANDED_WIDTH - MENU_ITEM_INSET * 2)
+#define MENU_ITEM_RADIUS           13
+#define MENU_ROW_SHIFT_PX          6
 
-void create_menu();
-static void delete_menu(lv_anim_t * a);
-static void Thermal_button_event_cb();
-static void Settings_button_event_cb();
-static void Photos_button_event_cb();
-static void scroll_event_cb(lv_event_t * e);
+#define MENU_ROW_FADE_DELAY_MS      170U
+#define MENU_ROW_FADE_STAGGER_MS    55U
+#define MENU_ROW_FADE_DURATION_MS   170U
+#define MENU_HIGHLIGHT_DELAY_MS     230U
+#define MENU_HIGHLIGHT_DURATION_MS  140U
+#define MENU_CLOSE_ROW_DURATION_MS  90U
+#define MENU_CLOSE_ROW_STAGGER_MS   30U
+#define MENU_FOCUS_DURATION_MS      180U
+/* 收起动画（高度 40+200 / 宽度 120+160）全部结束所需时间，到点后再释放菜单行并切页 */
+#define MENU_CLOSE_TOTAL_MS         300U
 
-static void menu_delete_event_cb(lv_event_t * e);
+#define MENU_ROW_FADE_BEZIER        STATUS_BAR_BEZIER_F(0.00f, 0.00f, 0.20f, 1.00f)
+#define MENU_CLOSE_BEZIER           STATUS_BAR_BEZIER_F(0.40f, 0.00f, 0.20f, 1.00f)
+#define MENU_FOCUS_BEZIER           STATUS_BAR_BEZIER_F(0.25f, 0.10f, 0.25f, 1.00f)
 
-static void anim_x_cb(void * var, int32_t v);
+typedef enum {
+    MENU_INDEX_THERMAL = 0,
+    MENU_INDEX_SETTINGS,
+    MENU_INDEX_PHOTOS,
+} menu_index_t;
 
+static void menu_create_items(void);
+static void menu_destroy_items(void);
+static void menu_set_focus(uint8_t index, bool animate);
+static void menu_highlight_move(int32_t y, bool animate);
+static void menu_update_label_colors(void);
+static void menu_start_row_fade(bool show);
+static void menu_open(void);
+static void menu_close(bool restore_group, void (*page_action)(void));
+static void menu_open_settings_page(void);
+static void menu_open_photo_page(void);
+static void menu_close_finish_cb(lv_timer_t * t);
+static void row_focused_cb(lv_event_t * e);
+static void row_clicked_cb(lv_event_t * e);
+static void start_bg_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                              const struct bezier * bz);
+static void start_text_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                                const struct bezier * bz);
+static void start_y_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                         const struct bezier * bz);
+static void anim_bg_opa_cb(void * var, int32_t v);
+static void anim_text_opa_cb(void * var, int32_t v);
+static void anim_row_y_cb(void * var, int32_t v);
+static void anim_highlight_y_cb(void * var, int32_t v);
 
+static const struct bezier fade_bezier = MENU_ROW_FADE_BEZIER;
+static const struct bezier close_bezier = MENU_CLOSE_BEZIER;
+static const struct bezier focus_bezier = MENU_FOCUS_BEZIER;
 
-static lv_obj_t * menu_layer = NULL;
-static lv_group_t* group = NULL;
-static lv_group_t* last_group = NULL;
-
-
+static lv_obj_t * rows[MENU_ITEM_COUNT];
+static lv_obj_t * labels[MENU_ITEM_COUNT];
+static lv_obj_t * highlight = NULL;
+static lv_group_t * group = NULL;
+static lv_group_t * last_group = NULL;
+static lv_timer_t * close_timer = NULL;
+static void (*pending_page_action)(void) = NULL;
+static bool is_open = false;
+static uint8_t focus_index = 0;
 
 void create_menu()
 {
-    if (menu_layer != NULL) return;
-
-    static bool style_inited = false;
-    static lv_style_t style_menu_layer;
-    if (!style_inited) {
-        lv_style_init(&style_menu_layer);
-        lv_style_set_radius(&style_menu_layer,  LV_RADIUS_CIRCLE);
-        lv_style_set_height(&style_menu_layer,  240);
-        lv_style_set_width(&style_menu_layer,  240);
-        lv_style_set_align(&style_menu_layer,  LV_ALIGN_LEFT_MID);
-        lv_style_set_x(&style_menu_layer,  -120);
-        // static lv_grad_dsc_t grad;
-        // const lv_color_t colors[2] = {lv_color_hsv_to_rgb(0,0,5),  lv_color_hsv_to_rgb(0,0,5)};
-        // const lv_opa_t opas[2] = {LV_OPA_90,  LV_OPA_0};
-        // const uint8_t fras[2] = {100 ,230};
-        // lv_gradient_init_stops(&grad,  colors,  opas,  fras,  2);
-        // lv_grad_radial_init(&grad,  LV_GRAD_CENTER,  LV_GRAD_CENTER,  LV_GRAD_RIGHT, LV_GRAD_BOTTOM, LV_GRAD_EXTEND_PAD);
-        // lv_style_set_bg_grad(&style_menu_layer,  &grad);
-        lv_style_set_border_opa(&style_menu_layer,  LV_OPA_0);
-        lv_style_set_bg_color(&style_menu_layer,  lv_color_hsv_to_rgb(0,0,5));
-        style_inited = true;
-    }
-
-    menu_layer = lv_obj_create(lv_scr_act());
-    lv_obj_null_on_delete(&menu_layer);
-    lv_obj_add_style(menu_layer,  &style_menu_layer,  0);
-    lv_obj_add_event_cb(menu_layer, scroll_event_cb, LV_EVENT_SCROLL, NULL);
-    lv_obj_add_event_cb(menu_layer, menu_delete_event_cb, LV_EVENT_DELETE, NULL);
-    lv_obj_set_flex_flow(menu_layer,  LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(menu_layer,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scroll_snap_y(menu_layer,  LV_SCROLL_SNAP_CENTER);
-    lv_obj_set_scrollbar_mode(menu_layer, LV_SCROLLBAR_MODE_OFF);
-
-    group = lv_group_create();
-    
-
-    lv_obj_t * btn = lv_button_create(menu_layer);
-    lv_obj_set_width(btn, lv_pct(40));
-    lv_obj_t * label = lv_label_create(btn);
-    lv_label_set_text(label, i18n_get(I18N_STR_MENU_THERMAL));
-    lv_group_add_obj(group,  btn);
-    lv_obj_add_event_cb(btn,  Thermal_button_event_cb,  LV_EVENT_CLICKED,  NULL);
-
-    btn = lv_button_create(menu_layer);
-    lv_obj_set_width(btn, lv_pct(40));
-    label = lv_label_create(btn);
-    lv_label_set_text(label, i18n_get(I18N_STR_MENU_SETTINGS));
-    lv_group_add_obj(group,  btn);
-    lv_obj_add_event_cb(btn,  Settings_button_event_cb,  LV_EVENT_CLICKED,  NULL);
-
-    btn = lv_button_create(menu_layer);
-    lv_obj_set_width(btn, lv_pct(40));
-    label = lv_label_create(btn);
-    lv_label_set_text(label, i18n_get(I18N_STR_MENU_PHOTOS));
-    lv_group_add_obj(group,  btn);
-    lv_obj_add_event_cb(btn,  Photos_button_event_cb,  LV_EVENT_CLICKED,  NULL);
-
-    extern lv_indev_t * indev;
-    last_group = lv_indev_get_group(indev);
-    lv_indev_set_group(indev,  group);
-
-    lv_obj_send_event(menu_layer, LV_EVENT_SCROLL, NULL);
-    
-    /*确保第1个按钮位于容器中心*/
-    lv_obj_scroll_to_view(lv_obj_get_child(menu_layer, 0), LV_ANIM_OFF);
-
-    lv_anim_t a;
-    lv_anim_init(&a);
-    lv_anim_set_var(&a,  menu_layer);
-    lv_anim_set_values(&a,  -240,  -120);
-    lv_anim_set_duration(&a, 500);
-    anim_path_bezier3_create(&a, 0,1024,0,1024);
-    lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
-    lv_anim_set_exec_cb(&a,  anim_x_cb);
-    lv_anim_start(&a);
+    menu_open();
 }
 
-
-
-static void menu_delete_event_cb(lv_event_t * e)
+/* LVGL 堆只有 44KB，菜单行只在展开期间存在，收起动画结束后立刻释放 */
+static void menu_create_items(void)
 {
-    (void)e;
+    lv_obj_t * bar = status_bar_menu_area();
+    lv_obj_t * row;
+    lv_obj_t * label;
+    uint8_t i;
+
+    if (rows[0] != NULL || bar == NULL) return;
+
+    highlight = lv_obj_create(bar);
+    lv_obj_null_on_delete(&highlight);
+    lv_obj_remove_style_all(highlight);
+    lv_obj_remove_flag(highlight, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(highlight, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(highlight, MENU_ITEM_WIDTH, STATUS_BAR_MENU_ITEM_HEIGHT);
+    lv_obj_align(highlight, LV_ALIGN_TOP_MID, 0, STATUS_BAR_MENU_TOP);
+    lv_obj_set_style_radius(highlight, MENU_ITEM_RADIUS, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(highlight, lv_color_hex(0x2196F3), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(highlight, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+
+    group = lv_group_create();
+
+    for (i = 0; i < MENU_ITEM_COUNT; i++) {
+        row = lv_obj_create(bar);
+        rows[i] = row;
+        lv_obj_null_on_delete(&rows[i]);
+        lv_obj_remove_style_all(row);
+        lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+        /* 不能是滚动对象：编码器上滚动对象会把 ENTER 当成进入编辑模式而不是点击 */
+        lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_size(row, MENU_ITEM_WIDTH, STATUS_BAR_MENU_ITEM_HEIGHT);
+        lv_obj_align(row, LV_ALIGN_TOP_MID, 0,
+                     STATUS_BAR_MENU_TOP + i * (STATUS_BAR_MENU_ITEM_HEIGHT + STATUS_BAR_MENU_ITEM_GAP));
+        lv_obj_set_style_opa(row, LV_OPA_COVER, LV_STATE_DEFAULT);
+        lv_obj_set_user_data(row, (void *)(uintptr_t)i);
+
+        label = lv_label_create(row);
+        labels[i] = label;
+        lv_obj_null_on_delete(&labels[i]);
+        lv_label_set_text(label, i18n_get(i == MENU_INDEX_THERMAL ? I18N_STR_MENU_THERMAL :
+                                          (i == MENU_INDEX_SETTINGS ? I18N_STR_MENU_SETTINGS : I18N_STR_MENU_PHOTOS)));
+        lv_obj_set_style_text_font(label, LV_FONT_DEFAULT, LV_STATE_DEFAULT);
+        lv_obj_set_style_text_color(label, lv_color_hex(0x202020), LV_STATE_DEFAULT);
+        lv_obj_set_style_text_opa(label, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        lv_obj_center(label);
+
+        lv_group_add_obj(group, row);
+        lv_obj_add_event_cb(row, row_focused_cb, LV_EVENT_FOCUSED, NULL);
+        lv_obj_add_event_cb(row, row_clicked_cb, LV_EVENT_CLICKED, NULL);
+    }
+
+    menu_update_label_colors();
+}
+
+static void menu_destroy_items(void)
+{
+    uint8_t i;
+
+    /* 先删组：组里还挂着菜单行，反过来删会留下指向已释放对象的节点 */
     if (group != NULL) {
         lv_group_delete(group);
         group = NULL;
     }
-    menu_layer = NULL;
+    for (i = 0; i < MENU_ITEM_COUNT; i++) {
+        labels[i] = NULL;
+        if (rows[i] != NULL) {
+            lv_obj_delete(rows[i]);
+            rows[i] = NULL;
+        }
+    }
+    if (highlight != NULL) {
+        lv_obj_delete(highlight);
+        highlight = NULL;
+    }
+    last_group = NULL;
+    focus_index = 0;
 }
 
-static void delete_menu(lv_anim_t * a)
+static void menu_open(void)
 {
-    lv_obj_del(a->var);
-    // task_thermal_resume();
-}
-
-static void close_menu() {
-    if (menu_layer == NULL) return;
-
-    lv_anim_t a;
-    
     extern lv_indev_t * indev;
-    lv_indev_set_group(indev,  last_group);
 
-    lv_anim_init(&a);
-    lv_anim_set_var(&a,  menu_layer);
-    lv_anim_set_values(&a,  -120,  -240);
-    lv_anim_set_duration(&a, 500);
-    lv_anim_set_path_cb(&a,  anim_path_bezier3_cb);
-    lv_anim_set_exec_cb(&a,  anim_x_cb);
-    anim_path_bezier3_create(&a,  0,1024,0,1024);
-    lv_anim_set_completed_cb(&a, delete_menu);
-    lv_anim_start(&a);
+    if (is_open) return;
+
+    /* 上一次收起的延迟释放还没跑：取消它，菜单行原地继续用 */
+    if (close_timer != NULL) {
+        lv_timer_delete(close_timer);
+        close_timer = NULL;
+    }
+    pending_page_action = NULL;
+
+    menu_create_items();
+    if (rows[0] == NULL || highlight == NULL) return;
+
+    last_group = lv_indev_get_group(indev);
+    focus_index = (lv_screen_active() == get_photo_layer()) ? MENU_INDEX_PHOTOS : MENU_INDEX_THERMAL;
+
+    menu_set_focus(focus_index, false);
+    lv_indev_set_group(indev, group);
+    lv_group_focus_obj(rows[focus_index]);
+
+    is_open = true;
+    menu_start_row_fade(true);
+    /* 相册页上状态栏是藏着的，展开菜单要把它带出来 */
+    status_bar_set_visible(true);
+    status_bar_menu_expand();
 }
 
-static void Thermal_button_event_cb()
+static void menu_close(bool restore_group, void (*page_action)(void))
 {
-    if(lv_screen_active() == get_thermal_layer()) {
-        close_menu();
+    extern lv_indev_t * indev;
+
+    if (!is_open) return;
+    is_open = false;
+
+    pending_page_action = page_action;
+
+    menu_start_row_fade(false);
+    status_bar_menu_collapse();
+
+    if (restore_group && last_group != NULL) {
+        lv_indev_set_group(indev, last_group);
+    }
+    last_group = NULL;
+
+    if (close_timer != NULL) {
+        lv_timer_delete(close_timer);
+    }
+    close_timer = lv_timer_create(menu_close_finish_cb, MENU_CLOSE_TOTAL_MS, NULL);
+}
+
+/* 收起动画结束后统一收尾：先释放菜单行腾出内存，再切页（新建页面要抢这块内存） */
+static void menu_close_finish_cb(lv_timer_t * t)
+{
+    void (*action)(void) = pending_page_action;
+
+    lv_timer_delete(t);
+    close_timer = NULL;
+    pending_page_action = NULL;
+
+    if (!is_open) {
+        menu_destroy_items();
+    }
+    if (action != NULL) {
+        action();
     } else {
-        create_task_thermal_UI();
+        /* 留在原页面：状态栏只跟热成像页走，收起动画结束后再隐掉 */
+        status_bar_set_visible(lv_screen_active() == get_thermal_layer());
     }
 }
 
-static void Settings_button_event_cb()
+static void menu_open_settings_page(void)
 {
     task_thermal_suspend();
     create_settings();
 }
 
-static void Photos_button_event_cb() {
-    if(lv_screen_active() == get_photo_layer()) {
-        close_menu();
+static void menu_open_photo_page(void)
+{
+    task_thermal_suspend();
+    create_photo();
+}
+
+static void menu_set_focus(uint8_t index, bool animate)
+{
+    if (index >= MENU_ITEM_COUNT || rows[index] == NULL) return;
+
+    focus_index = index;
+    menu_highlight_move(STATUS_BAR_MENU_TOP + index * (STATUS_BAR_MENU_ITEM_HEIGHT + STATUS_BAR_MENU_ITEM_GAP),
+                        animate);
+    menu_update_label_colors();
+}
+
+static void menu_highlight_move(int32_t y, bool animate)
+{
+    if (highlight == NULL) return;
+
+    if (!animate) {
+        lv_anim_delete(highlight, anim_highlight_y_cb);
+        lv_obj_set_y(highlight, y);
+        return;
+    }
+
+    start_y_anim(highlight, lv_obj_get_y(highlight), y, MENU_FOCUS_DURATION_MS, 0, &focus_bezier);
+}
+
+static void menu_update_label_colors(void)
+{
+    uint8_t i;
+
+    for (i = 0; i < MENU_ITEM_COUNT; i++) {
+        if (labels[i] == NULL) continue;
+        lv_obj_set_style_text_color(labels[i],
+                                    (i == focus_index) ? lv_color_white() : lv_color_hex(0x202020),
+                                    LV_STATE_DEFAULT);
+    }
+}
+
+/* 展开时菜单行逐条淡入并轻轻下落到位；收起时自下而上淡出，让面板先"空"再缩。
+   淡入用 bg_opa / text_opa：只做混色，不申请图层缓冲（整对象 opa 会按行申请 10KB 级缓冲，
+   在 44KB 的 LVGL 堆上必然失败并刷屏日志） */
+static void menu_start_row_fade(bool show)
+{
+    uint8_t i;
+
+    if (highlight == NULL) return;
+
+    if (show) {
+        start_bg_opa_anim(highlight, lv_obj_get_style_bg_opa(highlight, LV_STATE_DEFAULT), LV_OPA_COVER,
+                          MENU_HIGHLIGHT_DURATION_MS, MENU_HIGHLIGHT_DELAY_MS, &fade_bezier);
     } else {
-        task_thermal_suspend();
-        create_photo();
+        start_bg_opa_anim(highlight, lv_obj_get_style_bg_opa(highlight, LV_STATE_DEFAULT), LV_OPA_TRANSP,
+                          MENU_CLOSE_ROW_DURATION_MS, 0, &close_bezier);
+    }
+
+    for (i = 0; i < MENU_ITEM_COUNT; i++) {
+        lv_obj_t * row = rows[i];
+        lv_obj_t * label = labels[i];
+        int32_t opa;
+
+        if (row == NULL || label == NULL) continue;
+        opa = (int32_t)lv_obj_get_style_text_opa(label, LV_STATE_DEFAULT);
+
+        if (show) {
+            start_text_opa_anim(label, opa, LV_OPA_COVER, MENU_ROW_FADE_DURATION_MS,
+                                MENU_ROW_FADE_DELAY_MS + i * MENU_ROW_FADE_STAGGER_MS, &fade_bezier);
+            start_y_anim(row, MENU_ROW_SHIFT_PX, 0, MENU_ROW_FADE_DURATION_MS,
+                         MENU_ROW_FADE_DELAY_MS + i * MENU_ROW_FADE_STAGGER_MS, &fade_bezier);
+        } else {
+            start_text_opa_anim(label, opa, LV_OPA_TRANSP, MENU_CLOSE_ROW_DURATION_MS,
+                                (MENU_ITEM_COUNT - 1 - i) * MENU_CLOSE_ROW_STAGGER_MS, &close_bezier);
+            lv_obj_set_style_translate_y(row, 0, LV_STATE_DEFAULT);
+        }
     }
 }
 
-
-
-/**
- * @brief 滚动事件回调函数，实现环形滚动
- * 
- * @param e 事件对象指针，包含事件相关数据
- */
-static void scroll_event_cb(lv_event_t * e)
+static void row_focused_cb(lv_event_t * e)
 {
-    // 获取触发事件的对象（即容器）
-    lv_obj_t * cont = lv_event_get_target(e);
-    
-    // 获取容器的坐标区域
-    lv_area_t cont_a;
-    lv_obj_get_coords(cont, &cont_a);
-    
-    // 计算容器的垂直中心点
-    int32_t cont_y_center = cont_a.y1 + lv_area_get_height(&cont_a) / 2;
-    
-    // 计算圆形路径的半径，为容器高度的70%
-    int32_t r = lv_obj_get_height(cont) * 5 / 10;
-    
-    uint32_t i;
-    // 获取容器的子元素数量
-    uint32_t child_cnt = lv_obj_get_child_count(cont);
-    
-    // 遍历所有子元素
-    for(i = 0; i < child_cnt; i++) {
-        // 获取当前子元素
-        lv_obj_t * child = lv_obj_get_child(cont, i);
-        
-        // 获取子元素的坐标区域
-        lv_area_t child_a;
-        lv_obj_get_coords(child, &child_a);
-        
-        // 计算子元素的垂直中心点
-        int32_t child_y_center = child_a.y1 + lv_area_get_height(&child_a) / 2;
-        
-        // 计算子元素中心与容器中心的垂直距离（绝对值）
-        int32_t diff_y = child_y_center - cont_y_center;
-        diff_y = LV_ABS(diff_y);
-        
-        /*计算圆形路径上的x坐标*/
-        int32_t x;
-        
-        /*如果垂直距离超出半径，则使用半径作为x坐标*/
-        if(diff_y >= r) {
-            x = r;
+    uint8_t index = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
+    menu_set_focus(index, true);
+}
+
+static void row_clicked_cb(lv_event_t * e)
+{
+    uint8_t index = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
+
+    switch (index) {
+    case MENU_INDEX_THERMAL:
+        if (lv_screen_active() == get_thermal_layer()) {
+            menu_close(true, NULL);
+        } else {
+            menu_close(false, create_task_thermal_UI);
         }
-        else {
-            /*使用勾股定理计算x坐标：x? + y? = r?，所以x = sqrt(r? - y?)*/
-            uint32_t x_sqr = r * r - diff_y * diff_y;
-            lv_sqrt_res_t res;
-            lv_sqrt(x_sqr, &res, 0x8000);   /*使用LVGL内置的平方根函数*/
-            x = r - res.i -50;
+        break;
+    case MENU_INDEX_SETTINGS:
+        menu_close(false, menu_open_settings_page);
+        break;
+    case MENU_INDEX_PHOTOS:
+        if (lv_screen_active() == get_photo_layer()) {
+            menu_close(true, NULL);
+        } else {
+            menu_close(false, menu_open_photo_page);
         }
-        
-        /*根据计算的x坐标平移子元素*/
-        lv_obj_set_style_translate_x(child, -x, 0);
-        
-        /*根据平移距离设置透明度，平移距离越大，透明度越高*/
-        lv_opa_t opa = lv_map(x, 0, r, LV_OPA_TRANSP, LV_OPA_COVER);
-        lv_obj_set_style_opa(child, LV_OPA_COVER - opa, 0);
+        break;
+    default:
+        break;
     }
 }
 
-static void anim_x_cb(void * var, int32_t v)
+static void start_bg_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                              const struct bezier * bz)
 {
-    lv_obj_set_x(var,  v);
+    lv_anim_t a;
+
+    lv_anim_delete(obj, anim_bg_opa_cb);
+
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, obj);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, duration);
+    lv_anim_set_delay(&a, delay);
+    anim_path_bezier3_create(&a, bz->x1, bz->y1, bz->x2, bz->y2);
+    lv_anim_set_path_cb(&a, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a, anim_bg_opa_cb);
+    lv_anim_start(&a);
+}
+
+static void start_text_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                                const struct bezier * bz)
+{
+    lv_anim_t a;
+
+    lv_anim_delete(obj, anim_text_opa_cb);
+
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, obj);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, duration);
+    lv_anim_set_delay(&a, delay);
+    anim_path_bezier3_create(&a, bz->x1, bz->y1, bz->x2, bz->y2);
+    lv_anim_set_path_cb(&a, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a, anim_text_opa_cb);
+    lv_anim_start(&a);
+}
+
+static void start_y_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                         const struct bezier * bz)
+{
+    lv_anim_t a;
+
+    if (obj == highlight) {
+        lv_anim_delete(obj, anim_highlight_y_cb);
+    } else {
+        lv_anim_delete(obj, anim_row_y_cb);
+    }
+
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, obj);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, duration);
+    lv_anim_set_delay(&a, delay);
+    anim_path_bezier3_create(&a, bz->x1, bz->y1, bz->x2, bz->y2);
+    lv_anim_set_path_cb(&a, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a, (obj == highlight) ? anim_highlight_y_cb : anim_row_y_cb);
+    lv_anim_start(&a);
+}
+
+static void anim_bg_opa_cb(void * var, int32_t v)
+{
+    lv_obj_t * obj = (lv_obj_t *)var;
+    lv_opa_t opa = (lv_opa_t)LV_CLAMP(LV_OPA_TRANSP, v, LV_OPA_COVER);
+    lv_obj_set_style_bg_opa(obj, opa, LV_STATE_DEFAULT);
+}
+
+static void anim_text_opa_cb(void * var, int32_t v)
+{
+    lv_obj_t * obj = (lv_obj_t *)var;
+    lv_opa_t opa = (lv_opa_t)LV_CLAMP(LV_OPA_TRANSP, v, LV_OPA_COVER);
+    lv_obj_set_style_text_opa(obj, opa, LV_STATE_DEFAULT);
+}
+
+static void anim_row_y_cb(void * var, int32_t v)
+{
+    lv_obj_set_style_translate_y((lv_obj_t *)var, v, LV_STATE_DEFAULT);
+}
+
+static void anim_highlight_y_cb(void * var, int32_t v)
+{
+    lv_obj_set_y((lv_obj_t *)var, v);
 }

@@ -69,6 +69,7 @@ void create_task_thermal_UI()
 
     create_pointer();
     status_bar_create();
+    status_bar_set_visible(true);
     temperature_scale_create(thermal_layer);
 
     if(settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM) == SETTINGS_SWITCH_STATE_ON) {

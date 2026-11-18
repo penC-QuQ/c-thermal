@@ -10,6 +10,7 @@
 #include "dropdown_select.h"
 #include "MLX90640_API.h"
 #include "thermal_page.h"
+#include "status_bar.h"
 #include "thermal_overlay.h"
 #include "gradient.h"
 #include "dialog.h"
@@ -78,6 +79,8 @@ void create_settings()
     refresh_list_item_status_text();
 
     list_item_sync_focus_view(layer_group);
+
+    status_bar_set_visible(false);
 
     lv_screen_load_anim(layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 

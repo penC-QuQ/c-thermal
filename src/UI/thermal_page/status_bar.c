@@ -25,12 +25,17 @@ static void update_bar_width_immediate(void);
 static int32_t usb_icon_offset(void);
 static void usb_icon_set_x(int32_t x);
 static void refresh_icons(lv_obj_t *ico, bool show);
-static void start_width_anim(int32_t from, int32_t to, uint32_t duration, uint32_t delay, bool expand);
+static bool width_anim_running(void);
+static void start_width_anim(int32_t to, uint32_t duration, uint32_t delay, bool expand);
+static void start_height_anim(int32_t from, int32_t to, uint32_t duration, uint32_t delay, bool expand);
+static void start_divider_anim(int32_t to, uint32_t duration, uint32_t delay, bool expand);
 static void start_icon_fade(lv_obj_t *ico, bool show);
 static void start_usb_x_anim(int32_t to, uint32_t duration, uint32_t delay, bool expand);
 static void start_enter_icon_anim(lv_obj_t *ico);
 static void anim_bar_width_cb(void * var, int32_t v);
 static void anim_bar_width_completed_cb(lv_anim_t * a);
+static void anim_bar_height_cb(void * var, int32_t v);
+static void anim_divider_width_cb(void * var, int32_t v);
 static void anim_icon_opa_cb(void * var, int32_t v);
 static void anim_icon_hide_completed_cb(lv_anim_t * a);
 static void anim_icon_x_cb(void * var, int32_t v);
@@ -40,6 +45,8 @@ static void start_enter_anim(void);
 static lv_style_t bar_style;
 static lv_style_t battery_text_style;
 static lv_obj_t* bar = NULL;
+static lv_obj_t* status_row = NULL;
+static lv_obj_t* divider = NULL;
 static lv_obj_t* battery_text = NULL;
 static lv_obj_t* time_text = NULL;
 static lv_obj_t* sd_ico = NULL;
@@ -50,7 +57,8 @@ static float last_battery_voltage = 3.2f;
 static battery_state_t last_battery_state = BATTERY_STATE_DISCHARGING;
 static bool is_sd_inserted = false;
 static bool is_usb_connected = false;
-static bool is_animating_width = false;
+/* 菜单展开期间不按内容重算宽度，等收起动画结束后再对齐 */
+static bool is_menu_open = false;
 /* USB 图标当前相对内容区左边的偏移，供让位/归位动画做起点 */
 static int32_t usb_x_offset = 0;
 
@@ -61,6 +69,9 @@ static status_bar_anim_config_t anim_config = {
     .collapse_bezier           = STATUS_BAR_COLLAPSE_BEZIER_DEFAULT,
     .icon_show_bezier          = STATUS_BAR_ICON_SHOW_BEZIER_DEFAULT,
     .icon_hide_bezier          = STATUS_BAR_ICON_HIDE_BEZIER_DEFAULT,
+    .menu_open_bezier          = STATUS_BAR_MENU_OPEN_BEZIER_DEFAULT,
+    .menu_open_height_bezier   = STATUS_BAR_MENU_OPEN_HEIGHT_BEZIER_DEFAULT,
+    .menu_close_bezier         = STATUS_BAR_MENU_CLOSE_BEZIER_DEFAULT,
     .enter_duration_ms         = STATUS_BAR_ENTER_DURATION_MS,
     .enter_delay_ms            = STATUS_BAR_ENTER_DELAY_MS,
     .enter_content_duration_ms = STATUS_BAR_ENTER_CONTENT_DURATION_MS,
@@ -71,22 +82,46 @@ static status_bar_anim_config_t anim_config = {
     .icon_show_delay_ms        = STATUS_BAR_ICON_SHOW_DELAY_MS,
     .icon_hide_duration_ms     = STATUS_BAR_ICON_HIDE_DURATION_MS,
     .collapse_delay_ms         = STATUS_BAR_COLLAPSE_DELAY_MS,
+    .menu_open_width_duration_ms   = STATUS_BAR_MENU_OPEN_WIDTH_DURATION_MS,
+    .menu_open_width_delay_ms      = STATUS_BAR_MENU_OPEN_WIDTH_DELAY_MS,
+    .menu_open_height_duration_ms  = STATUS_BAR_MENU_OPEN_HEIGHT_DURATION_MS,
+    .menu_open_height_delay_ms     = STATUS_BAR_MENU_OPEN_HEIGHT_DELAY_MS,
+    .menu_divider_duration_ms      = STATUS_BAR_MENU_DIVIDER_DURATION_MS,
+    .menu_divider_delay_ms         = STATUS_BAR_MENU_DIVIDER_DELAY_MS,
+    .menu_close_height_duration_ms = STATUS_BAR_MENU_CLOSE_HEIGHT_DURATION_MS,
+    .menu_close_height_delay_ms    = STATUS_BAR_MENU_CLOSE_HEIGHT_DELAY_MS,
+    .menu_close_width_duration_ms  = STATUS_BAR_MENU_CLOSE_WIDTH_DURATION_MS,
+    .menu_close_width_delay_ms     = STATUS_BAR_MENU_CLOSE_WIDTH_DELAY_MS,
 };
 
 void status_bar_create() {
+    /* 挂到顶层图层：所有页面共用一条状态栏，只在开机时创建一次 */
+    if (bar != NULL) return;
+
     init_styles();
 
-    is_animating_width = false;
+    is_menu_open = false;
     is_sd_inserted = task_sd_is_mounted();
     is_usb_connected = task_usb_is_active();
 
-    bar = lv_obj_create(get_thermal_layer());
+    bar = lv_obj_create(lv_layer_top());
     lv_obj_null_on_delete(&bar);
     lv_obj_set_scrollbar_mode(bar, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_style(bar, &bar_style, LV_STATE_DEFAULT);
+    lv_obj_set_height(bar, STATUS_BAR_COLLAPSED_HEIGHT);
     lv_obj_add_event_cb(bar, status_bar_delete_event_cb, LV_EVENT_DELETE, NULL);
 
-    sd_ico = lv_image_create(bar);
+    /* 顶部状态行：图标靠左、电压靠右，展开成菜单时它固定在表头不参与重排 */
+    status_row = lv_obj_create(bar);
+    lv_obj_null_on_delete(&status_row);
+    lv_obj_remove_style_all(status_row);
+    lv_obj_remove_flag(status_row, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(status_row, lv_pct(100), STATUS_BAR_COLLAPSED_HEIGHT);
+    lv_obj_align(status_row, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_set_style_pad_left(status_row, STATUS_BAR_PAD_HOR, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_right(status_row, STATUS_BAR_PAD_HOR, LV_STATE_DEFAULT);
+
+    sd_ico = lv_image_create(status_row);
     lv_obj_null_on_delete(&sd_ico);
     LV_IMG_DECLARE(img_SD_card);
     lv_image_set_src(sd_ico, &img_SD_card);
@@ -95,7 +130,7 @@ void status_bar_create() {
     lv_obj_align(sd_ico, LV_ALIGN_LEFT_MID, 0, 0);
 
     /* USB 图标跟在 SD 图标右侧；SD 未插入时自己占最左边 */
-    usb_ico = lv_image_create(bar);
+    usb_ico = lv_image_create(status_row);
     lv_obj_null_on_delete(&usb_ico);
     LV_IMG_DECLARE(img_USB);
     lv_image_set_src(usb_ico, &img_USB);
@@ -104,7 +139,7 @@ void status_bar_create() {
     usb_x_offset = usb_icon_offset();
     lv_obj_align(usb_ico, LV_ALIGN_LEFT_MID, usb_x_offset, 0);
 
-    battery_text = lv_label_create(bar);
+    battery_text = lv_label_create(status_row);
     lv_obj_null_on_delete(&battery_text);
     lv_obj_add_style(battery_text, &battery_text_style, LV_STATE_DEFAULT);
     lv_obj_align(battery_text, LV_ALIGN_RIGHT_MID, 0, 0);
@@ -125,6 +160,17 @@ void status_bar_create() {
         lv_obj_set_style_opa(usb_ico, LV_OPA_TRANSP, LV_STATE_DEFAULT);
     }
 
+    /* 表头与菜单之间的分割线，展开时从中心向两侧长出 */
+    divider = lv_obj_create(bar);
+    lv_obj_null_on_delete(&divider);
+    lv_obj_remove_style_all(divider);
+    lv_obj_remove_flag(divider, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(divider, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(divider, 1, 1);
+    lv_obj_align(divider, LV_ALIGN_TOP_MID, 0, STATUS_BAR_DIVIDER_TOP);
+    lv_obj_set_style_bg_color(divider, lv_color_black(), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(divider, LV_OPA_20, LV_STATE_DEFAULT);
+
     apply_battery_text();
     start_enter_anim();
 
@@ -141,17 +187,16 @@ static void init_styles() {
     if (styles_initialized) return;
 
     lv_style_init(&bar_style);
-    lv_style_set_pad_left(&bar_style, STATUS_BAR_PAD_HOR);
-    lv_style_set_pad_right(&bar_style, STATUS_BAR_PAD_HOR);
-    lv_style_set_pad_top(&bar_style, STATUS_BAR_PAD_VER);
-    lv_style_set_pad_bottom(&bar_style, STATUS_BAR_PAD_VER);
-    lv_style_set_height(&bar_style, LV_SIZE_CONTENT);
+    lv_style_set_pad_all(&bar_style, 0);
+    lv_style_set_height(&bar_style, STATUS_BAR_COLLAPSED_HEIGHT);
     lv_style_set_align(&bar_style, LV_ALIGN_TOP_MID);
     lv_style_set_y(&bar_style, 2);
-    lv_style_set_radius(&bar_style, LV_RADIUS_CIRCLE);
-    lv_style_set_clip_corner(&bar_style, true);
+    lv_style_set_radius(&bar_style, STATUS_BAR_COLLAPSED_RADIUS);
+    /* 不能开 clip_corner：LVGL 会为带圆角+子对象的容器每帧申请两块 ARGB 圆角图层，
+       展开后 168×18×4 一条就近 12KB，44KB 的 LVGL 堆扛不住（子对象都在圆角内，无需裁剪） */
+    lv_style_set_clip_corner(&bar_style, false);
     lv_style_set_bg_opa(&bar_style, LV_OPA_90);
-    lv_style_set_border_width(&bar_style, 1);
+    lv_style_set_border_width(&bar_style, 0);
 
     /* 使用等宽数字字体，避免电压数值跳动导致宽度频繁变化 */
     lv_style_init(&battery_text_style);
@@ -165,9 +210,6 @@ static int32_t calc_bar_width(bool with_sd, bool with_usb) {
 
     lv_obj_update_layout(battery_text);
     int32_t text_w = lv_obj_get_width(battery_text);
-    int32_t hor_chrome = lv_obj_get_style_pad_left(bar, LV_PART_MAIN)
-                       + lv_obj_get_style_pad_right(bar, LV_PART_MAIN)
-                       + lv_obj_get_style_border_width(bar, LV_PART_MAIN) * 2;
     int32_t content_w = text_w;
     if (with_sd) {
         content_w += STATUS_BAR_ICON_SIZE + STATUS_BAR_ICON_TEXT_GAP;
@@ -175,11 +217,11 @@ static int32_t calc_bar_width(bool with_sd, bool with_usb) {
     if (with_usb) {
         content_w += STATUS_BAR_ICON_SIZE + STATUS_BAR_ICON_TEXT_GAP;
     }
-    return hor_chrome + content_w;
+    return content_w + STATUS_BAR_PAD_HOR * 2;
 }
 
 static void update_bar_width_immediate(void) {
-    if (bar == NULL) return;
+    if (bar == NULL || is_menu_open) return;
     int32_t target_w = calc_bar_width(is_sd_inserted, is_usb_connected);
     if (target_w > 0) {
         lv_obj_set_width(bar, target_w);
@@ -223,7 +265,7 @@ static void apply_battery_text(void) {
     const char *old_text = lv_label_get_text(battery_text);
     if (old_text == NULL || strcmp(old_text, new_text) != 0) {
         lv_label_set_text(battery_text, new_text);
-        if (!is_animating_width) {
+        if (!width_anim_running()) {
             update_bar_width_immediate();
         }
     }
@@ -243,13 +285,24 @@ void status_bar_refresh_text(void) {
     apply_battery_text();
 }
 
-/* 状态栏宽度补间：is_animating_width 只在这里置位，完成回调里清掉 */
-static void start_width_anim(int32_t from, int32_t to, uint32_t duration, uint32_t delay, bool expand) {
+/* 状态栏宽度动画是否在跑：直接问 LVGL，不用自己维护标志位
+   （动画被 lv_anim_delete 打断时不会走完成回调，标志位会永久停在 true） */
+static bool width_anim_running(void) {
+    return (bar != NULL) && (lv_anim_get(bar, anim_bar_width_cb) != NULL);
+}
+
+/* 状态栏宽度补间：永远从当前宽度出发，先删掉旧动画再取宽度，
+   否则被打断的动画会把宽度停在中间值、也不会再对齐到目标宽度 */
+static void start_width_anim(int32_t to, uint32_t duration, uint32_t delay, bool expand) {
     lv_anim_t width_anim;
+    int32_t from;
 
     if (bar == NULL) return;
 
-    is_animating_width = true;
+    lv_anim_delete(bar, anim_bar_width_cb);
+    lv_obj_update_layout(bar);
+    from = lv_obj_get_width(bar);
+
 
     lv_anim_init(&width_anim);
     lv_anim_set_var(&width_anim, bar);
@@ -257,9 +310,15 @@ static void start_width_anim(int32_t from, int32_t to, uint32_t duration, uint32
     lv_anim_set_duration(&width_anim, duration);
     lv_anim_set_delay(&width_anim, delay);
     if (expand) {
-        anim_path_bezier3_create(&width_anim,
-                                 anim_config.expand_bezier.x1, anim_config.expand_bezier.y1,
-                                 anim_config.expand_bezier.x2, anim_config.expand_bezier.y2);
+        if (is_menu_open) {
+            anim_path_bezier3_create(&width_anim,
+                                     anim_config.menu_open_bezier.x1, anim_config.menu_open_bezier.y1,
+                                     anim_config.menu_open_bezier.x2, anim_config.menu_open_bezier.y2);
+        } else {
+            anim_path_bezier3_create(&width_anim,
+                                     anim_config.expand_bezier.x1, anim_config.expand_bezier.y1,
+                                     anim_config.expand_bezier.x2, anim_config.expand_bezier.y2);
+        }
     } else {
         anim_path_bezier3_create(&width_anim,
                                  anim_config.collapse_bezier.x1, anim_config.collapse_bezier.y1,
@@ -269,6 +328,60 @@ static void start_width_anim(int32_t from, int32_t to, uint32_t duration, uint32
     lv_anim_set_exec_cb(&width_anim, anim_bar_width_cb);
     lv_anim_set_completed_cb(&width_anim, anim_bar_width_completed_cb);
     lv_anim_start(&width_anim);
+}
+
+/* 面板高度补间：圆角随高度一起从胶囊过渡到面板圆角 */
+static void start_height_anim(int32_t from, int32_t to, uint32_t duration, uint32_t delay, bool expand) {
+    lv_anim_t height_anim;
+
+    if (bar == NULL) return;
+
+    lv_anim_delete(bar, anim_bar_height_cb);
+
+    lv_anim_init(&height_anim);
+    lv_anim_set_var(&height_anim, bar);
+    lv_anim_set_values(&height_anim, from, to);
+    lv_anim_set_duration(&height_anim, duration);
+    lv_anim_set_delay(&height_anim, delay);
+    if (expand) {
+        anim_path_bezier3_create(&height_anim,
+                                 anim_config.menu_open_height_bezier.x1, anim_config.menu_open_height_bezier.y1,
+                                 anim_config.menu_open_height_bezier.x2, anim_config.menu_open_height_bezier.y2);
+    } else {
+        anim_path_bezier3_create(&height_anim,
+                                 anim_config.menu_close_bezier.x1, anim_config.menu_close_bezier.y1,
+                                 anim_config.menu_close_bezier.x2, anim_config.menu_close_bezier.y2);
+    }
+    lv_anim_set_path_cb(&height_anim, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&height_anim, anim_bar_height_cb);
+    lv_anim_start(&height_anim);
+}
+
+/* 分割线宽度补间：从中心向两侧长出，收起时原路缩回 */
+static void start_divider_anim(int32_t to, uint32_t duration, uint32_t delay, bool expand) {
+    lv_anim_t divider_anim;
+
+    if (divider == NULL) return;
+
+    lv_anim_delete(divider, anim_divider_width_cb);
+
+    lv_anim_init(&divider_anim);
+    lv_anim_set_var(&divider_anim, divider);
+    lv_anim_set_values(&divider_anim, lv_obj_get_width(divider), to);
+    lv_anim_set_duration(&divider_anim, duration);
+    lv_anim_set_delay(&divider_anim, delay);
+    if (expand) {
+        anim_path_bezier3_create(&divider_anim,
+                                 anim_config.menu_open_height_bezier.x1, anim_config.menu_open_height_bezier.y1,
+                                 anim_config.menu_open_height_bezier.x2, anim_config.menu_open_height_bezier.y2);
+    } else {
+        anim_path_bezier3_create(&divider_anim,
+                                 anim_config.menu_close_bezier.x1, anim_config.menu_close_bezier.y1,
+                                 anim_config.menu_close_bezier.x2, anim_config.menu_close_bezier.y2);
+    }
+    lv_anim_set_path_cb(&divider_anim, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&divider_anim, anim_divider_width_cb);
+    lv_anim_start(&divider_anim);
 }
 
 /* 图标淡入/淡出；淡出结束后由完成回调隐藏对象 */
@@ -339,7 +452,6 @@ static void start_usb_x_anim(int32_t to, uint32_t duration, uint32_t delay, bool
 /* 某个图标的可见状态变化后统一处理：图标淡入/淡出、状态栏宽度补间，
    USB 图标同时做让位/归位补间（两者同曲线同时长，间距全程不变） */
 static void refresh_icons(lv_obj_t *ico, bool show) {
-    int32_t current_w;
     int32_t target_w;
     uint32_t duration;
     uint32_t delay = 0;
@@ -351,14 +463,10 @@ static void refresh_icons(lv_obj_t *ico, bool show) {
 
     /* 只中断"这次变化"涉及的动画：另一个图标可能正处在入场渐显（延迟 280 ms）里，
        一并删掉会把它的透明度永久留在 0（实测开机时 USB 枚举事件正好撞上 SD 的入场动画） */
-    lv_anim_delete(bar, anim_bar_width_cb);
     lv_anim_delete(ico, anim_icon_opa_cb);
     if (usb_ico != NULL) {
         lv_anim_delete(usb_ico, anim_icon_x_cb);
     }
-
-    current_w = lv_obj_get_width(bar);
-    target_w = calc_bar_width(is_sd_inserted, is_usb_connected);
 
     if (show) {
         duration = anim_config.expand_duration_ms;
@@ -370,8 +478,14 @@ static void refresh_icons(lv_obj_t *ico, bool show) {
         }
     }
 
+    /* 先算目标宽度：内部会刷新布局，start_width_anim 里读到的当前宽度才是准的 */
+    target_w = calc_bar_width(is_sd_inserted, is_usb_connected);
+
     start_icon_fade(ico, show);
-    start_width_anim(current_w, target_w, duration, delay, show);
+    /* 菜单展开中不叠加宽度动画：收起动画结束时按最新图标状态重新对齐 */
+    if (!is_menu_open) {
+        start_width_anim(target_w, duration, delay, show);
+    }
     start_usb_x_anim(usb_icon_offset(), duration, delay, show);
 }
 
@@ -438,6 +552,56 @@ void status_bar_get_anim_config(status_bar_anim_config_t *config) {
     }
 }
 
+lv_obj_t *status_bar_menu_area(void) {
+    return bar;
+}
+
+bool status_bar_menu_is_open(void) {
+    return is_menu_open;
+}
+
+void status_bar_set_visible(bool visible) {
+    if (bar == NULL) return;
+
+    if (visible) {
+        lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+/* 状态栏展开成菜单面板：宽度先"吸气"变宽，高度随后下展并回弹 */
+void status_bar_menu_expand(void) {
+    if (bar == NULL || is_menu_open) return;
+
+    is_menu_open = true;
+
+    start_width_anim(STATUS_BAR_EXPANDED_WIDTH,
+                     anim_config.menu_open_width_duration_ms,
+                     anim_config.menu_open_width_delay_ms, true);
+    start_height_anim(lv_obj_get_height(bar), STATUS_BAR_EXPANDED_HEIGHT,
+                      anim_config.menu_open_height_duration_ms,
+                      anim_config.menu_open_height_delay_ms, true);
+    start_divider_anim(STATUS_BAR_DIVIDER_WIDTH,
+                       anim_config.menu_divider_duration_ms,
+                       anim_config.menu_divider_delay_ms, true);
+}
+
+/* 收起回胶囊：先把分割线收掉，高度随后缩回，宽度最后补齐 */
+void status_bar_menu_collapse(void) {
+    if (bar == NULL || !is_menu_open) return;
+
+    is_menu_open = false;
+
+    start_divider_anim(0, anim_config.menu_divider_duration_ms, 0, false);
+    start_height_anim(lv_obj_get_height(bar), STATUS_BAR_COLLAPSED_HEIGHT,
+                      anim_config.menu_close_height_duration_ms,
+                      anim_config.menu_close_height_delay_ms, false);
+    start_width_anim(calc_bar_width(is_sd_inserted, is_usb_connected),
+                     anim_config.menu_close_width_duration_ms,
+                     anim_config.menu_close_width_delay_ms, false);
+}
+
 static void anim_bar_width_cb(void * var, int32_t v) {
     lv_obj_t * obj = (lv_obj_t *)var;
     if (v < 1) v = 1;
@@ -446,10 +610,29 @@ static void anim_bar_width_cb(void * var, int32_t v) {
 
 static void anim_bar_width_completed_cb(lv_anim_t * a) {
     (void)a;
-    is_animating_width = false;
     update_bar_width_immediate();
     /* 宽度和 USB 图标位移是同步动画，这里兜底对齐一次，避免被打断后残留偏移 */
     usb_icon_set_x(usb_icon_offset());
+}
+
+static void anim_bar_height_cb(void * var, int32_t v) {
+    lv_obj_t * obj = (lv_obj_t *)var;
+    int32_t radius;
+
+    if (v < 1) v = 1;
+    lv_obj_set_height(obj, v);
+
+    /* 回弹曲线会让 v 越过终点，圆角跟着夹在两种取值之间 */
+    radius = lv_map(v, STATUS_BAR_COLLAPSED_HEIGHT, STATUS_BAR_EXPANDED_HEIGHT,
+                    STATUS_BAR_COLLAPSED_RADIUS, STATUS_BAR_EXPANDED_RADIUS);
+    radius = LV_CLAMP(STATUS_BAR_COLLAPSED_RADIUS, radius, STATUS_BAR_EXPANDED_RADIUS);
+    lv_obj_set_style_radius(obj, radius, LV_STATE_DEFAULT);
+}
+
+static void anim_divider_width_cb(void * var, int32_t v) {
+    lv_obj_t * obj = (lv_obj_t *)var;
+    if (v < 1) v = 1;
+    lv_obj_set_width(obj, v);
 }
 
 static void anim_icon_opa_cb(void * var, int32_t v) {
@@ -508,7 +691,6 @@ static void start_enter_anim(void) {
     if (target_w <= 0) return;
     if (start_w > target_w) start_w = target_w;
 
-    is_animating_width = true;
     lv_obj_set_width(bar, start_w);
 
     lv_anim_t width_anim;
@@ -550,6 +732,10 @@ static void status_bar_delete_event_cb(lv_event_t* e) {
     (void)e;
     if (bar != NULL) {
         lv_anim_delete(bar, anim_bar_width_cb);
+        lv_anim_delete(bar, anim_bar_height_cb);
+    }
+    if (divider != NULL) {
+        lv_anim_delete(divider, anim_divider_width_cb);
     }
     if (sd_ico != NULL) {
         lv_anim_delete(sd_ico, anim_icon_opa_cb);
@@ -561,7 +747,13 @@ static void status_bar_delete_event_cb(lv_event_t* e) {
     if (battery_text != NULL) {
         lv_anim_delete(battery_text, anim_text_opa_cb);
     }
-    is_animating_width = false;
+    is_menu_open = false;
+    bar = NULL;
+    status_row = NULL;
+    divider = NULL;
+    sd_ico = NULL;
+    usb_ico = NULL;
+    battery_text = NULL;
     if (updata_time_timer != NULL) {
         lv_timer_delete(updata_time_timer);
         updata_time_timer = NULL;

@@ -122,11 +122,12 @@ void status_bar_create() {
     lv_obj_set_style_pad_left(status_row, STATUS_BAR_PAD_HOR, LV_STATE_DEFAULT);
     lv_obj_set_style_pad_right(status_row, STATUS_BAR_PAD_HOR, LV_STATE_DEFAULT);
 
+    /* 图标资源本身是原生 16x16 A8 蒙版（抗锯齿已烘进 alpha）：不要设 scale，
+       否则退回 LVGL 运行时变换路径，0.5 倍整数比会退化成最近邻抽点 */
     sd_ico = lv_image_create(status_row);
     lv_obj_null_on_delete(&sd_ico);
     LV_IMG_DECLARE(img_SD_card);
     lv_image_set_src(sd_ico, &img_SD_card);
-    lv_image_set_scale(sd_ico, 256 * (STATUS_BAR_ICON_SIZE / 32.0f));
     lv_obj_set_size(sd_ico, STATUS_BAR_ICON_SIZE, STATUS_BAR_ICON_SIZE);
     lv_obj_set_style_image_recolor(sd_ico, lv_color_hex(UI_COLOR_TEXT), LV_STATE_DEFAULT);
     lv_obj_set_style_image_recolor_opa(sd_ico, LV_OPA_COVER, LV_STATE_DEFAULT);
@@ -137,7 +138,6 @@ void status_bar_create() {
     lv_obj_null_on_delete(&usb_ico);
     LV_IMG_DECLARE(img_USB);
     lv_image_set_src(usb_ico, &img_USB);
-    lv_image_set_scale(usb_ico, 256 * (STATUS_BAR_ICON_SIZE / 32.0f));
     lv_obj_set_size(usb_ico, STATUS_BAR_ICON_SIZE, STATUS_BAR_ICON_SIZE);
     lv_obj_set_style_image_recolor(usb_ico, lv_color_hex(UI_COLOR_TEXT), LV_STATE_DEFAULT);
     lv_obj_set_style_image_recolor_opa(usb_ico, LV_OPA_COVER, LV_STATE_DEFAULT);

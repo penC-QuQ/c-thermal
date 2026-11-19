@@ -9,5 +9,6 @@ typedef struct {
 
 
 void histogram_compute(histogram_t *histogram, float *p_temp,  uint16_t num);
+void histogram_compute_range(histogram_t *histogram, float *p_temp, uint16_t num, float min, float max);
 
 #endif

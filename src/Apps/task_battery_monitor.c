@@ -2,6 +2,7 @@
 #include "battery.h"
 #include <stdbool.h>
 #include "status_bar.h"
+#include "settings.h"
 
 static bool battery_charging_state_changed();
 
@@ -10,6 +11,8 @@ void task_battery_monitor(){
 
     while(1){
         vTaskDelay(150);
+
+        settings_poll();
 
         battery_state_t state = Battery_GetState();
 

@@ -37,6 +37,12 @@ static lv_obj_t* text_center;
 static lv_obj_t * min = NULL;
 static lv_obj_t* text_min;
 
+#define THERMAL_UI_TEXT_INTERVAL_MS 200
+
+static uint32_t ui_text_tick = 0;
+static int32_t bubble_w[3] = {0, 0, 0};
+static uint8_t bubble_text_len[3] = {0, 0, 0};
+
 lv_image_dsc_t thermal_img = {
     .header.cf = LV_COLOR_FORMAT_RGB565,
     .header.magic = LV_IMAGE_HEADER_MAGIC,
@@ -51,6 +57,7 @@ lv_image_dsc_t thermal_img = {
 
 void create_task_thermal_UI()
 {
+    ui_text_tick = 0;
     
     //创建屏幕
     thermal_layer = lv_obj_create(NULL);
@@ -260,6 +267,8 @@ static void thermal_refresh_event_cb(lv_event_t * e) {
 }
 
 static void _create_pointer(lv_obj_t** pointer_obj, lv_obj_t** pointer_text_label, pointer_kind_t kind) {
+    bubble_w[kind] = 0;
+    bubble_text_len[kind] = 0;
     *pointer_obj = lv_obj_create(thermal_layer);
     lv_obj_null_on_delete(pointer_obj);
     lv_obj_remove_style_all(*pointer_obj);
@@ -331,47 +340,80 @@ static void _create_pointer(lv_obj_t** pointer_obj, lv_obj_t** pointer_text_labe
     }
 }
 
-static void update_ext_pointer(lv_obj_t * pointer, lv_obj_t * label, int32_t raw_x, int32_t raw_y, float value) {
-    char string[16];
+static void update_ext_pointer(lv_obj_t * pointer, lv_obj_t * label, pointer_kind_t kind, int32_t raw_x, int32_t raw_y, float value, bool refresh_text) {
     int32_t px = raw_x + 5;
     int32_t py = raw_y + 5;
-    snprintf(string, sizeof(string), "%.1f", value);
-    lv_label_set_text(label, string);
+    int32_t bg_w;
+    int32_t bx;
+    int32_t by;
     lv_obj_t * bg = lv_obj_get_parent(label);
-    lv_obj_update_layout(bg);
-    int32_t bg_w = lv_obj_get_width(bg);
-    int32_t bx = (px > 220) ? (-bg_w - 8) : 9;
+
+    if (refresh_text) {
+        char string[16];
+        int len = snprintf(string, sizeof(string), "%.1f", value);
+        lv_label_set_text(label, string);
+        //等宽字体下气泡宽度只随字符数变化，仅在字符数改变时重新布局
+        if (bubble_w[kind] == 0 || len != bubble_text_len[kind]) {
+            lv_obj_update_layout(bg);
+            bubble_w[kind] = lv_obj_get_width(bg);
+            bubble_text_len[kind] = (uint8_t)len;
+        }
+    }
+
+    if (bubble_w[kind] == 0) {
+        lv_obj_update_layout(bg);
+        bubble_w[kind] = lv_obj_get_width(bg);
+    }
+    bg_w = bubble_w[kind];
+
+    bx = (px > 220) ? (-bg_w - 8) : 9;
     if (px > 220 && px + bx + bg_w > 270) {
         bx = 270 - px - bg_w;
     }
-    int32_t by = (py > 205) ? -22 : ((py < 10) ? 2 : -9);
+    by = (py > 205) ? -22 : ((py < 10) ? 2 : -9);
     lv_obj_set_pos(bg, bx, by);
     lv_obj_set_pos(pointer, px, py);
 }
 
 void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
 {
+    uint32_t now = lv_tick_get();
+    bool refresh_text;
+
     //更新UI
     lv_lock();
 
+    //温度文本与温度条按 5 Hz 刷新，指针位置保持逐帧更新
+    refresh_text = (uint32_t)(now - ui_text_tick) >= THERMAL_UI_TEXT_INTERVAL_MS;
+    if (refresh_text) {
+        ui_text_tick = now;
+    }
+
     if(max != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
-        update_ext_pointer(max, text_max, temp_pos.max_x, temp_pos.max_y, temp.max);
+        update_ext_pointer(max, text_max, POINTER_MAX, temp_pos.max_x, temp_pos.max_y, temp.max, refresh_text);
     }
     if(min != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
-        update_ext_pointer(min, text_min, temp_pos.min_x, temp_pos.min_y, temp.min);
+        update_ext_pointer(min, text_min, POINTER_MIN, temp_pos.min_x, temp_pos.min_y, temp.min, refresh_text);
     }
     if(center != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(center, 160, 120);
-        char string[16];
-        snprintf(string, sizeof(string), "%.1f", temp.center);
-        lv_label_set_text(text_center, string);
+        if (refresh_text) {
+            char string[16];
+            snprintf(string, sizeof(string), "%.1f", temp.center);
+            lv_label_set_text(text_center, string);
+        }
     }
 
-    temperature_scale_update(temperature_get_last_temp());
+    if (refresh_text) {
+        temperature_scale_update(temperature_get_last_temp());
+    }
 
-    histogram_t histogram = {0};
-    histogram_compute(&histogram, mlx90640To, sizeof(mlx90640To)/sizeof(float));
-    histogram_ui_update(&histogram);
+    //直方图 UI 关闭时完全不计算，避免无谓开销
+    if (histogram_ui_is_active()) {
+        histogram_t histogram = {0};
+        histogram_compute_range(&histogram, mlx90640To, sizeof(mlx90640To)/sizeof(float), temp.min, temp.max);
+        histogram_ui_update(&histogram);
+    }
     
     lv_image_set_src(img, &thermal_img);
 

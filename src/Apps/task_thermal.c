@@ -41,7 +41,35 @@ static void sanitize_thermal_frame(float *temps, uint16_t count, float fallback)
 
 
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
+static void Expand_Gray_To_RGB565(uint16_t *gray_16bit, uint16_t *dst);
 static void MLX90640_init();
+
+//调色板：把 16 位灰度按高 8 位量化成 256 级，避免逐像素浮点伪彩运算
+#define PALETTE_LEVELS 256
+static RGB888_t palette_888[PALETTE_LEVELS];
+static RGB565_t palette_565[PALETTE_LEVELS];
+static int32_t palette_style = -1;
+
+static void palette_build(gradient_style_t style) {
+    for(uint32_t i = 0; i < PALETTE_LEVELS; i++) {
+        uint16_t level = (uint16_t)((i * 65535U) / (PALETTE_LEVELS - 1));
+        palette_888[i] = Gradient_Ramp_Pixel(level, style);
+        palette_565[i] = RGB888_To_RGB565(palette_888[i]);
+    }
+    palette_style = (int32_t)style;
+}
+
+static void palette_ensure(void) {
+    gradient_style_t style;
+
+    style = (gradient_style_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
+    if((uint32_t)style > GRADIENT_STYLE_BLACK_HOT) {
+        style = GRADIENT_STYLE_IRON;
+    }
+    if((int32_t)style != palette_style) {
+        palette_build(style);
+    }
+}
 
 static bool mlx90640_ee_loaded = false;
 
@@ -74,6 +102,9 @@ uint8_t amplification_img_data_is_busy = 0;
 
 
 
+//按传感器刷新率降低 DATA_READY 轮询频率，间隔约为子帧周期的 1/8
+static const uint8_t data_ready_poll_interval_ms[8] = {125, 62, 31, 15, 7, 3, 2, 1};
+
 void task_thermal(){
     lv_lock();
     create_task_thermal_UI();
@@ -92,9 +123,15 @@ void task_thermal(){
 
     while(1){
         uint16_t status_reg = 0;
-        uint16_t wait_ticks = 0;
-        //先以1ms间隔等待期望的异号子帧DATA_READY，避免同号锁相与死等占用I2C总线
-        while(wait_ticks < 2500) {
+        uint8_t expected_fps = (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
+        TickType_t wait_start, poll_ticks;
+        //先间隔等待期望的异号子帧DATA_READY，避免同号锁相与死等占用I2C总线
+        if(expected_fps > 7U) expected_fps = 7U;
+        poll_ticks = pdMS_TO_TICKS(data_ready_poll_interval_ms[expected_fps]);
+        if(poll_ticks == 0) poll_ticks = 1;
+
+        wait_start = xTaskGetTickCount();
+        while((TickType_t)(xTaskGetTickCount() - wait_start) < pdMS_TO_TICKS(2500)) {
             if(MLX90640_I2CRead(0x66, MLX90640_STATUS_REG, 1, &status_reg) != MLX90640_NO_ERROR) {
                 break;
             }
@@ -106,14 +143,12 @@ void task_thermal(){
                 //跨周期落回同号子帧：仅清DATA_READY，等待下一拍异号子帧
                 MLX90640_I2CWrite(0x66, MLX90640_STATUS_REG, MLX90640_INIT_STATUS_VALUE);
             }
-            wait_ticks++;
-            vTaskDelay(pdMS_TO_TICKS(1));
+            vTaskDelay(poll_ticks);
         }
 
         status = MLX90640_GetFrameData(0x66, mlx90640Frame);
 
         //临时解决SD卡上电浪涌导致电源跌落，热成像传感器掉电复位（EEPROM参数已缓存，仅需快速恢复寄存器配置）
-        uint8_t expected_fps = (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
         if(status < 0) {
             if(MLX90640_GetRefreshRate(0x66) != expected_fps) {
                 if(!is_recovering) {
@@ -186,7 +221,7 @@ void task_thermal(){
         task_usb_frame_finish();
 
         amplification_img_data_is_busy = 1;
-        Scale_Image(img_rgb_24bit,  32,  24,  amplification_img_data,  scale_factor,  SCALE_ALGORITHM_NEAREST_NEIGHBOR);
+        Expand_Gray_To_RGB565(img_16bit, (uint16_t *)amplification_img_data);
         amplification_img_data_is_busy = 0;
 
         temp_pos = temperature_get_pos(img_16bit);
@@ -229,13 +264,30 @@ static void MLX90640_init() {
  * @param rgb_24bit 输出
  */
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
-    gradient_style_t style;
+    palette_ensure();
 
-    style = (gradient_style_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
     for(uint32_t i = 0;    i<768;    i++){
-        *rgb_24bit = Gradient_Ramp_Pixel(*gray_16bit,  style);
+        *rgb_24bit = palette_888[(*gray_16bit) >> 8];
         rgb_24bit++;
         gray_16bit++;
+    }
+}
+
+
+/**
+ * @brief 灰度直接按调色板展开为 320x240 RGB565，省去 RGB888 中间缓冲与逐像素转换
+ */
+static void Expand_Gray_To_RGB565(uint16_t *gray_16bit, uint16_t *dst) {
+    static RGB565_t line[32 * 10];
+
+    for(uint32_t sy = 0; sy < 24; sy++) {
+        const uint16_t *src_row = gray_16bit + sy * 32;
+        for(uint32_t w = 0; w < 32 * 10; w++) {
+            line[w] = palette_565[src_row[w / 10] >> 8];
+        }
+        for(uint32_t k = 0; k < 10; k++) {
+            memcpy(dst + (sy * 10 + k) * (32 * 10), line, sizeof(line));
+        }
     }
 }
 

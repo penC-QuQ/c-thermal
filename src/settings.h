@@ -49,6 +49,8 @@ void settings_init();
 void settings_reset();
 settings_u32_t settings_get_config(settings_config_t config);
 void settings_set_config(settings_config_t config,   settings_u32_t data);
+void settings_flush(void);
+void settings_poll(void);
 
 
 #endif

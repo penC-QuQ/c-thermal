@@ -6,6 +6,7 @@
 #include "at32f435_437_board.h"
 #include "lvgl.h"
 #include "main.h"
+#include "settings.h"
 
 
 #define get_power_key_status() gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)
@@ -83,6 +84,7 @@ void Power_Peripheral_Disable(){
  * @brief 关机
  */
 void Power_Showdown(){
+    settings_flush();
     pwc_standby_mode_enter();
 }
 

@@ -12,6 +12,7 @@
 #define SETTINGS_FPS_MAX 7U
 #define SETTINGS_BRIGHTNESS_MAX 1000U
 #define SETTINGS_BRIGHTNESS_DEFAULT 500U
+#define SETTINGS_SAVE_DEBOUNCE_MS 500U
 
 const settings_t default_settings = {
     .magic = SETTINGS_MAGIC,
@@ -22,6 +23,8 @@ const settings_t default_settings = {
 
 static settings_t settings = default_settings;
 static SemaphoreHandle_t settings_mutex = NULL;
+static volatile bool settings_dirty = false;
+static volatile TickType_t settings_dirty_tick = 0;
 
 static void settings_lock(void) {
     if ((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) && (settings_mutex != NULL)) {
@@ -106,9 +109,24 @@ static void settings_load() {
  * 
  */
 static void settings_save() {
+    settings_dirty = false;
     if (flash_write(SETTINGS_SAVE_ADDER, (uint16_t*)&settings, sizeof(settings)/2) != SUCCESS) {
         log_error("保存设置到闪存失败\r\n");
     }
+}
+
+void settings_flush() {
+    settings_lock();
+    if (settings_dirty) {
+        settings_save();
+    }
+    settings_unlock();
+}
+
+void settings_poll() {
+    if (!settings_dirty) return;
+    if ((TickType_t)(xTaskGetTickCount() - settings_dirty_tick) < pdMS_TO_TICKS(SETTINGS_SAVE_DEBOUNCE_MS)) return;
+    settings_flush();
 }
 
 /**
@@ -219,7 +237,9 @@ void settings_set_config(settings_config_t config,   settings_u32_t data) {
     if (get_config_ptr(&config_ptr, config) == 0 && config_ptr != NULL) {
         if (*config_ptr != data) {
             *config_ptr = data;
-            settings_save();
+            //延后到无操作后再写闪存，避免设置确认时阻塞 38 ms
+            settings_dirty_tick = xTaskGetTickCount();
+            settings_dirty = true;
         }
     }
     settings_unlock();

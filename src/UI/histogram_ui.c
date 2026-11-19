@@ -120,6 +120,10 @@ static void generate_img_histogram_data(histogram_t *histogram) {
     }
 }
 
+bool histogram_ui_is_active(void) {
+    return container != NULL;
+}
+
 void histogram_ui_update(histogram_t *histogram) {
     if(container == NULL || img == NULL) return;
 

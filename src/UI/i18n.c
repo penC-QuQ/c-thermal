@@ -22,6 +22,8 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
 
     [I18N_STR_NO_PHOTOS]          = { "No photos",  "暂无照片" },
 
+    [I18N_STR_SEC_IMAGE]          = { "Image",            "图像" },
+    [I18N_STR_SEC_SYSTEM]         = { "Display & System", "显示 / 系统" },
     [I18N_STR_SETTINGS_OVERLAY]   = { "Overlay",    "叠加显示" },
     [I18N_STR_SETTINGS_STYLE]     = { "Style",      "伪彩样式" },
     [I18N_STR_SETTINGS_FPS]       = { "FPS",        "刷新率" },

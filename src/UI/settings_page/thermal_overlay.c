@@ -4,6 +4,7 @@
 #include "settings_page.h"
 #include "settings.h"
 #include "i18n.h"
+#include "ui_theme.h"
 
 
 static void back_btn_event_cb(lv_event_t * e);
@@ -29,6 +30,8 @@ void create_thermal_overlay() {
     lv_obj_t *card;
 
     layer = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(layer, LV_OPA_COVER, LV_STATE_DEFAULT);
     lv_obj_add_event_cb(layer, layer_delete_event_cb, LV_EVENT_DELETE, NULL);
     lv_obj_add_event_cb(layer, refresh_list_item_status_text, LV_EVENT_REFRESH, NULL);
 
@@ -40,12 +43,19 @@ void create_thermal_overlay() {
     root = lv_obj_create(layer);
     lv_obj_set_size(root, lv_pct(100), lv_pct(100));
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(root,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_bg_color(root, lv_color_hsv_to_rgb(0,0,90), LV_STATE_DEFAULT);
-    lv_obj_set_scroll_snap_y(root, LV_SCROLL_SNAP_CENTER);
+    lv_obj_set_flex_align(root, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_bg_color(root, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(root, LV_OPA_COVER, LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(root, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(root, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_hor(root, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(root, 4, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(root, 12, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_row(root, 4, LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(root, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scroll_snap_y(root, LV_SCROLL_SNAP_NONE);
 
-    card = create_card(root);
-    list_item_back = create_list_item(card, i18n_get(I18N_STR_BACK), NULL, LIST_ITEM_MODE_PLAIN, back_btn_event_cb); 
+    list_item_back = create_page_header(root, i18n_get(I18N_STR_SETTINGS_OVERLAY), NULL, back_btn_event_cb);
 
     card = create_card(root);
     list_item_max = create_list_item(card, i18n_get(I18N_STR_OVERLAY_MAX), NULL, LIST_ITEM_MODE_SWITCH, max_switch_event_handler); 
@@ -85,7 +95,7 @@ static void back_btn_event_cb(lv_event_t * e)
 
 
 static void refresh_list_item_status_text() {
-    list_item_set_text(list_item_back, i18n_get(I18N_STR_BACK));
+    list_item_set_text(list_item_back, i18n_get(I18N_STR_SETTINGS_OVERLAY));
     list_item_set_text(list_item_max, i18n_get(I18N_STR_OVERLAY_MAX));
     list_item_set_text(list_item_min, i18n_get(I18N_STR_OVERLAY_MIN));
     list_item_set_text(list_item_center, i18n_get(I18N_STR_OVERLAY_CENTER));

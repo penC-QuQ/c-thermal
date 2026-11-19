@@ -13,3 +13,6 @@ tools/screen*.png
 
 # USB 抓包文件（tools/usbsniff.py 生成）
 tools/usb_cap_*.pcap
+
+# 图标素材源（SVG/ICO 作图参考，不参与编译）
+/src/UI/image_resource/icon/

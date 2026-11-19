@@ -1,4 +1,5 @@
 #include "thermal_page.h"
+#include "ui_theme.h"
 #include "main.h"
 #include "task_thermal.h"
 #include "bezier3.h"
@@ -55,6 +56,8 @@ void create_task_thermal_UI()
     thermal_layer = lv_obj_create(NULL);
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
+    lv_obj_set_style_bg_color(thermal_layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(thermal_layer, LV_OPA_COVER, LV_STATE_DEFAULT);
     lv_obj_remove_flag(thermal_layer, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_WITH_ARROW);
     lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_CLICKED, NULL);
@@ -67,7 +70,6 @@ void create_task_thermal_UI()
     lv_image_set_src(img, &thermal_img);
     lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
-    create_pointer();
     status_bar_create();
     status_bar_set_visible(true);
     temperature_scale_create(thermal_layer);
@@ -75,6 +77,8 @@ void create_task_thermal_UI()
     if(settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM) == SETTINGS_SWITCH_STATE_ON) {
         histogram_ui_create(thermal_layer);
     }
+
+    create_pointer();
 
     if (thermal_layer_group == NULL) {
         thermal_layer_group = lv_group_create();
@@ -115,21 +119,74 @@ static lv_style_t style_line;
 static lv_style_t text_style;
 static lv_style_t text_bg;
 LV_FONT_DECLARE(ui_font_mono_14);
+
+typedef enum {
+    POINTER_CENTER = 0,
+    POINTER_MAX,
+    POINTER_MIN,
+} pointer_kind_t;
+
+static const uint8_t icon_temp_up_map[10 * 10] = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x90, 0x90, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x30, 0xff, 0xff, 0x30, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0xc0, 0xff, 0xff, 0xc0, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x50, 0xff, 0xff, 0xff, 0xff, 0x50, 0x00, 0x00,
+    0x00, 0x00, 0xd0, 0xff, 0xff, 0xff, 0xff, 0xd0, 0x00, 0x00,
+    0x00, 0x60, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x60, 0x00,
+    0x00, 0xe0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xe0, 0x00,
+    0x60, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x60,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+static const lv_image_dsc_t icon_temp_up = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_A8,
+    .header.flags = 0,
+    .header.w = 10,
+    .header.h = 10,
+    .header.stride = 10,
+    .data_size = sizeof(icon_temp_up_map),
+    .data = icon_temp_up_map,
+};
+
+static const uint8_t icon_temp_down_map[10 * 10] = {
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x60, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x60,
+    0x00, 0xe0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xe0, 0x00,
+    0x00, 0x60, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x60, 0x00,
+    0x00, 0x00, 0xd0, 0xff, 0xff, 0xff, 0xff, 0xd0, 0x00, 0x00,
+    0x00, 0x00, 0x50, 0xff, 0xff, 0xff, 0xff, 0x50, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0xc0, 0xff, 0xff, 0xc0, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x30, 0xff, 0xff, 0x30, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x90, 0x90, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+};
+static const lv_image_dsc_t icon_temp_down = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_A8,
+    .header.flags = 0,
+    .header.w = 10,
+    .header.h = 10,
+    .header.stride = 10,
+    .data_size = sizeof(icon_temp_down_map),
+    .data = icon_temp_down_map,
+};
+
 static void init_pointer_style();
-static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label);
+static void _create_pointer(lv_obj_t** pointer_obj, lv_obj_t** pointer_text_label, pointer_kind_t kind);
 
 static void create_pointer()
 {
     init_pointer_style();
 
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
-        _create_pointer(&max,  &text_max);
+        _create_pointer(&max, &text_max, POINTER_MAX);
     }
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON) {
-        _create_pointer(&min,  &text_min);
+        _create_pointer(&min, &text_min, POINTER_MIN);
     }
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
-        _create_pointer(&center,  &text_center);
+        _create_pointer(&center, &text_center, POINTER_CENTER);
     }    
 }
 
@@ -141,23 +198,26 @@ static void init_pointer_style() {
     //十字准星样式
     lv_style_init(&style_line);
     lv_style_set_line_width(&style_line, 2);
-    lv_style_set_line_color(&style_line, lv_color_hsv_to_rgb(0,0,0));
+    lv_style_set_line_color(&style_line, lv_color_hex(0xFFFFFF));
     lv_style_set_line_rounded(&style_line, true);
 
     //文字背景样式
     lv_style_init(&text_bg);
-    lv_style_set_bg_color(&text_bg,  lv_color_hsv_to_rgb(0,0,0));
-    lv_style_set_bg_opa(&text_bg,  LV_OPA_90);
-    lv_style_set_border_opa(&text_bg,  LV_OPA_0);
-    lv_style_set_radius(&text_bg,  5);
-    lv_style_set_height(&text_bg,  16);
-    lv_style_set_width(&text_bg,  LV_SIZE_CONTENT);
+    lv_style_set_bg_color(&text_bg, lv_color_hex(0x000000));
+    lv_style_set_bg_opa(&text_bg, 150);
+    lv_style_set_border_width(&text_bg, 0);
+    lv_style_set_shadow_width(&text_bg, 0);
+    lv_style_set_radius(&text_bg, UI_RADIUS_CHIP);
+    lv_style_set_pad_ver(&text_bg, 0);
+    lv_style_set_pad_hor(&text_bg, 5);
+    lv_style_set_pad_column(&text_bg, 3);
+    lv_style_set_height(&text_bg, 18);
+    lv_style_set_width(&text_bg, LV_SIZE_CONTENT);
 
     //文字样式
     lv_style_init(&text_style);
-    lv_style_set_text_color(&text_style,  lv_color_hsv_to_rgb(0,0,95));
-    lv_style_set_text_font(&text_style,  &ui_font_mono_14);
-    lv_style_set_align(&text_style,  LV_ALIGN_LEFT_MID);
+    lv_style_set_text_color(&text_style, lv_color_hex(UI_COLOR_TEXT));
+    lv_style_set_text_font(&text_style, &ui_font_mono_14);
 
     styles_initialized = true;
 }
@@ -165,7 +225,7 @@ static void init_pointer_style() {
 static void thermal_refresh_event_cb(lv_event_t * e) {
     (void)e;
     if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
-        if (max == NULL) _create_pointer(&max, &text_max);
+        if (max == NULL) _create_pointer(&max, &text_max, POINTER_MAX);
     } else {
         if (max != NULL) {
             lv_obj_delete(max);
@@ -174,7 +234,7 @@ static void thermal_refresh_event_cb(lv_event_t * e) {
         }
     }
     if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON) {
-        if (min == NULL) _create_pointer(&min, &text_min);
+        if (min == NULL) _create_pointer(&min, &text_min, POINTER_MIN);
     } else {
         if (min != NULL) {
             lv_obj_delete(min);
@@ -183,7 +243,7 @@ static void thermal_refresh_event_cb(lv_event_t * e) {
         }
     }
     if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
-        if (center == NULL) _create_pointer(&center, &text_center);
+        if (center == NULL) _create_pointer(&center, &text_center, POINTER_CENTER);
     } else {
         if (center != NULL) {
             lv_obj_delete(center);
@@ -199,61 +259,112 @@ static void thermal_refresh_event_cb(lv_event_t * e) {
     status_bar_refresh_text();
 }
 
-static void _create_pointer(lv_obj_t** pointer_obj,  lv_obj_t** pointer_text_label) {
+static void _create_pointer(lv_obj_t** pointer_obj, lv_obj_t** pointer_text_label, pointer_kind_t kind) {
     *pointer_obj = lv_obj_create(thermal_layer);
     lv_obj_null_on_delete(pointer_obj);
-    lv_obj_t * line1 = lv_line_create(*pointer_obj);
-    lv_obj_t * line2 = lv_line_create(*pointer_obj);
-    lv_obj_t * bg1 = lv_obj_create(*pointer_obj);
-    *pointer_text_label = lv_label_create(bg1);
-    lv_obj_set_pos(*pointer_obj, 0, 0);
     lv_obj_remove_style_all(*pointer_obj);
-    static lv_point_precise_t line1_points[] = {
-        {0, 6},
-        {12, 6}
-    };
-    static lv_point_precise_t line2_points[] = {
-        {6, 0},
-        {6, 12}
-    };
-    lv_line_set_points(line1, line1_points, 2);
-    lv_line_set_points(line2, line2_points, 2);
-    lv_obj_set_pos(line1, -3, -3);
-    lv_obj_set_pos(line2, -3, -3);
+    lv_obj_remove_flag(*pointer_obj, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(*pointer_obj, 1, 1);
+    lv_obj_set_pos(*pointer_obj, 0, 0);
     lv_obj_add_flag(*pointer_obj, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
-    lv_obj_add_event_cb(*pointer_obj,  ext_draw_size_event_cb,  LV_EVENT_REFR_EXT_DRAW_SIZE,  NULL);
-    lv_label_set_text(*pointer_text_label,"Max: 0.0");
-    lv_obj_set_pos(bg1,5,5);
+    lv_obj_add_event_cb(*pointer_obj, ext_draw_size_event_cb, LV_EVENT_REFR_EXT_DRAW_SIZE, NULL);
+    lv_obj_refresh_ext_draw_size(*pointer_obj);
+
+    if (kind == POINTER_CENTER) {
+        static lv_point_precise_t line1_points[] = {
+            {0, 7},
+            {14, 7}
+        };
+        static lv_point_precise_t line2_points[] = {
+            {7, 0},
+            {7, 14}
+        };
+        lv_obj_t * line1 = lv_line_create(*pointer_obj);
+        lv_obj_t * line2 = lv_line_create(*pointer_obj);
+        lv_line_set_points(line1, line1_points, 2);
+        lv_line_set_points(line2, line2_points, 2);
+        lv_obj_set_pos(line1, -7, -7);
+        lv_obj_set_pos(line2, -7, -7);
+        lv_obj_add_style(line1, &style_line, 0);
+        lv_obj_add_style(line2, &style_line, 0);
+    } else {
+        lv_color_t c = lv_color_hex((kind == POINTER_MAX) ? UI_COLOR_HOT : UI_COLOR_COLD);
+        lv_obj_t * dot = lv_obj_create(*pointer_obj);
+        lv_obj_remove_style_all(dot);
+        lv_obj_remove_flag(dot, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(dot, 12, 12);
+        lv_obj_set_pos(dot, -6, -6);
+        lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_border_width(dot, 2, 0);
+        lv_obj_set_style_border_opa(dot, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_color(dot, c, 0);
+        lv_obj_set_style_bg_color(dot, c, 0);
+        lv_obj_set_style_bg_opa(dot, 45, 0);
+    }
+
+    lv_obj_t * bg1 = lv_obj_create(*pointer_obj);
+    lv_obj_remove_style_all(bg1);
+    lv_obj_remove_flag(bg1, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_add_style(line1, &style_line, 0);
-    lv_obj_add_style(line2, &style_line, 0);
-    lv_obj_add_style(*pointer_text_label,  &text_style,  LV_STATE_DEFAULT);
-    lv_obj_add_style(bg1,  &text_bg,  LV_STATE_DEFAULT);
+    lv_obj_add_style(bg1, &text_bg, LV_STATE_DEFAULT);
+    lv_obj_set_layout(bg1, LV_LAYOUT_FLEX);
+    lv_obj_set_flex_flow(bg1, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(bg1, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+    if (kind != POINTER_CENTER) {
+        lv_color_t c = lv_color_hex((kind == POINTER_MAX) ? UI_COLOR_HOT : UI_COLOR_COLD);
+        lv_obj_t * tri = lv_image_create(bg1);
+        lv_image_set_src(tri, (kind == POINTER_MAX) ? &icon_temp_up : &icon_temp_down);
+        lv_obj_set_style_image_recolor(tri, c, 0);
+        lv_obj_set_style_image_recolor_opa(tri, LV_OPA_COVER, 0);
+    }
+
+    *pointer_text_label = lv_label_create(bg1);
+    lv_obj_add_style(*pointer_text_label, &text_style, LV_STATE_DEFAULT);
+    lv_label_set_text(*pointer_text_label, "0.0");
+
+    if (kind == POINTER_CENTER) {
+        lv_obj_set_pos(bg1, 8, 6);
+        lv_obj_set_pos(*pointer_obj, 160, 120);
+    } else {
+        lv_obj_set_pos(bg1, 9, -9);
+    }
 }
 
+static void update_ext_pointer(lv_obj_t * pointer, lv_obj_t * label, int32_t raw_x, int32_t raw_y, float value) {
+    char string[16];
+    int32_t px = raw_x + 5;
+    int32_t py = raw_y + 5;
+    snprintf(string, sizeof(string), "%.1f", value);
+    lv_label_set_text(label, string);
+    lv_obj_t * bg = lv_obj_get_parent(label);
+    lv_obj_update_layout(bg);
+    int32_t bg_w = lv_obj_get_width(bg);
+    int32_t bx = (px > 220) ? (-bg_w - 8) : 9;
+    if (px > 220 && px + bx + bg_w > 270) {
+        bx = 270 - px - bg_w;
+    }
+    int32_t by = (py > 205) ? -22 : ((py < 10) ? 2 : -9);
+    lv_obj_set_pos(bg, bx, by);
+    lv_obj_set_pos(pointer, px, py);
+}
 
-void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
+void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
 {
     //更新UI
     lv_lock();
 
     if(max != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
-        lv_obj_set_pos(max,  temp_pos.max_x,  temp_pos.max_y);
-        char string[20];
-        sprintf(string,"Max: %0.2f",  temp.max);
-        lv_label_set_text(text_max,  string);
+        update_ext_pointer(max, text_max, temp_pos.max_x, temp_pos.max_y, temp.max);
     }
     if(min != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
-        lv_obj_set_pos(min,  temp_pos.min_x,  temp_pos.min_y);
-        char string[20];
-        sprintf(string,"Min: %0.2f",  temp.min);
-        lv_label_set_text(text_min,  string);
+        update_ext_pointer(min, text_min, temp_pos.min_x, temp_pos.min_y, temp.min);
     }
     if(center != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
-        lv_obj_set_pos(center,  159,  119);
-        char string[20];
-        sprintf(string,"Center: %0.2f",  temp.center);
-        lv_label_set_text(text_center,  string);
+        lv_obj_set_pos(center, 160, 120);
+        char string[16];
+        snprintf(string, sizeof(string), "%.1f", temp.center);
+        lv_label_set_text(text_center, string);
     }
 
     temperature_scale_update(temperature_get_last_temp());
@@ -271,7 +382,7 @@ void updata_task_thermal_UI(temp_pos_t temp_pos,  temp_t temp)
 static void ext_draw_size_event_cb(lv_event_t * e)
 {
     
-    lv_event_set_ext_draw_size(e, 12); /* 设置 widget 周围 30px 的额外绘制区域 */
+    lv_event_set_ext_draw_size(e, 110);
 }
 
 static void screen_click_event_cb(lv_event_t * e)

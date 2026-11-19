@@ -1,4 +1,5 @@
 #include "lvgl.h"
+#include "ui_theme.h"
 #include "colour.h"
 #include "bezier3.h"
 #include "snackbar.h"
@@ -44,9 +45,14 @@ void show_photo_result_window(RGB888_t* picture_data,  char state) {
     static lv_style_t bg;
     if (!styles_initialized) {
         lv_style_init(&bg);
-        lv_style_set_bg_color(&bg,  lv_color_hsv_to_rgb(0,0,0));
-        lv_style_set_bg_opa(&bg,  LV_OPA_100);
-        lv_style_set_border_opa(&bg,  LV_OPA_0);
+        lv_style_set_bg_color(&bg,  lv_color_hex(UI_COLOR_SURFACE));
+        lv_style_set_bg_opa(&bg,  LV_OPA_COVER);
+        lv_style_set_border_color(&bg, lv_color_hex(UI_COLOR_DIVIDER));
+        lv_style_set_border_width(&bg, 1);
+        lv_style_set_border_opa(&bg,  LV_OPA_COVER);
+        lv_style_set_radius(&bg, 10);
+        lv_style_set_shadow_width(&bg, 0);
+        lv_style_set_text_color(&bg, lv_color_hex(UI_COLOR_TEXT));
         lv_style_set_height(&bg,  24*2);
         lv_style_set_width(&bg,  32*2);
         styles_initialized = true;

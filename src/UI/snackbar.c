@@ -2,6 +2,7 @@
 #include "lvgl.h"
 #include "FreeRTOS.h"
 #include "bezier3.h"
+#include "ui_theme.h"
 
 static void anim_snackbar_width2_completed_cd(lv_anim_t * a);
 static void anim_width_cb(void * var, int32_t v);
@@ -14,25 +15,22 @@ void snackbar_show(const char* text,  uint32_t time) {
     (void)time;
 
     static bool styles_initialized = false;
-    static lv_color_t colors[2];
-    static lv_grad_dsc_t grad;
     static lv_style_t style_snackbar;
 
     if (!styles_initialized) {
-        colors[0] = lv_color_hsv_to_rgb(90,  74,  100);
-        colors[1] = lv_color_hsv_to_rgb(90,  0,  10);
-
-        static const uint8_t fracs[2] = {19,20};
-        lv_gradient_init_stops(&grad,  colors,  NULL,  fracs,  2);
-        lv_grad_linear_init(&grad,  lv_pct(0),  lv_pct(50),  lv_pct(100),  lv_pct(50),  LV_GRAD_EXTEND_PAD);
-
         lv_style_init(&style_snackbar);
-        lv_style_set_radius(&style_snackbar,  10);
-        lv_style_set_border_opa(&style_snackbar,  LV_OPA_0);
-        lv_style_set_bg_grad(&style_snackbar,  &grad);
-        lv_style_set_height(&style_snackbar,  LV_SIZE_CONTENT);
-        lv_style_set_width(&style_snackbar,  LV_SIZE_CONTENT);
-        lv_style_set_align(&style_snackbar,  LV_ALIGN_TOP_MID);
+        lv_style_set_radius(&style_snackbar, 16);
+        lv_style_set_bg_color(&style_snackbar, lv_color_hex(UI_COLOR_SURFACE_2));
+        lv_style_set_bg_opa(&style_snackbar, LV_OPA_COVER);
+        lv_style_set_border_width(&style_snackbar, 1);
+        lv_style_set_border_color(&style_snackbar, lv_color_hex(UI_COLOR_DIVIDER));
+        lv_style_set_border_opa(&style_snackbar, LV_OPA_COVER);
+        lv_style_set_pad_hor(&style_snackbar, 14);
+        lv_style_set_pad_ver(&style_snackbar, 8);
+        lv_style_set_shadow_width(&style_snackbar, 0);
+        lv_style_set_height(&style_snackbar, LV_SIZE_CONTENT);
+        lv_style_set_width(&style_snackbar, LV_SIZE_CONTENT);
+        lv_style_set_align(&style_snackbar, LV_ALIGN_TOP_MID);
 
         styles_initialized = true;
     }
@@ -42,6 +40,8 @@ void snackbar_show(const char* text,  uint32_t time) {
     lv_obj_set_size(null,  LV_SIZE_CONTENT,  LV_SIZE_CONTENT);
     lv_obj_set_style_bg_opa(null,  LV_OPA_0,  LV_STATE_DEFAULT);
     lv_obj_set_style_border_opa(null,  LV_OPA_0,  LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_all(null, 0, LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(null, LV_SCROLLBAR_MODE_OFF);
 
 
     lv_obj_t* snackbar = lv_obj_create(null);
@@ -50,9 +50,9 @@ void snackbar_show(const char* text,  uint32_t time) {
     
     lv_obj_t* label = lv_label_create(snackbar);
     lv_label_set_text(label,  text);
-    lv_obj_set_style_text_color(label,  lv_color_hsv_to_rgb(90,  0,  100),  LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(label,  lv_color_hex(UI_COLOR_TEXT),  LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(label, LV_FONT_DEFAULT, 0);
-    lv_obj_align(label, LV_ALIGN_LEFT_MID, 5, 0);
+    lv_obj_center(label);
 
     lv_obj_update_layout(snackbar);
 

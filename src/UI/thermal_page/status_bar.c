@@ -1,5 +1,6 @@
 #include "status_bar.h"
 #include "thermal_page.h"
+#include "ui_theme.h"
 #include "rtc.h"
 #include "task_sd.h"
 #include "task_usb.h"
@@ -127,6 +128,8 @@ void status_bar_create() {
     lv_image_set_src(sd_ico, &img_SD_card);
     lv_image_set_scale(sd_ico, 256 * (STATUS_BAR_ICON_SIZE / 32.0f));
     lv_obj_set_size(sd_ico, STATUS_BAR_ICON_SIZE, STATUS_BAR_ICON_SIZE);
+    lv_obj_set_style_image_recolor(sd_ico, lv_color_hex(UI_COLOR_TEXT), LV_STATE_DEFAULT);
+    lv_obj_set_style_image_recolor_opa(sd_ico, LV_OPA_COVER, LV_STATE_DEFAULT);
     lv_obj_align(sd_ico, LV_ALIGN_LEFT_MID, 0, 0);
 
     /* USB 图标跟在 SD 图标右侧；SD 未插入时自己占最左边 */
@@ -136,6 +139,8 @@ void status_bar_create() {
     lv_image_set_src(usb_ico, &img_USB);
     lv_image_set_scale(usb_ico, 256 * (STATUS_BAR_ICON_SIZE / 32.0f));
     lv_obj_set_size(usb_ico, STATUS_BAR_ICON_SIZE, STATUS_BAR_ICON_SIZE);
+    lv_obj_set_style_image_recolor(usb_ico, lv_color_hex(UI_COLOR_TEXT), LV_STATE_DEFAULT);
+    lv_obj_set_style_image_recolor_opa(usb_ico, LV_OPA_COVER, LV_STATE_DEFAULT);
     usb_x_offset = usb_icon_offset();
     lv_obj_align(usb_ico, LV_ALIGN_LEFT_MID, usb_x_offset, 0);
 
@@ -168,8 +173,8 @@ void status_bar_create() {
     lv_obj_remove_flag(divider, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(divider, 1, 1);
     lv_obj_align(divider, LV_ALIGN_TOP_MID, 0, STATUS_BAR_DIVIDER_TOP);
-    lv_obj_set_style_bg_color(divider, lv_color_black(), LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(divider, LV_OPA_20, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(divider, lv_color_hex(UI_COLOR_DIVIDER), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(divider, LV_OPA_COVER, LV_STATE_DEFAULT);
 
     apply_battery_text();
     start_enter_anim();
@@ -195,12 +200,17 @@ static void init_styles() {
     /* 不能开 clip_corner：LVGL 会为带圆角+子对象的容器每帧申请两块 ARGB 圆角图层，
        展开后 168×18×4 一条就近 12KB，44KB 的 LVGL 堆扛不住（子对象都在圆角内，无需裁剪） */
     lv_style_set_clip_corner(&bar_style, false);
+    lv_style_set_bg_color(&bar_style, lv_color_hex(UI_COLOR_SURFACE));
     lv_style_set_bg_opa(&bar_style, LV_OPA_90);
-    lv_style_set_border_width(&bar_style, 0);
+    lv_style_set_border_color(&bar_style, lv_color_hex(UI_COLOR_DIVIDER));
+    lv_style_set_border_width(&bar_style, 1);
+    lv_style_set_border_opa(&bar_style, LV_OPA_COVER);
+    lv_style_set_shadow_width(&bar_style, 0);
 
     /* 使用等宽数字字体，避免电压数值跳动导致宽度频繁变化 */
     lv_style_init(&battery_text_style);
     lv_style_set_text_font(&battery_text_style, &ui_font_mono_14);
+    lv_style_set_text_color(&battery_text_style, lv_color_hex(UI_COLOR_TEXT));
 
     styles_initialized = true;
 }
@@ -256,8 +266,10 @@ static void apply_battery_text(void) {
     if (last_battery_state == BATTERY_STATE_DISCHARGING) {
         snprintf(buffer, sizeof(buffer), "%0.2fV", last_battery_voltage);
         new_text = buffer;
+        lv_obj_set_style_text_color(battery_text, lv_color_hex(UI_COLOR_TEXT), LV_STATE_DEFAULT);
     } else if (last_battery_state == BATTERY_STATE_CHARGING) {
         new_text = i18n_get(I18N_STR_CHARGING);
+        lv_obj_set_style_text_color(battery_text, lv_color_hex(UI_COLOR_OK), LV_STATE_DEFAULT);
     }
 
     if (new_text == NULL) return;

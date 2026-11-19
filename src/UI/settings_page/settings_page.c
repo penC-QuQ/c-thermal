@@ -15,6 +15,7 @@
 #include "gradient.h"
 #include "dialog.h"
 #include "i18n.h"
+#include "ui_theme.h"
 
 
 static void layer_delete_event_cb(lv_event_t * e);
@@ -37,6 +38,7 @@ static lv_obj_t *layer;
 static lv_group_t *layer_group;
 
 static lv_obj_t *list_item_back, *list_item_thermal_overlay, *list_item_style, *list_item_fps, *list_item_brightness, *list_item_time, *list_item_date, *list_item_language, *list_item_reset;
+static lv_obj_t *sec_image, *sec_sys;
 
 void create_settings()
 {
@@ -44,6 +46,8 @@ void create_settings()
     lv_obj_t *card;
 
     layer = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(layer, LV_OPA_COVER, LV_STATE_DEFAULT);
     lv_obj_add_event_cb(layer, layer_delete_event_cb, LV_EVENT_DELETE, NULL);
     lv_obj_add_event_cb(layer, refresh_list_item_status_text, LV_EVENT_REFRESH, NULL);
 
@@ -55,18 +59,27 @@ void create_settings()
     root = lv_obj_create(layer);
     lv_obj_set_size(root, lv_pct(100), lv_pct(100));
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(root,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER,  LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_bg_color(root, lv_color_hsv_to_rgb(0,0,90), LV_STATE_DEFAULT);
-    lv_obj_set_scroll_snap_y(root, LV_SCROLL_SNAP_CENTER);
+    lv_obj_set_flex_align(root, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_bg_color(root, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(root, LV_OPA_COVER, LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(root, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(root, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_hor(root, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_top(root, 4, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_bottom(root, 12, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_row(root, 4, LV_STATE_DEFAULT);
+    lv_obj_set_scrollbar_mode(root, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_scroll_snap_y(root, LV_SCROLL_SNAP_NONE);
 
-    card = create_card(root);
-    list_item_back = create_list_item(card, i18n_get(I18N_STR_BACK), NULL, LIST_ITEM_MODE_PLAIN, back_btn_event_cb); 
+    list_item_back = create_page_header(root, i18n_get(I18N_STR_MENU_SETTINGS), "12:00", back_btn_event_cb);
 
+    sec_image = create_section_header(root, i18n_get(I18N_STR_SEC_IMAGE));
     card = create_card(root);
     list_item_thermal_overlay = create_list_item(card, i18n_get(I18N_STR_SETTINGS_OVERLAY), NULL, LIST_ITEM_MODE_ARROW, thermal_overlay_btn_event_cb); 
     list_item_style = create_list_item(card, i18n_get(I18N_STR_SETTINGS_STYLE), i18n_get_style_name(0), LIST_ITEM_MODE_ARROW, style_btn_event_cb);
-    list_item_fps = create_list_item(card, i18n_get(I18N_STR_SETTINGS_FPS), "8", LIST_ITEM_MODE_ARROW, fps_btn_event_cb);
+    list_item_fps = create_list_item(card, i18n_get(I18N_STR_SETTINGS_FPS), "8 Hz", LIST_ITEM_MODE_ARROW, fps_btn_event_cb);
 
+    sec_sys = create_section_header(root, i18n_get(I18N_STR_SEC_SYSTEM));
     card = create_card(root);
     list_item_brightness = create_list_item(card, i18n_get(I18N_STR_SETTINGS_BRIGHTNESS), "50%", LIST_ITEM_MODE_ARROW, brightness_btn_event_cb);
     list_item_time = create_list_item(card, i18n_get(I18N_STR_SETTINGS_TIME), "12:00", LIST_ITEM_MODE_ARROW, time_btn_event_cb);
@@ -74,7 +87,9 @@ void create_settings()
     list_item_language = create_list_item(card, i18n_get(I18N_STR_SETTINGS_LANGUAGE), i18n_get_lang_name(i18n_get_lang()), LIST_ITEM_MODE_ARROW, language_btn_event_cb);
 
     card = create_card(root);
+    lv_obj_set_style_margin_top(card, 6, 0);
     list_item_reset = create_list_item(card, i18n_get(I18N_STR_SETTINGS_RESET), NULL, LIST_ITEM_MODE_PLAIN, reset_btn_event_cb);
+    list_item_set_text_color(list_item_reset, lv_color_hex(UI_COLOR_HOT));
 
     refresh_list_item_status_text();
 
@@ -179,6 +194,8 @@ static int32_t mlx90640_set_fps_with_retry(uint8_t fps_index) {
 }
 
 static void on_fps_selected(uint32_t index, const char *text) {
+    char buffer[16] = {0};
+
     if(mlx90640_set_fps_with_retry((uint8_t)index) != 0) {
         log_error("尝试 10 次后仍无法设置刷新率\r\n");
         snackbar_show(i18n_get(I18N_STR_SET_FPS_FAILED), 500);
@@ -186,7 +203,8 @@ static void on_fps_selected(uint32_t index, const char *text) {
 
     log_info("设置刷新率 [%s]\r\n", text);
     settings_set_config(SETTINGS_CONFIG_U32_FPS, (settings_u32_t)index);
-    list_item_set_status_text(list_item_fps, text);
+    snprintf(buffer, sizeof(buffer), "%s Hz", text);
+    list_item_set_status_text(list_item_fps, buffer);
 }
 
 static void fps_btn_event_cb(lv_event_t *e) {
@@ -198,7 +216,9 @@ static void fps_btn_event_cb(lv_event_t *e) {
 static const char * const fps_names[]   = {"0.5", "1", "2", "4", "8", "16", "32", "64"};
 
 static void refresh_list_item_status_text() {
-    list_item_set_text(list_item_back, i18n_get(I18N_STR_BACK));
+    list_item_set_text(list_item_back, i18n_get(I18N_STR_MENU_SETTINGS));
+    section_header_set_text(sec_image, i18n_get(I18N_STR_SEC_IMAGE));
+    section_header_set_text(sec_sys, i18n_get(I18N_STR_SEC_SYSTEM));
     list_item_set_text(list_item_thermal_overlay, i18n_get(I18N_STR_SETTINGS_OVERLAY));
     list_item_set_text(list_item_style, i18n_get(I18N_STR_SETTINGS_STYLE));
     list_item_set_text(list_item_fps, i18n_get(I18N_STR_SETTINGS_FPS));
@@ -209,8 +229,9 @@ static void refresh_list_item_status_text() {
     list_item_set_text(list_item_reset, i18n_get(I18N_STR_SETTINGS_RESET));
 
     rtc_time_t time = rtc_get_time();
-    char buffer[12] = {0};
+    char buffer[16] = {0};
     snprintf(buffer, sizeof(buffer), "%02d:%02d", time.hour, time.min);
+    list_item_set_status_text(list_item_back, buffer);
     list_item_set_status_text(list_item_time, buffer);
 
     snprintf(buffer, sizeof(buffer), "20%02d.%02d.%02d", time.year, time.month, time.day);
@@ -225,7 +246,8 @@ static void refresh_list_item_status_text() {
     /* 刷新 FPS 状态文本 */
     uint32_t fps_idx = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
     if(fps_idx < sizeof(fps_names)/sizeof(fps_names[0])) {
-        list_item_set_status_text(list_item_fps, fps_names[fps_idx]);
+        snprintf(buffer, sizeof(buffer), "%s Hz", fps_names[fps_idx]);
+        list_item_set_status_text(list_item_fps, buffer);
     }
 
     /* 刷新 Brightness 状态文本 */

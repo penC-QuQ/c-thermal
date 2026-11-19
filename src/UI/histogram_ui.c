@@ -1,21 +1,23 @@
 #include "histogram_ui.h"
-#include "colour.h"
-#include "gradient.h"
-#include "settings.h"
+#include "ui_theme.h"
 #include "log.h"
+#include <string.h>
 
-#define HISTOGRAM_WIDTH  128
-#define HISTOGRAM_HEIGHT 48
+#define HISTOGRAM_WIDTH  76
+#define HISTOGRAM_HEIGHT 26
+#define HISTOGRAM_BARS   25
 
-static RGB565_t img_histogram_data[HISTOGRAM_WIDTH * HISTOGRAM_HEIGHT] = {0};
+static uint8_t img_histogram_data[HISTOGRAM_WIDTH * HISTOGRAM_HEIGHT] = {0};
 
 static lv_image_dsc_t img_histogram = {
-    .header.cf = LV_COLOR_FORMAT_RGB565,
+    .header.cf = LV_COLOR_FORMAT_A8,
     .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.flags = 0,
     .header.w = HISTOGRAM_WIDTH,
     .header.h = HISTOGRAM_HEIGHT,
-    .data_size = HISTOGRAM_WIDTH * HISTOGRAM_HEIGHT * 2,
-    .data = (const uint8_t*)img_histogram_data
+    .header.stride = HISTOGRAM_WIDTH,
+    .data_size = HISTOGRAM_WIDTH * HISTOGRAM_HEIGHT,
+    .data = img_histogram_data
 };
 
 static lv_style_t container_style;
@@ -32,14 +34,20 @@ void histogram_ui_create(lv_obj_t *parent) {
 
     container = lv_obj_create(parent);
     lv_obj_null_on_delete(&container);
+    lv_obj_remove_style_all(container);
+    lv_obj_remove_flag(container, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scrollbar_mode(container, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_style(container, &container_style, LV_STATE_DEFAULT);
+    lv_obj_align(container, LV_ALIGN_BOTTOM_LEFT, 6, -6);
 
     generate_img_histogram_data(NULL);
 
     img = lv_image_create(container);
+    lv_obj_null_on_delete(&img);
     lv_image_set_src(img, &img_histogram);
     lv_obj_add_style(img, &histogram_style, LV_STATE_DEFAULT);
+    lv_obj_set_style_image_recolor(img, lv_color_hex(0xFFFFFF), LV_STATE_DEFAULT);
+    lv_obj_set_style_image_recolor_opa(img, LV_OPA_COVER, LV_STATE_DEFAULT);
 }
 
 void histogram_ui_destroy(void) {
@@ -56,9 +64,14 @@ static void init_styles() {
     if(styles_initialized) return;
 
     lv_style_init(&container_style);
-    lv_style_set_width(&container_style, LV_SIZE_CONTENT);
-    lv_style_set_height(&container_style, LV_SIZE_CONTENT);
-    lv_style_set_pad_all(&container_style, 0);
+    lv_style_set_width(&container_style, 84);
+    lv_style_set_height(&container_style, 34);
+    lv_style_set_bg_color(&container_style, lv_color_hex(0x000000));
+    lv_style_set_bg_opa(&container_style, 115);
+    lv_style_set_border_width(&container_style, 0);
+    lv_style_set_radius(&container_style, UI_RADIUS_CHIP);
+    lv_style_set_shadow_width(&container_style, 0);
+    lv_style_set_pad_all(&container_style, 4);
 
     lv_style_init(&histogram_style);
     lv_style_set_width(&histogram_style, HISTOGRAM_WIDTH);
@@ -69,47 +82,49 @@ static void init_styles() {
 }
 
 static void generate_img_histogram_data(histogram_t *histogram) {
-    uint16_t max_count = 0;
-    uint16_t i, y;
+    uint32_t bar_counts[HISTOGRAM_BARS] = {0};
+    uint32_t max_count = 0;
+    uint16_t b, k, y;
     uint16_t bar_height;
-    RGB888_t color;
-    RGB565_t pixel;
-    gradient_style_t style;
-    uint16_t count;
 
-    style = (gradient_style_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
-
-    for(i = 0; i < HISTOGRAM_WIDTH * HISTOGRAM_HEIGHT; i++) {
-        img_histogram_data[i] = (RGB565_t){.r = 6, .g = 13, .b = 6};
-    }
+    memset(img_histogram_data, 0, sizeof(img_histogram_data));
 
     if(histogram == NULL) return;
 
-    for(i = 0; i < 128; i++) {
-        if(histogram->bins[i] > max_count) {
-            max_count = histogram->bins[i];
+    for(b = 0; b < HISTOGRAM_BARS; b++) {
+        uint16_t start = (uint16_t)((b * 128U) / HISTOGRAM_BARS);
+        uint16_t end = (uint16_t)(((b + 1U) * 128U) / HISTOGRAM_BARS);
+        uint32_t sum = 0;
+        for(k = start; k < end; k++) {
+            sum += histogram->bins[k];
+        }
+        bar_counts[b] = sum;
+        if(sum > max_count) {
+            max_count = sum;
         }
     }
 
     if(max_count == 0) return;
 
-    for(i = 0; i < 128; i++) {
-        color = Gradient_Ramp_Pixel(i * (1<<16) /128, style);
-        pixel = RGB888_To_RGB565(color);
+    for(b = 0; b < HISTOGRAM_BARS; b++) {
+        bar_height = (uint16_t)((bar_counts[b] * HISTOGRAM_HEIGHT) / max_count);
+        if(bar_height == 0 && bar_counts[b] > 0) bar_height = 1;
+        if(bar_height > HISTOGRAM_HEIGHT) bar_height = HISTOGRAM_HEIGHT;
 
-        count = histogram->bins[i];
-        bar_height = (uint16_t)((uint32_t)count * (HISTOGRAM_HEIGHT - 1) / max_count);
-        if(bar_height == 0 && count > 0) bar_height = 1;
-
+        uint16_t x0 = 1 + b * 3;
         for(y = 0; y < bar_height; y++) {
-            img_histogram_data[(HISTOGRAM_HEIGHT - 1 - y) * HISTOGRAM_WIDTH + i] = pixel;
+            uint16_t row = (HISTOGRAM_HEIGHT - 1 - y) * HISTOGRAM_WIDTH;
+            img_histogram_data[row + x0] = 170;
+            img_histogram_data[row + x0 + 1] = 170;
         }
     }
 }
 
 void histogram_ui_update(histogram_t *histogram) {
-    if(container == NULL) return;
+    if(container == NULL || img == NULL) return;
 
     generate_img_histogram_data(histogram);
+    lv_image_cache_drop(&img_histogram);
     lv_image_set_src(img, &img_histogram);
+    lv_obj_invalidate(img);
 }

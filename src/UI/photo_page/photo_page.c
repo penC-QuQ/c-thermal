@@ -1,4 +1,5 @@
 #include "photo_page.h"
+#include "ui_theme.h"
 #include "thermal_page.h"
 #include "status_bar.h"
 #include "ff.h"
@@ -33,6 +34,10 @@ void create_photo() {
     __attribute__((unused)) char *image_path;
 
     photo_layer = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(photo_layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(photo_layer, LV_OPA_COVER, LV_STATE_DEFAULT);
+    lv_obj_remove_flag(photo_layer, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollbar_mode(photo_layer, LV_SCROLLBAR_MODE_OFF);
     lv_obj_add_event_cb(photo_layer, photo_layer_delete_event_cb, LV_EVENT_DELETE, NULL);
 
     photo_layer_group = lv_group_create();

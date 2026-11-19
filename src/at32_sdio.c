@@ -2145,16 +2145,19 @@ sd_error_status_type command_rsp1_error(uint8_t cmd)
   */
 sd_error_status_type command_rsp3_error(void)
 {
-  uint32_t sts_reg = 0;;
+  uint32_t sts_reg = 0;
+  uint32_t timeout = SDIO_CMD0TIMEOUT;
 
-  while(1)
+  /* 有界等待：sd_init 由数据超时恢复路径调用时命令状态机可能已被打乱，
+     无上限等标志会让调用它的任务（含持 LVGL 锁的 lvgl 任务）永久挂死 */
+  while((sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG)) == 0)
   {
-    sts_reg = SDIOx->sts;
-
-    if(sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG))
+    if(timeout-- == 0)
     {
-      break;
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_CMD_RSP_TIMEOUT;
     }
+    sts_reg = SDIOx->sts;
   }
 
   if(sdio_flag_get(SDIOx, SDIO_CMDTIMEOUT_FLAG) != RESET)
@@ -2216,15 +2219,16 @@ sd_error_status_type command_rsp2_error(void)
 sd_error_status_type command_rsp4_error(uint8_t cmd)
 {
   uint32_t sts_reg = 0, rsp_cmd = 0;
+  uint32_t timeout = SDIO_CMD0TIMEOUT;
 
-  while(1)
+  while((sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG)) == 0)
   {
-    sts_reg = SDIOx->sts;
-
-    if(sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG))
+    if(timeout-- == 0)
     {
-      break;
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_CMD_RSP_TIMEOUT;
     }
+    sts_reg = SDIOx->sts;
   }
 
   if(sdio_flag_get(SDIOx, SDIO_CMDTIMEOUT_FLAG) != RESET)
@@ -2259,15 +2263,16 @@ sd_error_status_type command_rsp4_error(uint8_t cmd)
 sd_error_status_type command_rsp5_error(uint8_t cmd)
 {
   uint32_t sts_reg = 0, rsp_cmd = 0, response = 0;
+  uint32_t timeout = SDIO_CMD0TIMEOUT;
 
-  while(1)
+  while((sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG)) == 0)
   {
-    sts_reg = SDIOx->sts;
-
-    if(sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG))
+    if(timeout-- == 0)
     {
-      break;
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_CMD_RSP_TIMEOUT;
     }
+    sts_reg = SDIOx->sts;
   }
 
   if(sdio_flag_get(SDIOx, SDIO_CMDTIMEOUT_FLAG) != RESET)
@@ -2322,16 +2327,17 @@ sd_error_status_type command_rsp5_error(uint8_t cmd)
 sd_error_status_type command_rsp6_error(uint8_t cmd, uint16_t *prca)
 {
   sd_error_status_type status = SD_OK;
-  uint32_t sts_reg, rsp_cmd = 0, response = 0;
+  uint32_t sts_reg = 0, rsp_cmd = 0, response = 0;
+  uint32_t timeout = SDIO_CMD0TIMEOUT;
 
-  while(1)
+  while((sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG)) == 0)
   {
-    sts_reg = SDIOx->sts;
-
-    if(sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG))
+    if(timeout-- == 0)
     {
-      break;
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_CMD_RSP_TIMEOUT;
     }
+    sts_reg = SDIOx->sts;
   }
 
   if(sdio_flag_get(SDIOx, SDIO_CMDTIMEOUT_FLAG) != RESET)

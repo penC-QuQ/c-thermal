@@ -34,6 +34,7 @@ void create_photo() {
     __attribute__((unused)) char *image_path;
 
     photo_layer = lv_obj_create(NULL);
+    lv_obj_null_on_delete(&photo_layer);
     lv_obj_set_style_bg_color(photo_layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
     lv_obj_set_style_bg_opa(photo_layer, LV_OPA_COVER, LV_STATE_DEFAULT);
     lv_obj_remove_flag(photo_layer, LV_OBJ_FLAG_SCROLLABLE);

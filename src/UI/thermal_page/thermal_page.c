@@ -61,6 +61,7 @@ void create_task_thermal_UI()
     
     //创建屏幕
     thermal_layer = lv_obj_create(NULL);
+    lv_obj_null_on_delete(&thermal_layer);
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
     lv_obj_set_style_bg_color(thermal_layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);

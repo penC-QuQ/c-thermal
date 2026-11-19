@@ -16,3 +16,6 @@ tools/usb_cap_*.pcap
 
 # 图标素材源（SVG/ICO 作图参考，不参与编译）
 /src/UI/image_resource/icon/
+
+# 本地计划与笔记（不入库）
+/性能优化计划.md

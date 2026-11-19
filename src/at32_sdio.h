@@ -484,6 +484,7 @@ extern sd_card_info_struct_type sd_card_info;
   */
 
 /* sd exported functions ----------------------------------------*/
+extern volatile uint8_t sd_reinit_required;
 sd_error_status_type sd_init(void);
 void sdio_clock_set(uint32_t clkdiv);
 sd_error_status_type sd_power_on(void);

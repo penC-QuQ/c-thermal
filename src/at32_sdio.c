@@ -59,6 +59,7 @@ static uint8_t stop_flag = 0; /* transmit stop flag */
 volatile sd_error_status_type transfer_error = SD_OK; /* transmit error flag */
 volatile uint8_t transfer_end = 0; /* transmit end flag */
 sd_card_info_struct_type sd_card_info; /* sd card information */
+volatile uint8_t sd_reinit_required = 0; /* sd_init 恢复失败后置位，由 diskio 在下一次读写前重新初始化 */
 
 sd_error_status_type command_error(void);
 sd_error_status_type command_rsp1_error(uint8_t cmd);
@@ -232,6 +233,11 @@ sd_error_status_type sd_init(void)
   {
     /* Set data width */
     status = sd_wide_bus_operation_config(SDIO_BUS_WIDTH_D4);
+  }
+
+  if(status == SD_OK)
+  {
+    sd_reinit_required = 0;
   }
 
   return status;
@@ -970,7 +976,10 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
         {
           if(0 == timeout)
           {
-            sd_init();
+            if(sd_init() != SD_OK)
+            {
+              sd_reinit_required = 1;
+            }
             return SD_DATA_TIMEOUT;
           }
 
@@ -1001,7 +1010,10 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
         {
           if(timeout == 0)
           {
-            sd_init();
+            if(sd_init() != SD_OK)
+            {
+              sd_reinit_required = 1;
+            }
             return SD_DATA_TIMEOUT;
           }
 
@@ -1104,7 +1116,10 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
     {
       sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
       SDIOx->dtctrl = 0x0;
-      sd_init();
+      if(sd_init() != SD_OK)
+      {
+        sd_reinit_required = 1;
+      }
       return SD_DATA_TIMEOUT;
     }
 
@@ -2570,6 +2585,7 @@ sd_error_status_type sd_switch(uint32_t mode, uint32_t group, uint8_t value, uin
 sd_error_status_type check_card_programming(uint8_t *p_status)
 {
   volatile uint32_t response = 0, sts_reg = 0, rsp_cmd = 0;
+  uint32_t timeout = SDIO_CMD0TIMEOUT;
 
   /* send cmd13 */
   sdio_command_init_struct.argument = (uint32_t)(rca << 16);
@@ -2586,6 +2602,11 @@ sd_error_status_type check_card_programming(uint8_t *p_status)
 
   while(!(sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG)))
   {
+    if(timeout-- == 0)
+    {
+      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+      return SD_CMD_RSP_TIMEOUT;
+    }
     sts_reg = SDIOx->sts;
   }
 

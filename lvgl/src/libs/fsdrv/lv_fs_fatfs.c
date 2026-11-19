@@ -165,8 +165,21 @@ static lv_fs_res_t fs_read(lv_fs_drv_t * drv, void * file_p, void * buf, uint32_
 {
     LV_UNUSED(drv);
     FRESULT res = f_read(file_p, buf, btr, (UINT *)br);
-    if(res == FR_OK) return LV_FS_RES_OK;
-    else return LV_FS_RES_UNKNOWN;
+    switch(res) {
+        case FR_OK:
+            return LV_FS_RES_OK;
+        case FR_DISK_ERR:
+        case FR_NOT_READY:
+            return LV_FS_RES_HW_ERR;
+        case FR_NOT_ENABLED:
+            return LV_FS_RES_NOT_EX;
+        case FR_TIMEOUT:
+            return LV_FS_RES_TOUT;
+        case FR_LOCKED:
+            return LV_FS_RES_LOCKED;
+        default:
+            return LV_FS_RES_UNKNOWN;
+    }
 }
 
 /**
@@ -198,20 +211,25 @@ static lv_fs_res_t fs_write(lv_fs_drv_t * drv, void * file_p, const void * buf, 
 static lv_fs_res_t fs_seek(lv_fs_drv_t * drv, void * file_p, uint32_t pos, lv_fs_whence_t whence)
 {
     LV_UNUSED(drv);
+    FRESULT res = FR_OK;
+
     switch(whence) {
         case LV_FS_SEEK_SET:
-            f_lseek(file_p, pos);
+            res = f_lseek(file_p, pos);
             break;
         case LV_FS_SEEK_CUR:
-            f_lseek(file_p, f_tell((FIL *)file_p) + pos);
+            res = f_lseek(file_p, f_tell((FIL *)file_p) + pos);
             break;
         case LV_FS_SEEK_END:
-            f_lseek(file_p, f_size((FIL *)file_p) + pos);
+            res = f_lseek(file_p, f_size((FIL *)file_p) + pos);
             break;
         default:
-            break;
+            return LV_FS_RES_INV_PARAM;
     }
-    return LV_FS_RES_OK;
+
+    if(res == FR_OK) return LV_FS_RES_OK;
+    if(res == FR_DISK_ERR) return LV_FS_RES_HW_ERR;
+    return LV_FS_RES_UNKNOWN;
 }
 
 /**

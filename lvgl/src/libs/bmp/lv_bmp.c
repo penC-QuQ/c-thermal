@@ -110,12 +110,25 @@ static lv_result_t decoder_info(lv_image_decoder_t * decoder, lv_image_decoder_d
         if(is_bmp_ext(fn)) {              /*Check the extension*/
             /*Save the data in the header*/
             uint8_t headers[54];
+            uint32_t bytes_read = 0;
 
-            lv_fs_read(&dsc->file, headers, 54, NULL);
+            if(lv_fs_read(&dsc->file, headers, 54, &bytes_read) != LV_FS_RES_OK ||
+               bytes_read != 54) {
+                LV_LOG_WARN("Failed to read BMP header");
+                return LV_RESULT_INVALID;
+            }
+
+            if(headers[0] != 'B' || headers[1] != 'M') {
+                return LV_RESULT_INVALID;
+            }
+
             uint32_t w;
             uint32_t h;
             lv_memcpy(&w, headers + 18, 4);
             lv_memcpy(&h, headers + 22, 4);
+            if(w == 0 || h == 0 || w > 8192 || h > 8192) {
+                return LV_RESULT_INVALID;
+            }
             header->w = w;
             header->h = h;
 
@@ -133,7 +146,7 @@ static lv_result_t decoder_info(lv_image_decoder_t * decoder, lv_image_decoder_d
                     break;
                 default:
                     LV_LOG_WARN("Not supported bpp: %d", bpp);
-                    return LV_RESULT_OK;
+                    return LV_RESULT_INVALID;
             }
             return LV_RESULT_OK;
         }
@@ -172,7 +185,12 @@ static lv_result_t decoder_open(lv_image_decoder_t * decoder, lv_image_decoder_d
         if(res != LV_FS_RES_OK) return LV_RESULT_INVALID;
 
         uint8_t header[54];
-        lv_fs_read(&b.f, header, 54, NULL);
+        uint32_t bytes_read = 0;
+        if(lv_fs_read(&b.f, header, 54, &bytes_read) != LV_FS_RES_OK ||
+           bytes_read != 54) {
+            lv_fs_close(&b.f);
+            return LV_RESULT_INVALID;
+        }
 
         if(0x42 != header[0] || 0x4d != header[1]) {
             lv_fs_close(&b.f);
@@ -183,11 +201,20 @@ static lv_result_t decoder_open(lv_image_decoder_t * decoder, lv_image_decoder_d
         lv_memcpy(&b.px_width, header + 18, 4);
         lv_memcpy(&b.px_height, header + 22, 4);
         lv_memcpy(&b.bpp, header + 28, 2);
+        if(b.px_width <= 0 || b.px_height <= 0 ||
+           b.px_width > 8192 || b.px_height > 8192 ||
+           (b.bpp != 16 && b.bpp != 24 && b.bpp != 32)) {
+            lv_fs_close(&b.f);
+            return LV_RESULT_INVALID;
+        }
         b.row_size_bytes = ((b.bpp * b.px_width + 31) / 32) * 4;
 
         dsc->user_data = lv_malloc(sizeof(bmp_dsc_t));
         LV_ASSERT_MALLOC(dsc->user_data);
-        if(dsc->user_data == NULL) return LV_RESULT_INVALID;
+        if(dsc->user_data == NULL) {
+            lv_fs_close(&b.f);
+            return LV_RESULT_INVALID;
+        }
         lv_memcpy(dsc->user_data, &b, sizeof(b));
         return LV_RESULT_OK;
     }
@@ -238,9 +265,16 @@ static lv_result_t decoder_get_area(lv_image_decoder_t * decoder, lv_image_decod
         int32_t y = (b->px_height - 1) - (decoded_area->y1); /*BMP images are stored upside down*/
         uint32_t p = b->px_offset + b->row_size_bytes * y;
         p += (decoded_area->x1) * (b->bpp / 8);
-        lv_fs_seek(&b->f, p, LV_FS_SEEK_SET);
+        if(lv_fs_seek(&b->f, p, LV_FS_SEEK_SET) != LV_FS_RES_OK) {
+            return LV_RESULT_INVALID;
+        }
+
         uint32_t line_width_byte = lv_area_get_width(full_area) * (b->bpp / 8);
-        lv_fs_read(&b->f, decoded->data, line_width_byte, NULL);
+        uint32_t bytes_read = 0;
+        if(lv_fs_read(&b->f, decoded->data, line_width_byte, &bytes_read) != LV_FS_RES_OK ||
+           bytes_read != line_width_byte) {
+            return LV_RESULT_INVALID;
+        }
 
         return LV_RESULT_OK;
     }
@@ -253,6 +287,7 @@ static void decoder_close(lv_image_decoder_t * decoder, lv_image_decoder_dsc_t *
 {
     LV_UNUSED(decoder);
     bmp_dsc_t * b = dsc->user_data;
+    if(b == NULL) return;
     lv_fs_close(&b->f);
     lv_free(dsc->user_data);
     if(dsc->decoded) lv_draw_buf_destroy((void *)dsc->decoded);

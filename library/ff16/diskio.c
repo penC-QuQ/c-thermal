@@ -71,6 +71,12 @@ sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt)
 
   sdio_lock();
 
+  if (sd_reinit_required) {
+    if (sd_init() == SD_OK) {
+      sd_reinit_required = 0;
+    }
+  }
+
   /* data address is in block (512 byte) units. */
   lsector <<= 9;
 
@@ -114,6 +120,12 @@ sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t 
   long long lsector = sector;
 
   sdio_lock();
+
+  if (sd_reinit_required) {
+    if (sd_init() == SD_OK) {
+      sd_reinit_required = 0;
+    }
+  }
 
   /* data address is in block (512 byte) units. */
   lsector <<= 9;
@@ -161,7 +173,7 @@ DSTATUS disk_status (
     return stat;
 
   case DEV_MMC :
-    result = 0;
+    result = sd_reinit_required ? STA_NOINIT : 0;
     stat = (DSTATUS)result;
     return stat;
 
@@ -225,6 +237,7 @@ DRESULT disk_read (
 {
   DRESULT res;
   int result;
+  uint8_t retry;
 
   switch (pdrv) {
   case DEV_RAM :
@@ -233,11 +246,21 @@ DRESULT disk_read (
     return res;
 
   case DEV_MMC :
-    result = sd_read_disk(buff, sector, count);
+    retry = 3;
+    while (1) {
+      result = sd_read_disk(buff, sector, count);
+      if (result == SD_OK) break;
+
+      /* 只在数据超时/CRC 错时重试；卡已由底层 sd_init 尝试恢复，
+         多试一次可避免把偶发总线错误直接升级成整张缩略图解码失败 */
+      if ((result != SD_DATA_TIMEOUT) && (result != SD_DATA_FAIL)) break;
+      if (--retry == 0) break;
+      log_warning("disk_read retry [%d]\r\n",  result);
+    }
     if (result != SD_OK) {
       log_error("disk_read [%d]\r\n",  result);
     }
-    res = (DRESULT)result;
+    res = (result == SD_OK) ? RES_OK : RES_ERROR;
     return res;
 
   case DEV_USB :

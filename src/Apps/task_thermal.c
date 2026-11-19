@@ -41,7 +41,6 @@ static void sanitize_thermal_frame(float *temps, uint16_t count, float fallback)
 
 
 static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit);
-static void Expand_Gray_To_RGB565(uint16_t *gray_16bit, uint16_t *dst);
 static void MLX90640_init();
 
 //调色板：把 16 位灰度按高 8 位量化成 256 级，避免逐像素浮点伪彩运算
@@ -73,13 +72,14 @@ static void palette_ensure(void) {
 
 static bool mlx90640_ee_loaded = false;
 
-extern TaskHandle_t task_thermal_handle;
+static volatile bool thermal_suspended = false;
 
 
 
 int32_t max_x,max_y;
 
 uint16_t  img_16bit[768]={0};
+static uint16_t img_16bit_display[768];
 RGB888_t img_rgb_24bit[768];    //bgr的顺序
 YUYV_t img_uvc_yuyv[32*24/2];
 const float scale_factor = 10;
@@ -95,7 +95,6 @@ temp_pos_t temp_pos;
 
 int status; 
 
-uint16_t amplification_img_data[24*10][32*10];
 uint8_t amplification_img_data_is_busy = 0;
 
 
@@ -122,6 +121,11 @@ void task_thermal(){
     bool is_recovering = false;
 
     while(1){
+        if(thermal_suspended) {
+            vTaskDelay(pdMS_TO_TICKS(10));
+            continue;
+        }
+
         uint16_t status_reg = 0;
         uint8_t expected_fps = (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
         TickType_t wait_start, poll_ticks;
@@ -220,10 +224,6 @@ void task_thermal(){
         }
         task_usb_frame_finish();
 
-        amplification_img_data_is_busy = 1;
-        Expand_Gray_To_RGB565(img_16bit, (uint16_t *)amplification_img_data);
-        amplification_img_data_is_busy = 0;
-
         temp_pos = temperature_get_pos(img_16bit);
 
         updata_task_thermal_UI(temp_pos,  temp);
@@ -274,37 +274,63 @@ static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
 }
 
 
-/**
- * @brief 灰度直接按调色板展开为 320x240 RGB565，省去 RGB888 中间缓冲与逐像素转换
- */
-static void Expand_Gray_To_RGB565(uint16_t *gray_16bit, uint16_t *dst) {
-    static RGB565_t line[32 * 10];
+// 把当前热图像按条带直接展开进 LVGL 的绘制缓冲，省去整帧中间缓存
+void task_thermal_draw_layer(lv_layer_t *layer, const lv_area_t *scr)
+{
+    static RGB565_t line[320];
+    int32_t last_sy = -1;
 
-    for(uint32_t sy = 0; sy < 24; sy++) {
-        const uint16_t *src_row = gray_16bit + sy * 32;
-        for(uint32_t w = 0; w < 32 * 10; w++) {
-            line[w] = palette_565[src_row[w / 10] >> 8];
+    palette_ensure();
+
+    lv_area_t a = layer->_clip_area;
+    if(a.x1 < scr->x1) a.x1 = scr->x1;
+    if(a.y1 < scr->y1) a.y1 = scr->y1;
+    if(a.x2 > scr->x2) a.x2 = scr->x2;
+    if(a.y2 > scr->y2) a.y2 = scr->y2;
+    if(a.x1 > a.x2 || a.y1 > a.y2) return;
+
+    int32_t stride_px = layer->draw_buf->header.stride / 2;
+    uint16_t *fb = (uint16_t *)layer->draw_buf->data;
+
+    for(int32_t y = a.y1; y <= a.y2; y++) {
+        int32_t sy = (y - scr->y1) / 10;
+        if(sy != last_sy) {
+            const uint16_t *src = img_16bit_display + sy * 32;
+            for(int32_t i = 0; i < 32; i++) {
+                RGB565_t c = palette_565[src[i] >> 8];
+                for(int32_t k = 0; k < 10; k++) line[i * 10 + k] = c;
+            }
+            last_sy = sy;
         }
-        for(uint32_t k = 0; k < 10; k++) {
-            memcpy(dst + (sy * 10 + k) * (32 * 10), line, sizeof(line));
-        }
+        uint16_t *dst = fb + (y - layer->buf_area.y1) * stride_px + (a.x1 - layer->buf_area.x1);
+        memcpy(dst, line + (a.x1 - scr->x1), (size_t)(a.x2 - a.x1 + 1) * 2);
     }
+}
+
+// 在 LVGL 锁内把最新灰度帧整帧拷给绘制快照，避免渲染过程中被下一帧改写
+void task_thermal_commit_frame(void)
+{
+    memcpy(img_16bit_display, img_16bit, sizeof(img_16bit));
 }
 
 
 
 
 
+// 只置挂起标志，让热成像任务自己停在循环起点，避免 vTaskSuspend 停在软 I2C 事务中导致互斥锁永不释放
 void task_thermal_suspend()
 {
-    if(task_thermal_handle == NULL) return;
-    vTaskSuspend(task_thermal_handle);
+    thermal_suspended = true;
 }
 
 void task_thermal_resume()
 {   
-    if(task_thermal_handle == NULL) return;
-    vTaskResume(task_thermal_handle);
+    thermal_suspended = false;
+}
+
+bool task_thermal_is_suspended()
+{
+    return thermal_suspended;
 }
 
 uint8_t task_thermal_amplification_img_data_is_busy()

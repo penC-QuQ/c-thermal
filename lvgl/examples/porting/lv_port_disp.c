@@ -12,6 +12,7 @@
 #include "lv_port_disp.h"
 #include "xmc_lcd.h"
 #include "FreeRTOS.h"
+#include "task.h"
 #include "event_groups.h"
 #include <stdbool.h>
 #include <string.h>
@@ -44,6 +45,9 @@
 static void disp_init(void);
 
 static void disp_flush(lv_display_t * disp, const lv_area_t * area, uint8_t * px_map);
+
+/*等待 DMA 完成本次条带传输，避免 LVGL 在刷新循环里自旋占满 CPU*/
+static void disp_flush_wait_cb(lv_display_t * disp);
 
 /**********************
  *  STATIC VARIABLES
@@ -89,6 +93,7 @@ void lv_port_disp_init(void)
     LV_ATTRIBUTE_MEM_ALIGN
     static uint8_t buf_2_2[MY_DISP_HOR_RES * 60 * BYTE_PER_PIXEL];
     lv_display_set_buffers(disp, buf_2_1, buf_2_2, sizeof(buf_2_1), LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_flush_wait_cb(disp, disp_flush_wait_cb);
 
     /* Example 3
      * Two buffers screen sized buffer for double buffering.
@@ -167,6 +172,13 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
 
     /*IMPORTANT!!!
      *Inform the graphics library that you are ready with the flushing*/
+}
+
+/*等待 DMA 完成本次条带传输，让出 CPU 给其他任务*/
+static void disp_flush_wait_cb(lv_display_t * disp)
+{
+    (void)disp;
+    vTaskDelay(1);
 }
 
 #else /*Enable this file at the top*/

@@ -21,6 +21,7 @@ static void screen_power_key_event_cb(lv_event_t * e);
 static void screen_click_event_cb(lv_event_t * e);
 static void take_photos();
 static void thermal_refresh_event_cb(lv_event_t * e);
+static void thermal_bg_draw_cb(lv_event_t * e);
 
 static void anim_y_cb(void * var, int32_t v);
 
@@ -29,7 +30,6 @@ static void anim_y_cb(void * var, int32_t v);
 
 static lv_obj_t* thermal_layer;
 static lv_group_t* thermal_layer_group = NULL;
-static lv_obj_t * img;
 static lv_obj_t * max = NULL;
 static lv_obj_t* text_max;
 static lv_obj_t * center = NULL;
@@ -42,15 +42,6 @@ static lv_obj_t* text_min;
 static uint32_t ui_text_tick = 0;
 static int32_t bubble_w[3] = {0, 0, 0};
 static uint8_t bubble_text_len[3] = {0, 0, 0};
-
-lv_image_dsc_t thermal_img = {
-    .header.cf = LV_COLOR_FORMAT_RGB565,
-    .header.magic = LV_IMAGE_HEADER_MAGIC,
-    .header.w = 32*10,
-    .header.h = 24*10,
-    .data_size = 32*10*24*10*2,
-    .data = (const uint8_t*)amplification_img_data,
-};
 
 
 
@@ -65,18 +56,14 @@ void create_task_thermal_UI()
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
     lv_obj_set_style_bg_color(thermal_layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(thermal_layer, LV_OPA_COVER, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(thermal_layer, LV_OPA_TRANSP, LV_STATE_DEFAULT);
     lv_obj_remove_flag(thermal_layer, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_SCROLL_WITH_ARROW);
     lv_obj_set_scrollbar_mode(thermal_layer, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_add_event_cb(thermal_layer, thermal_bg_draw_cb, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_click_event_cb, LV_EVENT_KEY, NULL);
     lv_obj_add_event_cb(thermal_layer, screen_power_key_event_cb, LV_EVENT_POWER_KEY_CLICKED, NULL);
     lv_obj_add_event_cb(thermal_layer, thermal_refresh_event_cb, LV_EVENT_REFRESH, NULL);
-
-    //热成像图
-    img = lv_image_create(thermal_layer);
-    lv_image_set_src(img, &thermal_img);
-    lv_obj_align(img, LV_ALIGN_CENTER, 0, 0);
 
     status_bar_create();
     status_bar_set_visible(true);
@@ -117,6 +104,18 @@ void delete_task_thermal_UI()
 {
     task_thermal_suspend();
     lv_obj_delete(thermal_layer);
+}
+
+// 热图直接画进当前条带缓冲，屏幕本身不产生背景绘制任务
+static void thermal_bg_draw_cb(lv_event_t *e)
+{
+    lv_layer_t *layer = lv_event_get_layer(e);
+    if(layer->color_format != LV_COLOR_FORMAT_RGB565 || layer->draw_buf == NULL) return;
+
+    lv_obj_t *scr = lv_event_get_target(e);
+    lv_area_t sc;
+    lv_obj_get_coords(scr, &sc);
+    task_thermal_draw_layer(layer, &sc);
 }
 
 
@@ -384,6 +383,14 @@ void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
     //更新UI
     lv_lock();
 
+    //页面切换时热成像任务可能刚好收尾到这一帧，不能再操作已随旧页面释放的控件
+    if (task_thermal_is_suspended()) {
+        lv_unlock();
+        return;
+    }
+
+    task_thermal_commit_frame();
+
     //温度文本与温度条按 5 Hz 刷新，指针位置保持逐帧更新
     refresh_text = (uint32_t)(now - ui_text_tick) >= THERMAL_UI_TEXT_INTERVAL_MS;
     if (refresh_text) {
@@ -416,7 +423,7 @@ void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
         histogram_ui_update(&histogram);
     }
     
-    lv_image_set_src(img, &thermal_img);
+    lv_obj_invalidate(thermal_layer);
 
 
     lv_unlock();

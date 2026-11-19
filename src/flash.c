@@ -36,11 +36,8 @@
   * @{
   */
 
-#if defined (AT32F437xM) || defined (AT32F435xM) || defined (AT32F437xD) || defined (AT32F435xD) 
-#define SECTOR_SIZE                      4096   /* this parameter depends on the specific model of the chip */
-#else
+/* 本机为 AT32F435RGT7（1MB Flash），扇区 2KB；工程宏仍是 ZMT7，不能按器件宏选 4KB */
 #define SECTOR_SIZE                      2048   /* this parameter depends on the specific model of the chip */
-#endif
 
 uint16_t flash_buf[SECTOR_SIZE / 2];
 static SemaphoreHandle_t flash_mutex = NULL;

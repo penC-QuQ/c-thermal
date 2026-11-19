@@ -97,7 +97,11 @@ static status_bar_anim_config_t anim_config = {
 
 void status_bar_create() {
     /* 挂到顶层图层：所有页面共用一条状态栏，只在开机时创建一次 */
-    if (bar != NULL) return;
+    if (bar != NULL) {
+        /* 语言可能在设置页切换过，回到热成像页时同步一次依赖语言的文本 */
+        apply_battery_text();
+        return;
+    }
 
     init_styles();
 

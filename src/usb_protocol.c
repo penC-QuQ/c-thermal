@@ -10,6 +10,7 @@
 #include "MLX90640_API.h"
 #include "usbd_core.h"
 #include "log.h"
+#include "boot_flag.h"
 #include <string.h>
 #include <math.h>
 
@@ -243,6 +244,16 @@ void usb_protocol_poll(void)
         ctrl_tx_buffer[9] = 1;
         ctrl_tx_buffer[10] = 0;
         usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 11);
+    }
+    else if (cmd == USB_CMD_REBOOT_BOOTLOADER) {
+        memset(ctrl_tx_buffer, 0, 4);
+        ctrl_tx_buffer[0] = 0xAA;
+        ctrl_tx_buffer[1] = 0x55;
+        ctrl_tx_buffer[2] = USB_CMD_REBOOT_BOOTLOADER;
+        ctrl_tx_buffer[3] = 0x00;
+        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 4);
+        vTaskDelay(pdMS_TO_TICKS(50));
+        boot_flag_request_uf2();
     }
     else if (cmd == USB_CMD_KEY_SIM) {
         uint8_t status = 0;

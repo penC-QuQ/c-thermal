@@ -35,7 +35,9 @@
 /** @addtogroup AT32F435_437_system_private_defines
   * @{
   */
+#ifndef VECT_TAB_OFFSET
 #define VECT_TAB_OFFSET                  0x0 /*!< vector table base offset field. this value must be a multiple of 0x400. */
+#endif
 /**
   * @}
   */

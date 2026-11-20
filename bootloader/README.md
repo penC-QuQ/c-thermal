@@ -1,0 +1,109 @@
+# C-thermal UF2 Bootloader
+
+基于 [CherryUF2](https://github.com/zhaqian12/Cherryuf2)（TinyUF2 的 CherryUSB 分支）移植的 USB UF2 Bootloader，
+配合仓库内现有的 CherryUSB v1.6.0 使用：设备进入 Bootloader 后枚举成一个名为 `C-THERMAL` 的 FAT16 U 盘，
+把 App 的 `.uf2` 拖进去即可完成升级，Windows 下免驱。
+
+## 内存布局
+
+| 区域 | 起始地址 | 大小 | 说明 |
+|---|---|---|---|
+| Bootloader | `0x08000000` | 64 KB (`0x10000`) | 本工程，实际占用约 18 KB |
+| App | `0x08010000` | 958 KB (`0xEF800`) | 主固件，`mdk_v5/thermal_camera.uvprojx` |
+| 设置区 | `0x080FF800` | 2 KB | `src/settings.c` 掉电保存，最后一个扇区 |
+
+- Flash 扇区 2 KB，App 区共 479 个扇区；AT32F435RGT7 的 Flash 跨 bank1/bank2（bank2 从 `0x08080000` 开始）。
+- Bootloader 的 UF2 family ID 为 `0x43544852`，只接受落在 `0x08010000..0x080FF800` 的块。
+- UF2 写入缓存固定为 2048 字节（等于扇区大小），保证一次 flush 不会跨扇区漏擦。
+
+## 编译
+
+```powershell
+# 只编译 Bootloader
+python tools\cthermal.py build --project bootloader
+
+# 同时编译 Bootloader 与 App
+python tools\cthermal.py build --project all
+```
+
+也可以直接用 Keil MDK 打开 `bootloader/mdk_v5/bootloader.uvprojx`。
+产物：`bootloader/mdk_v5/objects/bootloader.hex` / `.axf`。
+
+## 首次烧录
+
+Bootloader 自身只能通过 SWD 更新（ULINK2 / CMSIS-DAP 等），不能用 UF2 给自己升级：
+
+```powershell
+python tools\cthermal.py flash --backend uv4 --project bootloader
+python tools\cthermal.py flash --backend uv4 --project app
+```
+
+Keil 下载只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会互相覆盖。
+
+> `.uvoptx` 含本机调试器和断点配置，不入库；在新机器上首次打开 `bootloader.uvprojx` 时，请在
+> `Options for Target → Debug` 里选择 ULINK2 / CMSIS-DAP。
+
+## 进入 UF2 的三种方式
+
+1. **上位机命令（推荐）**：App 收到 `AA 55 06 00`（EP `0x05`）后回 ACK，延时 50 ms 写 BPR 强制标志并复位，
+   下次启动直接进 UF2。`python tools\cthermal.py flash --backend usb` 会自动走这条路。
+2. **上电长按滚轮中键**：PB12 低有效，上电/复位时按住约 1 秒（20 ms 消抖）强制进 UF2；中途松开则正常启动。
+3. **异常自动进入**：HardFault / MemManage / BusFault / UsageFault / FreeRTOS 栈溢出、以及任务心跳超时
+   统一调用 `boot_flag_panic()`，写入 BPR 强制标志后 `NVIC_SystemReset()`，下次启动进 UF2，方便保留现场升级。
+
+另外 Bootloader 记录连续启动次数（BPR DT11）：App 启动后若没来得及调用 `boot_flag_mark_app_ok()` 就再次复位，
+计数会累加；超过 3 次后自动停在 UF2，避免 App 早期崩溃导致反复重启、无法升级。
+
+## 看门狗
+
+- App 启动后开启 IWDG（LICK、128 分频、重装 2499，约 8 秒），只由 `task_watchdog` 每秒喂一次；
+  其他任务、中断和 tick hook 都不喂狗。
+- `task_usb` / `task_indev` / `task_thermal` / `task_lvgl` 在各自主循环顶部更新心跳；`task_watchdog`
+  每秒检查一次，启动后 10 秒为宽限期，超时阈值分别为 USB/INDEV 5 秒、THERMAL 10 秒、LVGL 15 秒。
+  任一任务超时先打印 `看门狗：任务 x 无心跳`，再调用 `boot_flag_panic()` 复位进 UF2。
+- 如果健康任务本身也被卡死（纯死循环、关中断死等），IWDG 约 8 秒后硬件复位；Bootloader 统计连续看门狗复位，
+  连续 2 次后停在 UF2，避免坏 App 反复启动。
+- 调试器已连接（`CoreDebug->DHCSR` 的 `C_DEBUGEN`）时 App 跳过 IWDG 启动，方便断点调试；健康任务仍会运行。
+- App 打开的 IWDG 会跨系统复位继续运行，Bootloader 在 `board_init()` 和 UF2 主循环里持续喂狗，保证升级过程不被复位。
+- 正常上电 / NRST / 低功耗复位会清零连续看门狗计数；`boot_flag_mark_app_ok()` 只清启动计数，不清看门狗计数，
+  这样“晚发生的挂死”也能在第二次看门狗复位后停在 UF2。
+
+## 升级 App
+
+### 自动（推荐）
+
+```powershell
+python tools\cthermal.py flash --backend usb
+```
+
+流程：编译 App → `fromelf` 生成 `.bin` → `tools/uf2conv.py` 生成 `.uf2` → 通过 `AA 55 06` 让 App 重启进 UF2
+（如果 `C-THERMAL` 盘已经存在则直接使用）→ 等盘出现 → 拷贝 → 等 App 回来并 `ping` 成功。
+已有 `.uf2` 时可用 `--uf2 path\to\app.uf2` 跳过编译。
+
+### 手动
+
+1. 让设备进入 UF2（上面三种方式任选）。
+2. 资源管理器出现 `C-THERMAL` 盘后，把 `thermal_camera.uf2` 拖到盘根目录。
+3. 拷贝完成后约 250 ms 设备自动复位并启动新 App；若 App 有效，UF2 模式下连续 120 秒没有任何写入也会自动回 App。
+
+## 卡死恢复
+
+- 设备还能进 UF2：按上面的手动方式重新拖入 `.uf2`。
+- 完全进不了 UF2、也不响应 USB：用 ULINK2 重新烧 `bootloader.hex`，再烧 App。
+- App 里出现纯死循环（不触发异常）：IWDG 约 8 秒自动复位；连续 2 次看门狗复位后 Bootloader 会停在 UF2，
+  直接用 U 盘升级即可，不需要拆机。
+
+## 限制
+
+- 从旧固件（App 位于 `0x08000000`）升级到本布局后，设置区从 `0x0807F000` 搬到 `0x080FF800`，
+  旧设置会被新 App 镜像覆盖，**升级后设置会恢复一次默认值**。
+- Bootloader 自身没有 DFU，只能通过 SWD 更新；UF2 只写 App 区，不会碰 Bootloader 和设置区。
+- Bootloader 不主动启动 IWDG，只负责喂 App 已经打开的看门狗；全新上电时看门狗由 App 启动。
+- Bootloader 只用 HICK（sclk 48 MHz，USB 时钟源同为 HICK48），不依赖 HEXT/PLL，晶振损坏也能升级。
+
+## 许可
+
+- `bootloader/src/bootuf2.c`、`bootuf2.h`、`bootuf2_desc.c/h` 来自 CherryUF2，MIT / Apache-2.0，
+  原始版权见文件头与 `LICENSE-CherryUF2`。
+- CherryUSB 为 Apache-2.0，版权声明见 `library/CherryUSB` 源码文件头。
+- 本仓库新增的 `board_*.c`、`boot_entry.c`、`main.c` 等适配代码沿用仓库自身许可。

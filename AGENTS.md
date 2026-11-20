@@ -12,9 +12,10 @@
 
 ## 目录结构速览
 
-- `src/`：应用入口（`main.c`）、板级与外设驱动（`power.*`、`encoder.*`、`flash.*`、`rtc.*`、`settings.*`、`xmc_lcd.*`、`soft_i2c.*`、`at32_sdio.*`、`usb_protocol.*` 等）
-  - `src/Apps/`：FreeRTOS 任务模块（`task_thermal`、`task_sd`、`task_lvgl`、`task_indev`、`task_usb`、`task_battery_monitor`、`task_print_sys_status`）
+- `src/`：应用入口（`main.c`）、板级与外设驱动（`power.*`、`encoder.*`、`flash.*`、`rtc.*`、`settings.*`、`watchdog.*`、`xmc_lcd.*`、`soft_i2c.*`、`at32_sdio.*`、`usb_protocol.*` 等）
+  - `src/Apps/`：FreeRTOS 任务模块（`task_thermal`、`task_sd`、`task_lvgl`、`task_indev`、`task_usb`、`task_battery_monitor`、`task_watchdog`、`task_print_sys_status`）
   - `src/UI/`：LVGL 界面与组件（`thermal_page/`、`settings_page/`、`photo_page/`、`image_resource/` 及 `dialog.*`、`snackbar.*`、`temperature_scale.*`、`histogram_ui.*` 等）
+- `bootloader/`：USB UF2 Bootloader 独立 Keil 工程（`bootloader/mdk_v5/bootloader.uvprojx`），固定在 `0x08000000`、64KB；App 从 `0x08010000` 开始，设置区在 `0x080FF800`；进入方式与升级流程见 `bootloader/README.md`
 - `library/`：第三方库与图像/热成像算法（`CherryUSB/`、`ff16/`、`mlx90640-library-master/`、`thermal_imagery/`、`image/`）
 - `drivers/`、`freertos/`、`lvgl/`：芯片固件库、RTOS 内核与 LVGL 源码（一般不改动）
 - `mdk_v5/`：Keil MDK 工程（`thermal_camera.uvprojx`）与编译输出

@@ -2,6 +2,8 @@
 #include "settings_page.h"
 #include "usb_protocol.h"
 #include "task_sd.h"
+#include "boot_flag.h"
+#include "watchdog.h"
 
 
 i2c_handle_type i2c = {.i2cx = I2C1};
@@ -36,8 +38,9 @@ int main(void)
     xTaskCreate(task_indev,"indev",512,(void*)0,3,NULL);
     xTaskCreate(task_battery_monitor,"battery_monitor",500,(void*)0,2,NULL);
     xTaskCreate(task_sd,"sd",500,(void*)0,1,&task_sd_handle);
-    
-    
+    xTaskCreate(task_watchdog,"watchdog",256,(void*)0,2,NULL);
+
+    watchdog_start();
 
     vTaskStartScheduler();
 }
@@ -86,8 +89,8 @@ static void system_init() {
 //堆栈溢出挂钩函数
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName ){
     (void)xTask;
-    log_error("Stack Overflow   task:  %s,\r\n",pcTaskName);
-    while(1);
+    (void)pcTaskName;
+    boot_flag_panic();
 }
 
 void vApplicationTickHook(){

@@ -54,7 +54,7 @@ out.write_text(src, encoding='utf-8')
 ```
 
 > [!WARNING]
-> **Flash 空间约束**：`src/settings.c` 将掉电配置固定保存在 `0x0807F000`（508 KB 处），请勿往 `ui_font_sourcehan_14.c` 中加入大范围全量汉字集，务必保持按需裁剪，并确保编译后的 `Code + RO-data` 不越过 `0x7F000`（520,192 字节）。
+> **Flash 空间约束**：Bootloader 占 `0x08000000..0x0800FFFF`（64 KB），App 从 `0x08010000` 开始，`src/settings.c` 将掉电配置固定在最后的 `0x080FF800` 扇区。请勿往 `ui_font_sourcehan_14.c` 中加入大范围全量汉字集，务必保持按需裁剪，并确保编译后的 `Code + RO-data` 不越过 `0xEF800`（980,992 字节）。
 
 ### 4. 编译与联机验证
 

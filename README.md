@@ -32,6 +32,7 @@
 - UI: LVGL
 - 文件系统: FatFS
 - USB: CherryUSB
+- 可靠性: IWDG 看门狗 + 任务心跳监控
 
 ## 功能特性
 
@@ -40,6 +41,7 @@
 - 本地存储：支持 SD 卡存储，可保存高分辨率热成像图片。
 - 数据导出：支持 USB 连接，快速导出已存储的图像数据。
 - 实时温标：画面叠加实时温度色阶/图例，直观显示温度分布。
+- 看门狗保护：8 秒 IWDG 加关键任务心跳监控，任务卡死自动复位进 UF2；连续 2 次看门狗复位后停在 UF2 等待升级。
 
 ## 配套上位机软件
 待开发...
@@ -48,8 +50,11 @@
 
 ```
 src/                  # 应用代码
-  Apps/               # 任务模块 (thermal, sd, usb, image, lvgl, battery)
+  Apps/               # 任务模块 (thermal, sd, usb, image, lvgl, battery, watchdog)
   UI/                 # 界面组件
+bootloader/           # USB UF2 Bootloader 独立工程（0x08000000，64KB）
+  src/                # Bootloader 源码（CherryUF2 + 板级适配）
+  mdk_v5/             # Keil MDK 工程文件
 library/              # 库
   ff16/               # FatFS
   CherryUSB/          # USB 驱动
@@ -63,4 +68,26 @@ PCB/                  # PCB 设计文件
 ## 构建
 
 使用 Keil MDK 5 打开 `mdk_v5/thermal_camera.uvprojx` 工程文件进行编译。
+
+## 固件升级
+
+固件分为两级：`0x08000000` 起 64 KB 的 UF2 Bootloader 和 `0x08010000` 起的 App。
+
+```powershell
+# 编译（App / Bootloader / 两者）
+python tools\cthermal.py build --project app
+python tools\cthermal.py build --project bootloader
+python tools\cthermal.py build --project all
+
+# 通过 ULINK2 烧录
+python tools\cthermal.py flash --backend uv4 --project app
+python tools\cthermal.py flash --backend uv4 --project bootloader
+
+# 通过 USB UF2 升级 App（自动编译、生成 .uf2、触发重启并校验）
+python tools\cthermal.py flash --backend usb
+```
+
+进入 UF2 的三种方式：上位机 `AA 55 06` 命令、上电时长按滚轮中键约 1 秒、HardFault 等异常自动进入。
+设备会枚举出名为 `C-THERMAL` 的 U 盘，也可以手动把 `thermal_camera.uf2` 拖进去升级。
+细节见 [bootloader/README.md](bootloader/README.md)。
 

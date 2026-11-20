@@ -401,6 +401,19 @@ class CThermalClient:
             "version": f"{ver_maj}.{ver_min}",
         }
 
+    def reboot_to_bootloader(self) -> bool:
+        """发 AA55 0x06 让 App 重启进 UF2。设备随即复位，读不到 ACK 也按成功处理。"""
+        req = struct.pack("<BBBB", 0xAA, 0x55, 0x06, 0x00)
+        if not self.transport.write_pipe(0x05, req):
+            return False
+        try:
+            resp = self.transport.read_pipe(0x85, 64)
+        except Exception:
+            return True
+        if len(resp) >= 4 and resp[0] == 0xAA and resp[1] == 0x55 and resp[2] == 0x06:
+            return resp[3] == 0
+        return True
+
     def press_key(self, key: str | int, count: int = 1, hold_ms: int = 60, interval_ms: int = 150) -> bool:
         """模拟按键输入。"""
         if isinstance(key, str):

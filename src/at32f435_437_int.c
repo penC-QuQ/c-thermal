@@ -29,6 +29,7 @@
 #include "usb_dc.h"
 #include "rtc.h"
 #include "main.h"
+#include "boot_flag.h"
 
 /** @addtogroup AT32F435_periph_examples
   * @{
@@ -54,12 +55,8 @@ void NMI_Handler(void)
   */
 void HardFault_Handler(void)
 {
-  /* go to infinite loop when hard fault exception occurs */
-  while (1)
-  {
-    log_error("HardFault_Handler\r\n");
-    delay_ms(500);
-  }
+  /* 异常统一交给 Bootloader：写 BPR 标志后复位进 UF2 */
+  boot_flag_panic();
 }
 
 /**
@@ -69,10 +66,8 @@ void HardFault_Handler(void)
   */
 void MemManage_Handler(void)
 {
-  /* go to infinite loop when memory manage exception occurs */
-  while (1)
-  {
-  }
+  /* 异常统一交给 Bootloader：写 BPR 标志后复位进 UF2 */
+  boot_flag_panic();
 }
 
 /**
@@ -82,10 +77,8 @@ void MemManage_Handler(void)
   */
 void BusFault_Handler(void)
 {
-  /* go to infinite loop when bus fault exception occurs */
-  while (1)
-  {
-  }
+  /* 异常统一交给 Bootloader：写 BPR 标志后复位进 UF2 */
+  boot_flag_panic();
 }
 
 /**
@@ -95,10 +88,8 @@ void BusFault_Handler(void)
   */
 void UsageFault_Handler(void)
 {
-  /* go to infinite loop when usage fault exception occurs */
-  while (1)
-  {
-  }
+  /* 异常统一交给 Bootloader：写 BPR 标志后复位进 UF2 */
+  boot_flag_panic();
 }
 
 /**

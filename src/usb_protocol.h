@@ -9,6 +9,7 @@
 #define USB_CMD_SETTINGS_GET       0x03
 #define USB_CMD_SETTINGS_SET       0x04
 #define USB_CMD_SCREEN_READ_CHUNK  0x05
+#define USB_CMD_REBOOT_BOOTLOADER  0x06
 
 /* 上位机 SDK 的会话握手走 EP0 厂商请求（不占用 bulk 控制管道），
    wValue = 操作码；attach 后需要按心跳周期续命，超时视为掉线。 */

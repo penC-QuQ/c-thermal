@@ -8,7 +8,17 @@
 |---|---|
 | `cthermal.py` | 构建、烧录、串口监视、USB 联机调试 CLI |
 | `cthermal_sdk.py` | 零第三方依赖的 WinUSB SDK（对应固件 `src/usb_protocol.*`） |
+| `uf2conv.py` | 把 App 的 `.bin` 转成 UF2 固件包（纯标准库，供 `flash --backend usb` 使用） |
 | `usbsniff.py` | USB 总线抓包与 `AA55` 协议解码（USBPcap + tshark） |
+
+## 固件编译与 USB UF2 升级
+
+固件分两级：`bootloader/`（`0x08000000`，64KB）与 App（`0x08010000`）。`cthermal.py` 已支持两者：
+
+- **编译**：`build --project {app,bootloader,all}`，Bootloader 工程固定在 `bootloader\mdk_v5\bootloader.uvprojx`，日志同名目录下 `build_log.txt`。
+- **SWD 烧录**：`flash --backend uv4 --project {app,bootloader}`，ULINK2 只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会互相覆盖。
+- **USB 升级 App**：`flash --backend usb`（可加 `--uf2 <文件>` 跳过编译）。流程：编译 App → `fromelf` 生成 `mdk_v5/objects/thermal_camera.bin` → `uf2conv.py` 生成 `.uf2` → 按卷标找 `C-THERMAL` 盘（没有就发 `AA 55 06` 让 App 重启进 Bootloader，约 20s）→ 拷贝并 `fsync` → 等盘消失 → 轮询 `ping`（约 30s）。
+- 拷贝末尾设备可能已复位，`cthermal.py` 会容忍 `OSError`，最终以 `ping` 成功为准。找不到盘时会打印手动按键步骤（长按电源关机 → 按住滚轮中键 → 短按电源开机）。
 
 ## USB 虚拟串口与会话
 

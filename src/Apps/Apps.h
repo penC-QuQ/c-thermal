@@ -11,5 +11,6 @@ void task_indev();
 void task_battery_monitor();
 void task_usb();
 void task_sd();
+void task_watchdog();
 
 #endif

@@ -9,6 +9,7 @@
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "log.h"
+#include "watchdog.h"
 
 SemaphoreHandle_t frame_finish = NULL;
 
@@ -83,6 +84,7 @@ void task_usb()
     }
 
     while(1) {
+        watchdog_task_alive(WDG_TASK_USB);
         task_usb_sample_host_state();
         usb_serial_poll();
 

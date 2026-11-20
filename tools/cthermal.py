@@ -9,6 +9,8 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
+import os
 import re
 import subprocess
 import sys
@@ -28,6 +30,18 @@ DEFAULT_UV4_PATH = Path(r"C:\Program Files\Keil_v5\UV4\UV4.exe")
 DEFAULT_PROJECT_PATH = REPO_ROOT / "mdk_v5" / "thermal_camera.uvprojx"
 DEFAULT_BUILD_LOG = REPO_ROOT / "mdk_v5" / "build_log.txt"
 DEFAULT_FLASH_LOG = REPO_ROOT / "mdk_v5" / "flash_log.txt"
+
+BOOTLOADER_PROJECT_PATH = REPO_ROOT / "bootloader" / "mdk_v5" / "bootloader.uvprojx"
+BOOTLOADER_BUILD_LOG = REPO_ROOT / "bootloader" / "mdk_v5" / "build_log.txt"
+BOOTLOADER_FLASH_LOG = REPO_ROOT / "bootloader" / "mdk_v5" / "flash_log.txt"
+
+APP_AXF_PATH = REPO_ROOT / "mdk_v5" / "objects" / "thermal_camera.axf"
+APP_BIN_PATH = REPO_ROOT / "mdk_v5" / "objects" / "thermal_camera.bin"
+APP_UF2_PATH = REPO_ROOT / "mdk_v5" / "objects" / "thermal_camera.uf2"
+
+UF2_VOLUME_LABEL = "C-THERMAL"
+UF2_MOUNT_WAIT_S = 20.0
+APP_RETURN_WAIT_S = 30.0
 
 # 常见调试器 / USB 转串口芯片识别规则: (正则, 标注名称, 自动选择优先级)
 PORT_SIGNATURES: list[tuple[re.Pattern[str], str, int]] = [
@@ -110,14 +124,19 @@ def classify_port(description: str, hwid: str) -> tuple[str | None, int]:
     return None, 0
 
 
-def run_uv4(uv4_path: Path, args: list[str], timeout: float | None = None) -> int | None:
+def run_uv4(
+    uv4_path: Path,
+    args: list[str],
+    timeout: float | None = None,
+    project_path: Path = DEFAULT_PROJECT_PATH,
+) -> int | None:
     """调用 Keil UV4.exe 并返回退出码。"""
     if not uv4_path.exists():
         print(f"[错误] 未找到 Keil UV4.exe: {uv4_path}", file=sys.stderr)
         print("可通过 --uv4-path 参数指定正确的 UV4.exe 路径。", file=sys.stderr)
         return None
-    if not DEFAULT_PROJECT_PATH.exists():
-        print(f"[错误] 未找到 Keil 工程文件: {DEFAULT_PROJECT_PATH}", file=sys.stderr)
+    if not project_path.exists():
+        print(f"[错误] 未找到 Keil 工程文件: {project_path}", file=sys.stderr)
         return None
 
     cmd = [str(uv4_path), *args]
@@ -137,16 +156,21 @@ def run_uv4(uv4_path: Path, args: list[str], timeout: float | None = None) -> in
         return None
 
 
-def cmd_build(args: argparse.Namespace) -> int:
-    """执行 Keil 编译并解析 build_log.txt 输出精简摘要。"""
-    uv4_path = Path(args.uv4_path)
-    build_flag = "-r" if args.rebuild else "-b"
-    log_path = DEFAULT_BUILD_LOG
+def build_project(
+    uv4_path: Path,
+    project_path: Path,
+    log_path: Path,
+    rebuild: bool,
+    allow_warnings: bool,
+) -> int:
+    """编译单个 Keil 工程并解析 build_log.txt 输出精简摘要。"""
+    build_flag = "-r" if rebuild else "-b"
 
     rc = run_uv4(
         uv4_path,
-        [build_flag, str(DEFAULT_PROJECT_PATH), "-j0", "-o", str(log_path)],
+        [build_flag, str(project_path), "-j0", "-o", str(log_path)],
         timeout=180.0,
+        project_path=project_path,
     )
     if rc is None:
         return 2
@@ -181,7 +205,7 @@ def cmd_build(args: argparse.Namespace) -> int:
         if BUILD_DIAG_RE.search(line):
             diag_lines.append(line)
 
-    print("\n=== 编译结果摘要 ===")
+    print(f"\n=== 编译结果摘要 ({project_path.name}) ===")
     if diag_lines:
         print(f"[诊断信息] 共 {len(diag_lines)} 条:")
         for item in diag_lines:
@@ -199,7 +223,7 @@ def cmd_build(args: argparse.Namespace) -> int:
     if errors_count is not None and warnings_count is not None:
         if errors_count > 0:
             return rc if rc >= 2 else 2
-        if warnings_count > 0 and not args.allow_warnings:
+        if warnings_count > 0 and not allow_warnings:
             print("[失败] 存在编译警告（可使用 --allow-warnings 放宽限制）。", file=sys.stderr)
             return rc if rc != 0 else 1
         if rc >= 2:
@@ -208,25 +232,51 @@ def cmd_build(args: argparse.Namespace) -> int:
 
     if rc == 0:
         return 0
-    if rc == 1 and args.allow_warnings:
+    if rc == 1 and allow_warnings:
         return 0
     return rc
 
 
-def run_uv4_flash(uv4_path: Path, log_path: Path, timeout: float = 60.0) -> tuple[int | None, bool]:
+def cmd_build(args: argparse.Namespace) -> int:
+    """按 --project 编译 App / Bootloader，均需 0 Error(s), 0 Warning(s)。"""
+    uv4_path = Path(args.uv4_path)
+    projects = {
+        "app": (DEFAULT_PROJECT_PATH, DEFAULT_BUILD_LOG),
+        "bootloader": (BOOTLOADER_PROJECT_PATH, BOOTLOADER_BUILD_LOG),
+    }
+    selection = ["bootloader", "app"] if args.project == "all" else [args.project]
+
+    worst_rc = 0
+    for name in selection:
+        project_path, log_path = projects[name]
+        print(f"\n[build] 工程: {name} -> {project_path}", flush=True)
+        rc = build_project(uv4_path, project_path, log_path, args.rebuild, args.allow_warnings)
+        if rc != 0:
+            worst_rc = rc
+            if args.project == "all":
+                print(f"[build] 工程 {name} 编译失败，继续编译其余工程。", file=sys.stderr)
+    return worst_rc
+
+
+def run_uv4_flash(
+    uv4_path: Path,
+    log_path: Path,
+    timeout: float = 60.0,
+    project_path: Path = DEFAULT_PROJECT_PATH,
+) -> tuple[int | None, bool]:
     """调用 UV4 -f 烧录固件；若日志已显示完成但 GUI 未退出，短时宽限后回收进程。"""
     if not uv4_path.exists():
         eprint(f"[错误] 未找到 Keil UV4.exe: {uv4_path}")
         eprint("可通过 --uv4-path 参数指定正确的 UV4.exe 路径。")
         return None, False
-    if not DEFAULT_PROJECT_PATH.exists():
-        eprint(f"[错误] 未找到 Keil 工程文件: {DEFAULT_PROJECT_PATH}")
+    if not project_path.exists():
+        eprint(f"[错误] 未找到 Keil 工程文件: {project_path}")
         return None, False
 
     if log_path.exists():
         log_path.write_text("", encoding="utf-8")
 
-    cmd = [str(uv4_path), "-f", str(DEFAULT_PROJECT_PATH), "-o", str(log_path)]
+    cmd = [str(uv4_path), "-f", str(project_path), "-o", str(log_path)]
     print(f"[exec] {' '.join(cmd)}", flush=True)
     try:
         proc = subprocess.Popen(cmd, cwd=str(REPO_ROOT))
@@ -274,10 +324,18 @@ def run_uv4_flash(uv4_path: Path, log_path: Path, timeout: float = 60.0) -> tupl
         time.sleep(0.2)
 
 
-def flash_uv4(uv4_path: Path) -> int:
+def flash_uv4(uv4_path: Path, project: str = "app") -> int:
     """使用 Keil UV4 下载固件并解析 flash_log.txt。"""
-    log_path = DEFAULT_FLASH_LOG
-    rc, terminated_after_finish = run_uv4_flash(uv4_path, log_path, timeout=60.0)
+    if project == "bootloader":
+        project_path = BOOTLOADER_PROJECT_PATH
+        log_path = BOOTLOADER_FLASH_LOG
+    else:
+        project_path = DEFAULT_PROJECT_PATH
+        log_path = DEFAULT_FLASH_LOG
+
+    rc, terminated_after_finish = run_uv4_flash(
+        uv4_path, log_path, timeout=60.0, project_path=project_path
+    )
     if rc is None:
         return 2
 
@@ -288,7 +346,7 @@ def flash_uv4(uv4_path: Path) -> int:
     log_text = read_text_compat(log_path)
     non_empty_lines = [line.strip() for line in log_text.splitlines() if line.strip()]
 
-    print("\n=== 烧录日志摘要 (uv4) ===", flush=True)
+    print(f"\n=== 烧录日志摘要 (uv4 / {project}) ===", flush=True)
     for line in non_empty_lines:
         print(f"  {line}", flush=True)
 
@@ -317,21 +375,215 @@ def flash_uv4(uv4_path: Path) -> int:
     return rc if rc != 0 else 1
 
 
-def flash_usb(vid: str, pid: str, bin_path: str | None) -> int:
-    """预留的 USB Bootloader 烧录后端骨架。"""
-    print("\n=== USB 烧录后端 (预留接口) ===")
-    print(f"  目标 VID:PID : {vid}:{pid}")
-    print(f"  固件路径     : {bin_path or '(未指定，后续默认关联构建产物 .bin)'}")
-    print("[提示] USB Bootloader 烧录通道尚未接入，当前为预留接口，待后续 USB Bootloader 完善后实现。")
-    return 2
+def find_volume_by_label(label: str) -> str | None:
+    """按卷标查找盘符根路径（如 'G:\\\\'），仅使用 Windows API。"""
+    kernel32 = ctypes.windll.kernel32
+    get_volume_info = kernel32.GetVolumeInformationW
+    get_volume_info.argtypes = [
+        ctypes.c_wchar_p,
+        ctypes.c_wchar_p,
+        ctypes.c_uint32,
+        ctypes.POINTER(ctypes.c_uint32),
+        ctypes.POINTER(ctypes.c_uint32),
+        ctypes.POINTER(ctypes.c_uint32),
+        ctypes.c_wchar_p,
+        ctypes.c_uint32,
+    ]
+    get_volume_info.restype = ctypes.c_int
+
+    drives = kernel32.GetLogicalDrives()
+    for i in range(26):
+        if not (drives & (1 << i)):
+            continue
+        root = f"{chr(ord('A') + i)}:\\"
+        name = ctypes.create_unicode_buffer(256)
+        fs_name = ctypes.create_unicode_buffer(256)
+        serial = ctypes.c_uint32()
+        max_len = ctypes.c_uint32()
+        flags = ctypes.c_uint32()
+        ok = get_volume_info(
+            root,
+            name,
+            256,
+            ctypes.byref(serial),
+            ctypes.byref(max_len),
+            ctypes.byref(flags),
+            fs_name,
+            256,
+        )
+        if ok and name.value.strip().upper() == label.upper():
+            return root
+    return None
+
+
+def wait_for_volume(label: str, timeout_s: float) -> str | None:
+    deadline = time.monotonic() + timeout_s
+    reported = False
+    while time.monotonic() < deadline:
+        root = find_volume_by_label(label)
+        if root:
+            return root
+        if not reported:
+            print(f"[usb] 等待 {label} 盘出现...", flush=True)
+            reported = True
+        time.sleep(0.5)
+    return None
+
+
+def wait_for_volume_gone(label: str, timeout_s: float) -> bool:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if find_volume_by_label(label) is None:
+            return True
+        time.sleep(0.3)
+    return False
+
+
+def reboot_app_to_bootloader() -> bool:
+    """通过 AA55 0x06 命令让 App 主动重启进 UF2。"""
+    print("[usb] 通过 App AA55 0x06 命令触发重启...", flush=True)
+    try:
+        with CThermalClient(attach_session=False) as client:
+            return client.reboot_to_bootloader()
+    except Exception as exc:
+        print(f"[usb] 触发失败（设备可能已不在 App 中）: {exc}")
+        return False
+
+
+def wait_for_app(timeout_s: float) -> dict | None:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            with CThermalClient(attach_session=False) as client:
+                return client.ping()
+        except Exception:
+            time.sleep(0.5)
+    return None
+
+
+def find_fromelf(uv4_path: Path) -> Path | None:
+    candidates = [
+        uv4_path.parent.parent / "ARM" / "ARMCLANG" / "bin" / "fromelf.exe",
+        uv4_path.parent.parent / "ARM" / "ARMCC" / "bin" / "fromelf.exe",
+    ]
+    for candidate in candidates:
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def build_app_uf2(uv4_path: Path) -> Path | None:
+    """编译 App -> fromelf 生成 bin -> uf2conv 生成 .uf2。"""
+    rc = build_project(uv4_path, DEFAULT_PROJECT_PATH, DEFAULT_BUILD_LOG, False, False)
+    if rc != 0:
+        eprint("[usb] App 编译失败，无法生成 UF2。")
+        return None
+
+    fromelf = find_fromelf(uv4_path)
+    if fromelf is None:
+        eprint("[usb] 未找到 fromelf.exe（Keil ARMCLANG/ARMCC 目录）。")
+        return None
+    if not APP_AXF_PATH.exists():
+        eprint(f"[usb] 未找到 App 可执行文件: {APP_AXF_PATH}")
+        return None
+
+    print(f"[usb] 生成 bin: {APP_BIN_PATH}", flush=True)
+    result = subprocess.run(
+        [str(fromelf), "--bin", "--output", str(APP_BIN_PATH), str(APP_AXF_PATH)],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0 or not APP_BIN_PATH.exists():
+        eprint(f"[usb] fromelf 失败: {result.stdout}{result.stderr}")
+        return None
+
+    import uf2conv
+
+    try:
+        blocks = uf2conv.bin_to_uf2(APP_BIN_PATH, APP_UF2_PATH)
+    except uf2conv.Uf2Error as exc:
+        eprint(f"[usb] UF2 生成失败: {exc}")
+        return None
+    print(f"[usb] 已生成 {APP_UF2_PATH}（{blocks} 块）", flush=True)
+    return APP_UF2_PATH
+
+
+def print_manual_uf2_steps() -> None:
+    print("\n[提示] 未检测到 C-THERMAL 盘，请手动进入 UF2 模式：")
+    print("  1. 长按电源键关机")
+    print("  2. 按住滚轮中键不松")
+    print("  3. 短按电源键开机")
+    print("  4. 出现 C-THERMAL 盘后松开中键")
+
+
+def flash_usb(uv4_path: Path, project: str, uf2_arg: str | None) -> int:
+    """UF2 升级：触发重启 -> 等盘 -> 拷贝 .uf2 -> 等 App 回来并 ping。"""
+    if project == "bootloader":
+        eprint("[错误] Bootloader 自身只能通过 UV4/SWD 更新，USB 后端只支持 App。")
+        return 2
+
+    if uf2_arg:
+        uf2_path = Path(uf2_arg).resolve()
+        if not uf2_path.exists():
+            eprint(f"[错误] 指定的 UF2 文件不存在: {uf2_path}")
+            return 2
+        print(f"[usb] 使用现成 UF2: {uf2_path}", flush=True)
+    else:
+        uf2_path = build_app_uf2(uv4_path)
+        if uf2_path is None:
+            return 2
+
+    root = find_volume_by_label(UF2_VOLUME_LABEL)
+    if root is None:
+        reboot_app_to_bootloader()
+        root = wait_for_volume(UF2_VOLUME_LABEL, UF2_MOUNT_WAIT_S)
+
+    if root is None:
+        print_manual_uf2_steps()
+        return 1
+
+    print(f"[usb] 找到 UF2 盘: {root}", flush=True)
+    dest = Path(root) / uf2_path.name
+    payload = uf2_path.read_bytes()
+    print(f"[usb] 拷贝 {uf2_path.name} ({len(payload)} 字节) -> {dest}", flush=True)
+
+    copy_error: OSError | None = None
+    try:
+        with open(dest, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except OSError as exc:
+        # 设备写完最后一组块后约 250ms 自动复位，拷贝末尾可能报错，最终以 ping 为准
+        copy_error = exc
+        print(f"[usb] 拷贝过程设备已复位（可忽略）: {exc}", flush=True)
+
+    wait_for_volume_gone(UF2_VOLUME_LABEL, 20.0)
+
+    print("[usb] 等待 App 启动并响应 PING...", flush=True)
+    info = wait_for_app(APP_RETURN_WAIT_S)
+    if info is None:
+        eprint("[usb] App 未在预期时间内恢复，请检查设备状态。")
+        if copy_error is not None:
+            eprint(f"  最后一次拷贝错误: {copy_error}")
+        print_manual_uf2_steps()
+        return 1
+
+    print(
+        f"[usb] 升级完成，App 已恢复: {info['width']}x{info['height']}, "
+        f"版本 {info['version']}",
+        flush=True,
+    )
+    return 0
 
 
 def cmd_flash(args: argparse.Namespace) -> int:
     """执行固件烧录。"""
     if args.backend == "uv4":
-        return flash_uv4(Path(args.uv4_path))
+        return flash_uv4(Path(args.uv4_path), args.project)
     if args.backend == "usb":
-        return flash_usb(args.vid, args.pid, args.bin)
+        return flash_usb(Path(args.uv4_path), args.project, args.uf2)
     print(f"[错误] 未知烧录后端: {args.backend}", file=sys.stderr)
     return 2
 
@@ -814,6 +1066,12 @@ def cmd_config(args: argparse.Namespace) -> int:
 def add_build_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--rebuild", action="store_true", help="使用 -r 全量重新编译")
     parser.add_argument(
+        "--project",
+        choices=("app", "bootloader", "all"),
+        default="app",
+        help="编译目标 (默认: app；all = 先 Bootloader 后 App)",
+    )
+    parser.add_argument(
         "--uv4-path",
         default=str(DEFAULT_UV4_PATH),
         help=f"Keil UV4.exe 路径 (默认: {DEFAULT_UV4_PATH})",
@@ -825,22 +1083,33 @@ def add_build_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def add_flash_args(parser: argparse.ArgumentParser, include_uv4_path: bool = True) -> None:
+def add_flash_args(
+    parser: argparse.ArgumentParser, include_uv4_path: bool = True, include_project: bool = True
+) -> None:
     parser.add_argument(
         "--backend",
         choices=("uv4", "usb"),
         default="uv4",
-        help="烧录后端 (默认: uv4)",
+        help="烧录后端 (默认: uv4；usb = UF2 拖拽升级)",
     )
+    if include_project:
+        parser.add_argument(
+            "--project",
+            choices=("app", "bootloader"),
+            default="app",
+            help="uv4 烧录的工程 (默认: app)",
+        )
     if include_uv4_path:
         parser.add_argument(
             "--uv4-path",
             default=str(DEFAULT_UV4_PATH),
             help=f"Keil UV4.exe 路径 (默认: {DEFAULT_UV4_PATH})",
         )
-    parser.add_argument("--vid", default="0x2E3C", help="USB Bootloader 设备 VID (预留)")
-    parser.add_argument("--pid", default="0xDF11", help="USB Bootloader 设备 PID (预留)")
-    parser.add_argument("--bin", default=None, help="USB Bootloader 烧录固件路径 (预留)")
+    parser.add_argument(
+        "--uf2",
+        default=None,
+        help="USB 后端直接使用现成 .uf2（省略时自动编译 App 并生成）",
+    )
 
 
 def add_monitor_args(parser: argparse.ArgumentParser) -> None:
@@ -897,7 +1166,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run = subparsers.add_parser("run", help="一键执行 build -> flash -> monitor")
     p_run.add_argument("--skip-build", action="store_true", help="跳过编译，直接烧录并监视")
     add_build_args(p_run)
-    add_flash_args(p_run, include_uv4_path=False)
+    add_flash_args(p_run, include_uv4_path=False, include_project=False)
     add_monitor_args(p_run)
     p_run.set_defaults(func=cmd_run)
 

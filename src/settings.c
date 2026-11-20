@@ -7,7 +7,8 @@
 #include "task.h"
 #include <stdbool.h>
 
-#define SETTINGS_SAVE_ADDER (0x08000000 + 0x7F000)
+/* 设置区固定在最后 2KB 扇区：Bootloader 64KB + App 958KB 之后的 0x080FF800 */
+#define SETTINGS_SAVE_ADDER (0x08000000 + 0xFF800)
 #define SETTINGS_MAGIC 0xAABBCC67
 #define SETTINGS_FPS_MAX 7U
 #define SETTINGS_BRIGHTNESS_MAX 1000U

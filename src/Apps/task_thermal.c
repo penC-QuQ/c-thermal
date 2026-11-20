@@ -13,6 +13,7 @@
 #include "thermal_page.h"
 #include "dialog.h"
 #include "i18n.h"
+#include "watchdog.h"
 #include <stdbool.h>
 #include <string.h>
 
@@ -121,6 +122,7 @@ void task_thermal(){
     bool is_recovering = false;
 
     while(1){
+        watchdog_task_alive(WDG_TASK_THERMAL);
         if(thermal_suspended) {
             vTaskDelay(pdMS_TO_TICKS(10));
             continue;

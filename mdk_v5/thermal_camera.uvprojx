@@ -250,8 +250,8 @@
               </IRAM>
               <IROM>
                 <Type>1</Type>
-                <StartAddress>0x8000000</StartAddress>
-                <Size>0x100000</Size>
+                <StartAddress>0x8010000</StartAddress>
+                <Size>0xef800</Size>
               </IROM>
               <XRAM>
                 <Type>0</Type>
@@ -275,8 +275,8 @@
               </OCR_RVCT3>
               <OCR_RVCT4>
                 <Type>1</Type>
-                <StartAddress>0x8000000</StartAddress>
-                <Size>0x7f000</Size>
+                <StartAddress>0x8010000</StartAddress>
+                <Size>0xef800</Size>
               </OCR_RVCT4>
               <OCR_RVCT5>
                 <Type>1</Type>
@@ -336,8 +336,8 @@
             <v6WtE>0</v6WtE>
             <v6Rtti>0</v6Rtti>
             <VariousControls>
-              <MiscControls></MiscControls>
-              <Define>AT32F435ZMT7,USE_STDPERIPH_DRIVER,AT_START_F435_V1,ARM_MATH_CM4</Define>
+              <MiscControls>-Wno-constant-conversion -Wno-unused-parameter -Wno-format -Wno-logical-not-parentheses -Wno-tautological-constant-out-of-range-compare -Wno-pointer-integer-compare</MiscControls>
+              <Define>AT32F435RGT7,USE_STDPERIPH_DRIVER,AT_START_F435_V1,ARM_MATH_CM4,VECT_TAB_OFFSET=0x10000</Define>
               <Undefine></Undefine>
               <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\class\msc;..\library\CherryUSB\class\cdc;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image;..\src\Apps;..\src;..\src\UI;..\src\UI\thermal_page;..\src\UI\settings_page;..\src\UI\photo_page</IncludePath>
             </VariousControls>
@@ -367,7 +367,7 @@
             <noStLib>0</noStLib>
             <RepFail>1</RepFail>
             <useFile>0</useFile>
-            <TextAddressRange>0x08000000</TextAddressRange>
+            <TextAddressRange>0x08010000</TextAddressRange>
             <DataAddressRange>0x20000000</DataAddressRange>
             <pXoBase></pXoBase>
             <ScatterFile></ScatterFile>
@@ -504,6 +504,16 @@
               <FileType>1</FileType>
               <FilePath>..\src\flash.c</FilePath>
             </File>
+            <File>
+              <FileName>boot_flag.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\boot_flag.c</FilePath>
+            </File>
+            <File>
+              <FileName>watchdog.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\watchdog.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -538,6 +548,11 @@
               <FileName>at32f435_437_misc.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\drivers\drivers\src\at32f435_437_misc.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_wdt.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\drivers\drivers\src\at32f435_437_wdt.c</FilePath>
             </File>
             <File>
               <FileName>at32f435_437_xmc.c</FileName>
@@ -2043,6 +2058,11 @@
               <FileName>task_sd.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\Apps\task_sd.c</FilePath>
+            </File>
+            <File>
+              <FileName>task_watchdog.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\Apps\task_watchdog.c</FilePath>
             </File>
             <File>
               <FileName>task_thermal.c</FileName>

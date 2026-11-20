@@ -1,0 +1,54 @@
+#ifndef BOOTLOADER_USB_CONFIG_H
+#define BOOTLOADER_USB_CONFIG_H
+
+/* Bootloader 不链接 printf/串口，所有 USB 日志直接丢弃 */
+#define CONFIG_USB_PRINTF(...)
+
+#ifndef CONFIG_USB_DBG_LEVEL
+#define CONFIG_USB_DBG_LEVEL USB_DBG_ERROR
+#endif
+
+#ifndef CONFIG_USB_ALIGN_SIZE
+#define CONFIG_USB_ALIGN_SIZE 4
+#endif
+
+#define USB_NOCACHE_RAM_SECTION __attribute__((section(".noncacheable")))
+
+#ifndef CONFIG_USBDEV_REQUEST_BUFFER_LEN
+#define CONFIG_USBDEV_REQUEST_BUFFER_LEN 512
+#endif
+
+#ifndef CONFIG_USBDEV_MSC_MAX_LUN
+#define CONFIG_USBDEV_MSC_MAX_LUN 1
+#endif
+
+#ifndef CONFIG_USBDEV_MSC_MAX_BUFSIZE
+#define CONFIG_USBDEV_MSC_MAX_BUFSIZE 512
+#endif
+
+#ifndef CONFIG_USBDEV_MSC_MANUFACTURER_STRING
+#define CONFIG_USBDEV_MSC_MANUFACTURER_STRING "C-THERMAL"
+#endif
+
+#ifndef CONFIG_USBDEV_MSC_PRODUCT_STRING
+#define CONFIG_USBDEV_MSC_PRODUCT_STRING "UF2 Bootloader"
+#endif
+
+#ifndef CONFIG_USBDEV_MSC_VERSION_STRING
+#define CONFIG_USBDEV_MSC_VERSION_STRING "1.00"
+#endif
+
+/* MSC 读写从 USB 中断挪到主循环，主循环必须调用 usbd_msc_polling(0) */
+#define CONFIG_USBDEV_MSC_POLLING
+
+#define CONFIG_USBDEV_ADVANCE_DESC
+
+#ifndef CONFIG_USBDEV_MAX_BUS
+#define CONFIG_USBDEV_MAX_BUS 1
+#endif
+
+#ifndef CONFIG_USBDEV_EP_NUM
+#define CONFIG_USBDEV_EP_NUM 8
+#endif
+
+#endif

@@ -12,9 +12,14 @@
 | App | `0x08010000` | 958 KB (`0xEF800`) | 主固件，`mdk_v5/thermal_camera.uvprojx` |
 | 设置区 | `0x080FF800` | 2 KB | `src/settings.c` 掉电保存，最后一个扇区 |
 
-- Flash 扇区 2 KB，App 区共 479 个扇区；AT32F435RGT7 的 Flash 跨 bank1/bank2（bank2 从 `0x08080000` 开始）。
+- Flash 扇区 2 KB、块 64 KB，App 区共 479 个扇区；AT32F435RGT7 的 Flash 跨 bank1/bank2（bank2 从 `0x08080000` 开始）。
 - Bootloader 的 UF2 family ID 为 `0x43544852`，只接受落在 `0x08010000..0x080FF800` 的块。
 - UF2 写入缓存固定为 2048 字节（等于扇区大小），保证一次 flush 不会跨扇区漏擦。
+- 擦除以 64 KB 块为单位：某块第一次被写入时整块擦除（典型 0.2 s/块），比逐 2 KB 扇区擦（典型 50 ms/扇区）快约 8 倍。
+  含设置区的最后一块 `0x080F0000..0x080FFFFF` 不参与块擦除，仍按 2 KB 扇区擦，避免升级清掉设置。
+- 每块首次写入时先比对落在该块的首个 2 KB 扇区：内容相同即认为该块没有变化，之后逐扇区比对、未变化的扇区直接跳过；
+  内容不同才整块擦除后重写。重复烧同一个镜像时 Flash 侧几乎不产生擦写。
+- MSC 传输缓冲 `CONFIG_USBDEV_MSC_MAX_BUFSIZE` 取 16 KB，比 512 字节时 USB 侧快约 35%（多占 16 KB RAM）。
 
 ## 编译
 
@@ -103,6 +108,14 @@ python tools\cthermal.py flash --backend usb
 流程：编译 App → `fromelf` 生成 `.bin` → `tools/uf2conv.py` 生成 `.uf2` → 通过 `AA 55 06` 让 App 重启进 UF2
 （如果 `C-THERMAL` 盘已经存在则直接使用）→ 等盘出现 → 拷贝 → 等 App 回来并 `ping` 成功。
 已有 `.uf2` 时可用 `--uf2 path\to\app.uf2` 跳过编译。
+
+实测 App 镜像 462,744 字节（452 KB，对应 925,696 字节 UF2）的拷贝阶段：
+
+- 镜像内容全部变化（整包重写）：约 5.3 s（旧版逐 2 KB 扇区擦约 15 s）。
+- 镜像与设备内完全相同：约 2.1 s（Flash 侧只做比对，耗时基本是 USB 传输）。
+- 940 KB 大镜像、其中约 488 KB 有变化：约 8.2 s。
+
+Flash 字编程仍是硬件下限（数据手册典型 50 µs/字），要再快只能继续减少实际写入量。
 
 ### 手动
 

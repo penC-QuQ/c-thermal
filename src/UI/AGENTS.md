@@ -59,7 +59,7 @@ out.write_text(src, encoding='utf-8')
 ### 4. 编译与联机验证
 
 1. 执行 `python tools\cthermal.py build`（或先查看 `mdk_v5/build_log.txt`），确认 `src/` 下无任何编译错误与警告。
-2. 执行 `python tools\cthermal.py flash` 烧录至目标板。
+2. 烧录至目标板：先用 `python tools\cthermal.py flash --backend usb`；USB 烧录失败（找不到 `C-THERMAL` 盘、拷贝失败或 `ping` 不通）再改用烧录器 `python tools\cthermal.py flash --backend uv4`。
 3. 使用 WinUSB 工具切换语言并截图核对文字渲染与排版（确认无乱码、缺字或截断）：
    ```powershell
    python tools\cthermal.py config --language zh

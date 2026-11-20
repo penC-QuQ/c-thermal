@@ -11,14 +11,14 @@
 | `uf2conv.py` | 把 App 的 `.bin` 转成 UF2 固件包（纯标准库，供 `flash --backend usb` 使用） |
 | `usbsniff.py` | USB 总线抓包与 `AA55` 协议解码（USBPcap + tshark） |
 
-## 固件编译与 USB UF2 升级
+## 固件编译与烧录
 
-固件分两级：`bootloader/`（`0x08000000`，64KB）与 App（`0x08010000`）。`cthermal.py` 已支持两者：
+固件分两级：`bootloader/`（`0x08000000`，64KB）与 App（`0x08010000`）。`cthermal.py` 已支持两者。烧录一律先试 USB UF2，失败后再改用烧录器；Bootloader 没有 USB 升级通道，只能走烧录器：
 
 - **编译**：`build --project {app,bootloader,all}`，Bootloader 工程固定在 `bootloader\mdk_v5\bootloader.uvprojx`，日志同名目录下 `build_log.txt`。
-- **SWD 烧录**：`flash --backend uv4 --project {app,bootloader}`，ULINK2 只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会互相覆盖。
-- **USB 升级 App**：`flash --backend usb`（可加 `--uf2 <文件>` 跳过编译）。流程：编译 App → `fromelf` 生成 `mdk_v5/objects/thermal_camera.bin` → `uf2conv.py` 生成 `.uf2` → 按卷标找 `C-THERMAL` 盘（没有就发 `AA 55 06` 让 App 重启进 Bootloader，约 20s）→ 拷贝并 `fsync` → 等盘消失 → 轮询 `ping`（约 30s）。
-- 拷贝末尾设备可能已复位，`cthermal.py` 会容忍 `OSError`，最终以 `ping` 成功为准。找不到盘时会打印手动按键步骤（长按电源关机 → 按住滚轮中键 → 短按电源开机）。
+- **USB 烧录 App（首选）**：`flash --backend usb`（可加 `--uf2 <文件>` 跳过编译）。`--backend` 默认值是 `uv4`，走 USB 必须显式传参。流程：编译 App → `fromelf` 生成 `mdk_v5/objects/thermal_camera.bin` → `uf2conv.py` 生成 `.uf2` → 按卷标找 `C-THERMAL` 盘（没有就发 `AA 55 06` 让 App 重启进 Bootloader，约 20s）→ 拷贝并 `fsync` → 等盘消失 → 轮询 `ping`（约 30s）。
+- **烧录器（SWD）兜底**：USB 烧录失败（找不到 `C-THERMAL` 盘、拷贝失败或烧录后 `ping` 不通）时执行 `flash --backend uv4 --project {app,bootloader}`；DAPLink 等可在 Keil 中使用的 SWD 烧录器只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会互相覆盖。
+- 拷贝末尾设备可能已复位，`cthermal.py` 会容忍 `OSError`，最终以 `ping` 成功为准。找不到盘时会打印手动按键步骤（长按电源关机 → 按住滚轮中键 → 短按电源开机）；仍不成功再走烧录器。
 
 ## USB 虚拟串口与会话
 

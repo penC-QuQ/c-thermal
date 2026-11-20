@@ -45,7 +45,7 @@ python tools\gen_boot_font.py
 
 ## 首次烧录
 
-Bootloader 自身只能通过 SWD 更新（ULINK2 / CMSIS-DAP 等），不能用 UF2 给自己升级：
+Bootloader 自身只能通过 SWD 更新（DAPLink 等可在 Keil 中使用的烧录器），不能用 UF2 给自己升级：
 
 ```powershell
 python tools\cthermal.py flash --backend uv4 --project bootloader
@@ -55,7 +55,7 @@ python tools\cthermal.py flash --backend uv4 --project app
 Keil 下载只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会互相覆盖。
 
 > `.uvoptx` 含本机调试器和断点配置，不入库；在新机器上首次打开 `bootloader.uvprojx` 时，请在
-> `Options for Target → Debug` 里选择 ULINK2 / CMSIS-DAP。
+> `Options for Target → Debug` 里选择 CMSIS-DAP（DAPLink）或所用烧录器对应的驱动。
 
 ## 进入 UF2 的三种方式
 
@@ -126,7 +126,7 @@ Flash 字编程仍是硬件下限（数据手册典型 50 µs/字），要再快
 ## 卡死恢复
 
 - 设备还能进 UF2：按上面的手动方式重新拖入 `.uf2`。
-- 完全进不了 UF2、也不响应 USB：用 ULINK2 重新烧 `bootloader.hex`，再烧 App。
+- 完全进不了 UF2、也不响应 USB：用 DAPLink 等 SWD 烧录器重新烧 `bootloader.hex`，再烧 App。
 - App 里出现纯死循环（不触发异常）：IWDG 约 8 秒自动复位；连续 2 次看门狗复位后 Bootloader 会停在 UF2，
   直接用 U 盘升级即可，不需要拆机。
 

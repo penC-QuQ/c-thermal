@@ -79,12 +79,12 @@ python tools\cthermal.py build --project app
 python tools\cthermal.py build --project bootloader
 python tools\cthermal.py build --project all
 
-# 通过 ULINK2 烧录
-python tools\cthermal.py flash --backend uv4 --project app
-python tools\cthermal.py flash --backend uv4 --project bootloader
-
 # 通过 USB UF2 升级 App（自动编译、生成 .uf2、触发重启并校验）
 python tools\cthermal.py flash --backend usb
+
+# USB 升级失败时，改用 DAPLink 等可在 Keil 中使用的 SWD 烧录器
+python tools\cthermal.py flash --backend uv4 --project app
+python tools\cthermal.py flash --backend uv4 --project bootloader
 ```
 
 进入 UF2 的三种方式：上位机 `AA 55 06` 命令、上电时长按滚轮中键约 1 秒、HardFault 等异常自动进入。

@@ -44,4 +44,4 @@
 - **写完自测**：完成代码编写或修改后，必须自行编译（确保 `0 Error(s), 0 Warning(s)`）、烧录到设备并通过联机工具/串口进行实际测试验证。
 - **构建方式**：使用 Keil MDK-ARM v5（ARM Compiler V6.23）打开 `mdk_v5/thermal_camera.uvprojx` 编译，或执行 `python tools\cthermal.py build`（也可直接调用 `UV4.exe -b mdk_v5\thermal_camera.uvprojx -j0 -o mdk_v5\build_log.txt`）。
 - **验证标准**：查看 `mdk_v5/build_log.txt`（或 `build` 摘要），确保输出 `0 Error(s), 0 Warning(s)`。
-- **烧录与联机测试工具**：本项目为嵌入式固件（AT32F435），无本地单元测试套件。仓库内置 `tools/cthermal.py`（CLI）与 `tools/cthermal_sdk.py`（WinUSB SDK，对应固件 `src/usb_protocol.*`），支持固件烧录、串口监听以及基于 WinUSB 的联机测试与自动化（连接检测、按键模拟、截屏与参数读写）；具体子命令与参数请运行 `python tools\cthermal.py --help` 或查阅脚本源码。临时截屏建议命名为 `screen*.png` 或 `tools/screen*.png`（已在 `.gitignore` 中忽略）。
+- **烧录与联机测试**：本项目为嵌入式固件（AT32F435），无本地单元测试套件。烧录先试 USB、失败再用烧录器，编译/烧录/串口监听/联机测试的命令与参数见 `tools/AGENTS.md`。临时截屏建议命名为 `screen*.png` 或 `tools/screen*.png`（已在 `.gitignore` 中忽略）。

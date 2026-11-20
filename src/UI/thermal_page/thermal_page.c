@@ -84,6 +84,7 @@ void create_task_thermal_UI()
     lv_group_focus_obj(thermal_layer);
     lv_group_set_editing(thermal_layer_group,  true);
     
+    lv_obj_set_y(thermal_layer, -240);
     lv_screen_load_anim(thermal_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
     lv_anim_t a;

@@ -1,6 +1,8 @@
 #include "image.h"
 #include "ff.h"
 #include "log.h"
+#include <stdbool.h>
+#include <string.h>
 
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #define STBI_WRITE_NO_STDIO
@@ -11,6 +13,8 @@ extern FATFS fs;
 static uint16_t total = 0;      //图片总数
 static uint16_t current = 0;    //当前图片索引
 static char path[256];
+static char last_fname[256];    //扫描总数时缓存的最后一个文件名
+static bool has_cached_last = false;
 
 static void stbi_write_cb(void *context, void *data, int size);
 
@@ -52,10 +56,13 @@ static uint16_t scan_image_total() {
     DIR dir;
     FILINFO fno;
 
+    has_cached_last = false;
     fr = f_findfirst(&dir, &fno, "/", "*.bmp");
     log_info("开始计算图片总数\r\n");
     while(fr == FR_OK && fno.fname[0]) {
         total++;
+        snprintf(last_fname, sizeof(last_fname), "%s", fno.fname);
+        has_cached_last = true;
         fr = f_findnext(&dir, &fno);
     }
     f_closedir(&dir);
@@ -78,6 +85,15 @@ char* image_get_next() {
     
     if(current == 0) return NULL;
     current--;
+
+    /* 刚扫完总数的最后一张就是相册首屏，直接用缓存，省掉第二次全盘扫描 */
+    if(has_cached_last && current == total - 1) {
+        has_cached_last = false;
+        snprintf(path, sizeof(path), "S:%s", last_fname);
+        log_info("图片%d：%s\r\n",current , path);
+        return path;
+    }
+    has_cached_last = false;
 
     fr = f_findfirst(&dir, &fno, "/", "*.bmp");
 

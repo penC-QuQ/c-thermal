@@ -51,8 +51,11 @@ void create_photo() {
     lv_group_set_editing(photo_layer_group, true);
     lv_obj_add_event_cb(carousel, carousel_clicked_event_cb, LV_EVENT_CLICKED, NULL);
 
-    status_bar_set_visible(false);
+    if (!menu_is_closing()) {
+        status_bar_set_visible(false);
+    }
 
+    lv_obj_set_y(photo_layer, -240);
     lv_screen_load_anim(photo_layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
     lv_anim_t a;

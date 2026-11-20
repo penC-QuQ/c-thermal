@@ -118,7 +118,7 @@ static const lv_image_dsc_t icon_menu_photos = {
 #define MENU_CLOSE_ROW_DURATION_MS  90U
 #define MENU_CLOSE_ROW_STAGGER_MS   30U
 #define MENU_FOCUS_DURATION_MS      180U
-/* 收起动画（高度 40+200 / 宽度 120+160）全部结束所需时间，到点后再释放菜单行并切页 */
+/* 收起动画（高度 40+200 / 宽度 120+160）全部结束所需时间，到点后再释放菜单行 */
 #define MENU_CLOSE_TOTAL_MS         300U
 
 #define MENU_ROW_FADE_BEZIER        STATUS_BAR_BEZIER_F(0.00f, 0.00f, 0.20f, 1.00f)
@@ -175,13 +175,19 @@ static lv_obj_t * highlight = NULL;
 static lv_group_t * group = NULL;
 static lv_group_t * last_group = NULL;
 static lv_timer_t * close_timer = NULL;
-static void (*pending_page_action)(void) = NULL;
 static bool is_open = false;
+static bool is_closing = false;
 static uint8_t focus_index = 0;
 
 void create_menu()
 {
     menu_open();
+}
+
+/* 菜单是否处于收起过渡期：切页动作可能已提交但收起动画还没结束 */
+bool menu_is_closing(void)
+{
+    return is_closing;
 }
 
 /* LVGL 堆只有 44KB，菜单行只在展开期间存在，收起动画结束后立刻释放 */
@@ -287,8 +293,8 @@ static void menu_open(void)
     if (close_timer != NULL) {
         lv_timer_delete(close_timer);
         close_timer = NULL;
+        is_closing = false;
     }
-    pending_page_action = NULL;
 
     menu_create_items();
     if (rows[0] == NULL || highlight == NULL) return;
@@ -313,39 +319,40 @@ static void menu_close(bool restore_group, void (*page_action)(void))
 
     if (!is_open) return;
     is_open = false;
+    is_closing = true;
 
-    pending_page_action = page_action;
+    /* 上次收起残留的收尾先清掉，避免两个动作叠加 */
+    if (close_timer != NULL) {
+        lv_timer_delete(close_timer);
+        close_timer = NULL;
+    }
+
+    /* 先同步建页再起动画：耗时集中在点击这一拍，收起与新页面入场同帧起步 */
+    if (page_action != NULL) {
+        last_group = NULL;
+        page_action();
+    } else {
+        if (restore_group && last_group != NULL) {
+            lv_indev_set_group(indev, last_group);
+        }
+        last_group = NULL;
+    }
 
     menu_start_row_fade(false);
     status_bar_menu_collapse();
-
-    if (restore_group && last_group != NULL) {
-        lv_indev_set_group(indev, last_group);
-    }
-    last_group = NULL;
-
-    if (close_timer != NULL) {
-        lv_timer_delete(close_timer);
-    }
     close_timer = lv_timer_create(menu_close_finish_cb, MENU_CLOSE_TOTAL_MS, NULL);
 }
 
-/* 收起动画结束后统一收尾：先释放菜单行腾出内存，再切页（新建页面要抢这块内存） */
+/* 收起动画结束后统一收尾：释放菜单行，并按最终页面同步状态栏可见性 */
 static void menu_close_finish_cb(lv_timer_t * t)
 {
-    void (*action)(void) = pending_page_action;
-
     lv_timer_delete(t);
     close_timer = NULL;
-    pending_page_action = NULL;
+    is_closing = false;
 
     if (!is_open) {
         menu_destroy_items();
-    }
-    if (action != NULL) {
-        action();
-    } else {
-        /* 留在原页面：状态栏只跟热成像页走，收起动画结束后再隐掉 */
+        /* 切页与否都按最终页面同步：相册/设置页要藏，热成像页要显示 */
         status_bar_set_visible(lv_screen_active() == get_thermal_layer());
     }
 }
@@ -451,13 +458,21 @@ static void menu_start_row_fade(bool show)
 
 static void row_focused_cb(lv_event_t * e)
 {
-    uint8_t index = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
+    uint8_t index;
+
+    if (!is_open) return;
+
+    index = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
     menu_set_focus(index, true);
 }
 
 static void row_clicked_cb(lv_event_t * e)
 {
-    uint8_t index = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
+    uint8_t index;
+
+    if (!is_open) return;
+
+    index = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
 
     switch (index) {
     case MENU_INDEX_THERMAL:

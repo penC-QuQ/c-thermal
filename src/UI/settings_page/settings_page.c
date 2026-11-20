@@ -12,6 +12,7 @@
 #include "MLX90640_API.h"
 #include "thermal_page.h"
 #include "status_bar.h"
+#include "menu.h"
 #include "thermal_overlay.h"
 #include "gradient.h"
 #include "dialog.h"
@@ -101,8 +102,12 @@ void create_settings()
 
     list_item_sync_focus_view(layer_group);
 
-    status_bar_set_visible(false);
+    /* 菜单收起过程中切页：状态栏留给收起收尾统一同步，避免顶层菜单瞬间消失 */
+    if (!menu_is_closing()) {
+        status_bar_set_visible(false);
+    }
 
+    lv_obj_set_y(layer, -240);
     lv_screen_load_anim(layer,  LV_SCR_LOAD_ANIM_NONE,  0,  0,  true);
 
     lv_anim_t a;

@@ -31,6 +31,7 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
     [I18N_STR_SETTINGS_TIME]      = { "Time",       "时间" },
     [I18N_STR_SETTINGS_DATE]      = { "Date",       "日期" },
     [I18N_STR_SETTINGS_LANGUAGE]  = { "Language",   "语言" },
+    [I18N_STR_SETTINGS_FIRMWARE]  = { "Firmware Update", "固件升级" },
     [I18N_STR_SETTINGS_RESET]     = { "Reset",      "恢复默认" },
 
     [I18N_STR_STYLE_IRON]         = { "Iron",       "铁红" },
@@ -48,6 +49,11 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
     [I18N_STR_RESET_MSG]          = {
         "Your current preferences will be permanently erased and restored to factory defaults.",
         "当前偏好设置将被永久清除并恢复为出厂默认值。"
+    },
+    [I18N_STR_FIRMWARE_TITLE]     = { "Firmware Update?", "固件升级？" },
+    [I18N_STR_FIRMWARE_MSG]       = {
+        "The device will restart into UF2 mode. The C-THERMAL drive will appear; copy a .uf2 file to it.",
+        "设备将重启进入 UF2 模式，之后可将 .uf2 固件拖入 C-THERMAL 盘完成升级。"
     },
 
     [I18N_STR_OVERLAY_MAX]        = { "Max",        "最高温" },

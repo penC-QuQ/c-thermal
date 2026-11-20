@@ -418,6 +418,26 @@
               <FileType>1</FileType>
               <FilePath>..\src\bootuf2_desc.c</FilePath>
             </File>
+            <File>
+              <FileName>boot_lcd.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\boot_lcd.c</FilePath>
+            </File>
+            <File>
+              <FileName>boot_font.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\boot_font.c</FilePath>
+            </File>
+            <File>
+              <FileName>boot_keys.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\boot_keys.c</FilePath>
+            </File>
+            <File>
+              <FileName>boot_ui.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\boot_ui.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -482,6 +502,16 @@
               <FileName>at32f435_437_ertc.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\drivers\drivers\src\at32f435_437_ertc.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_xmc.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\drivers\drivers\src\at32f435_437_xmc.c</FilePath>
+            </File>
+            <File>
+              <FileName>at32f435_437_tmr.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\drivers\drivers\src\at32f435_437_tmr.c</FilePath>
             </File>
           </Files>
         </Group>

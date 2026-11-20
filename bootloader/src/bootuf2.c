@@ -455,6 +455,19 @@ bool bootuf2_is_write_done(void)
     }
 }
 
+uint32_t bootuf2_get_write_total(void)
+{
+    if (bootuf2_disk.STATE->NumberOfBlock == 0xffffffffu) {
+        return 0;
+    }
+    return bootuf2_disk.STATE->NumberOfBlock;
+}
+
+uint32_t bootuf2_get_write_done(void)
+{
+    return bootuf2_disk.STATE->NumberOfWritten;
+}
+
 int bootuf2_flash_write(uint32_t address, const uint8_t *data, size_t size) {
     USB_LOG_DBG("address:%08x, size:%d\n", address, size);
     return board_flash_write(address, data, size);

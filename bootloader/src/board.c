@@ -11,6 +11,7 @@
 
 static volatile uint32_t board_tick_ms;
 static bool usb_initialized;
+static volatile bool usb_configured;
 static bool reset_from_wdt;
 static bool reset_from_power;
 
@@ -44,14 +45,26 @@ void board_init(void) {
     gpio_default_para_init(&gpio_init_struct);
     gpio_init_struct.gpio_mode = GPIO_MODE_INPUT;
     gpio_init_struct.gpio_pull = GPIO_PULL_UP;
-    gpio_init_struct.gpio_pins = GPIO_PINS_12;
+    gpio_init_struct.gpio_pins = GPIO_PINS_10 | GPIO_PINS_11 | GPIO_PINS_12;
     gpio_init(GPIOB, &gpio_init_struct);
 
     gpio_init_struct.gpio_pull = GPIO_PULL_NONE;
     gpio_init_struct.gpio_pins = GPIO_PINS_0;
     gpio_init(GPIOA, &gpio_init_struct);
 
+    /* PB13 低电平开外设电源，上电先保持高电平关断，等进入 UF2 再打开 */
+    gpio_bits_set(GPIOB, GPIO_PINS_13);
+    gpio_init_struct.gpio_mode = GPIO_MODE_OUTPUT;
+    gpio_init_struct.gpio_out_type = GPIO_OUTPUT_OPEN_DRAIN;
+    gpio_init_struct.gpio_pull = GPIO_PULL_UP;
+    gpio_init_struct.gpio_pins = GPIO_PINS_13;
+    gpio_init(GPIOB, &gpio_init_struct);
+
     board_wdt_feed();
+}
+
+void board_peripheral_power_enable(void) {
+    gpio_bits_reset(GPIOB, GPIO_PINS_13);
 }
 
 void board_dfu_init(void) {
@@ -75,12 +88,28 @@ void board_delay_ms(uint32_t ms) {
     }
 }
 
+bool board_encoder_left_down(void) {
+    return gpio_input_data_bit_read(GPIOB, GPIO_PINS_11) == RESET;
+}
+
+bool board_encoder_right_down(void) {
+    return gpio_input_data_bit_read(GPIOB, GPIO_PINS_10) == RESET;
+}
+
 bool board_encoder_key_down(void) {
     return gpio_input_data_bit_read(GPIOB, GPIO_PINS_12) == RESET;
 }
 
 bool board_power_key_down(void) {
     return gpio_input_data_bit_read(GPIOA, GPIO_PINS_0) == SET;
+}
+
+bool board_usb_configured(void) {
+    return usb_configured;
+}
+
+void board_usb_set_configured(bool configured) {
+    usb_configured = configured;
 }
 
 void board_power_off(void) {

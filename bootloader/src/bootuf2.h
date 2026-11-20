@@ -219,6 +219,10 @@ uint32_t bootuf2_get_sector_count(void);
 
 bool bootuf2_is_write_done(void);
 
+uint32_t bootuf2_get_write_total(void);
+uint32_t bootuf2_get_write_done(void);
+void bootuf2_note_activity(void);
+
 void boot2uf2_flash_init(void);
 int bootuf2_flash_write(uint32_t address, const uint8_t *data, size_t size);
 

@@ -88,6 +88,7 @@ python tools\cthermal.py flash --backend usb
 ```
 
 进入 UF2 的三种方式：上位机 `AA 55 06` 命令、上电时长按滚轮中键约 1 秒、HardFault 等异常自动进入。
+进入后屏幕显示升级状态和三行菜单（滚轮选择、中键确认、电源键长按关机），正常启动不显示 Bootloader 画面。
 设备会枚举出名为 `C-THERMAL` 的 U 盘，也可以手动把 `thermal_camera.uf2` 拖进去升级。
 细节见 [bootloader/README.md](bootloader/README.md)。
 

@@ -77,13 +77,29 @@ void usbd_event_handler(uint8_t busid, uint8_t event) {
 
     switch (event) {
         case USBD_EVENT_CONFIGURED:
+            board_usb_set_configured(true);
             bootuf2_init();
             bootuf2_last_write_ms = board_millis();
+            break;
+
+        case USBD_EVENT_RESET:
+        case USBD_EVENT_DISCONNECTED:
+        case USBD_EVENT_DEINIT:
+        case USBD_EVENT_SUSPEND:
+            board_usb_set_configured(false);
+            break;
+
+        case USBD_EVENT_RESUME:
+            board_usb_set_configured(true);
             break;
 
         default:
             break;
     }
+}
+
+void bootuf2_note_activity(void) {
+    bootuf2_last_write_ms = board_millis();
 }
 
 void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t *block_size) {

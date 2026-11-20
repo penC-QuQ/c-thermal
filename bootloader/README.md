@@ -8,7 +8,7 @@
 
 | 区域 | 起始地址 | 大小 | 说明 |
 |---|---|---|---|
-| Bootloader | `0x08000000` | 64 KB (`0x10000`) | 本工程，实际占用约 18 KB |
+| Bootloader | `0x08000000` | 64 KB (`0x10000`) | 本工程，实际占用约 31 KB（含屏幕/按键 UI） |
 | App | `0x08010000` | 958 KB (`0xEF800`) | 主固件，`mdk_v5/thermal_camera.uvprojx` |
 | 设置区 | `0x080FF800` | 2 KB | `src/settings.c` 掉电保存，最后一个扇区 |
 
@@ -28,6 +28,15 @@ python tools\cthermal.py build --project all
 
 也可以直接用 Keil MDK 打开 `bootloader/mdk_v5/bootloader.uvprojx`。
 产物：`bootloader/mdk_v5/objects/bootloader.hex` / `.axf`。
+
+Bootloader 界面的 ASCII 字库已提交到仓库，正常编译不需要 Python。修改字号或字符集后重新生成：
+
+```powershell
+python tools\gen_boot_font.py
+```
+
+脚本从 `src/UI/NotoSansSC-Medium.otf` 生成 16 px、4bpp、比例宽度的可打印 ASCII
+（`0x20~0x7E`）到 `bootloader/src/boot_font.c/.h`。
 
 ## 首次烧录
 
@@ -53,6 +62,21 @@ Keil 下载只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会�
 
 另外 Bootloader 记录连续启动次数（BPR DT11）：App 启动后若没来得及调用 `boot_flag_mark_app_ok()` 就再次复位，
 计数会累加；超过 3 次后自动停在 UF2，避免 App 早期崩溃导致反复重启、无法升级。
+
+## 屏幕与按键
+
+- 只在进入 UF2 后初始化 320×240 ST7789（XMC 8 位并口、PA7 复位、TMR5_CH2/PA1 背光，MADCTL=0x60 横屏）；
+  正常启动保持现有快启动，不显示 Bootloader 画面。
+- 背光亮度从设置区 `0x080FF800` 的 `settings_t.brightness` 读取，限制在 100~1000，设置无效时回退 500。
+- 编码器：左右拨动选择菜单，中键确认；电源键短按取消临时提示，长按 2 秒关机。
+- 只在等待 USB、空闲、写入失败时显示三行菜单：
+  1. `Wait for update`：留在 UF2 等文件，取消 120 秒自动启动；主状态不变，副行右侧显示 `Auto start off`。
+  2. `Start firmware`：立即启动 App；App 无效、已开始写入或 Flash 出错时置灰不可确认。
+  3. `Power off`：关机。
+- 写入过程中菜单隐藏，只显示 `Updating...`、百分比、进度条和 `Do not unplug`；写完 800 ms 后自动复位。
+  只要已经开始写入，就禁止手动启动 App 和 120 秒空闲复位，避免启动写了一半的固件；电源长按仍可强制关机。
+- 屏幕初始化不读取 LCD ID，屏幕缺失或排线断开时 Bootloader 仍能正常枚举 U 盘完成升级。
+- Bootloader 画面无法用 App 的 `screen` 命令截图，只能人眼确认。
 
 ## 看门狗
 
@@ -84,7 +108,7 @@ python tools\cthermal.py flash --backend usb
 
 1. 让设备进入 UF2（上面三种方式任选）。
 2. 资源管理器出现 `C-THERMAL` 盘后，把 `thermal_camera.uf2` 拖到盘根目录。
-3. 拷贝完成后约 250 ms 设备自动复位并启动新 App；若 App 有效，UF2 模式下连续 120 秒没有任何写入也会自动回 App。
+3. 拷贝完成后约 800 ms 设备自动复位并启动新 App；若 App 有效，UF2 模式下连续 120 秒没有任何写入也会自动回 App。
 
 ## 卡死恢复
 

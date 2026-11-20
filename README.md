@@ -37,7 +37,7 @@
 ## 功能特性
 
 - UVC 免驱摄像头：支持模拟 USB 摄像头协议，电脑端免驱直连预览热成像画面。
-- USB 虚拟串口：枚举为免驱 CDC ACM 串口，固件日志同步从该端口输出，用串口工具打开即可查看（`python tools\cthermal.py monitor --vcp`）。
+- USB 虚拟串口：枚举为免驱 CDC ACM 串口，固件日志同步从该端口输出，用串口工具打开即可查看（`tools\cthermal.exe monitor --vcp`）。
 - 本地存储：支持 SD 卡存储，可保存高分辨率热成像图片。
 - 数据导出：支持 USB 连接，快速导出已存储的图像数据。
 - 实时温标：画面叠加实时温度色阶/图例，直观显示温度分布。
@@ -74,17 +74,20 @@ PCB/                  # PCB 设计文件
 固件分为两级：`0x08000000` 起 64 KB 的 UF2 Bootloader 和 `0x08010000` 起的 App。
 
 ```powershell
+# 若首次使用尚未生成 tools\cthermal.exe，先在仓库根目录构建一次（纯 Go，零 CGO）
+go build -C tools -o cthermal.exe ./cthermal
+
 # 编译（App / Bootloader / 两者）
-python tools\cthermal.py build --project app
-python tools\cthermal.py build --project bootloader
-python tools\cthermal.py build --project all
+tools\cthermal.exe build --project app
+tools\cthermal.exe build --project bootloader
+tools\cthermal.exe build --project all
 
 # 通过 USB UF2 升级 App（自动编译、生成 .uf2、触发重启并校验）
-python tools\cthermal.py flash --backend usb
+tools\cthermal.exe flash --backend usb
 
 # USB 升级失败时，改用 DAPLink 等可在 Keil 中使用的 SWD 烧录器
-python tools\cthermal.py flash --backend uv4 --project app
-python tools\cthermal.py flash --backend uv4 --project bootloader
+tools\cthermal.exe flash --backend uv4 --project app
+tools\cthermal.exe flash --backend uv4 --project bootloader
 ```
 
 进入 UF2 的三种方式：上位机 `AA 55 06` 命令、上电时长按滚轮中键约 1 秒、HardFault 等异常自动进入。

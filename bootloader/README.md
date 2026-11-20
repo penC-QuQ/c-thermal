@@ -25,10 +25,10 @@
 
 ```powershell
 # 只编译 Bootloader
-python tools\cthermal.py build --project bootloader
+tools\cthermal.exe build --project bootloader
 
 # 同时编译 Bootloader 与 App
-python tools\cthermal.py build --project all
+tools\cthermal.exe build --project all
 ```
 
 也可以直接用 Keil MDK 打开 `bootloader/mdk_v5/bootloader.uvprojx`。
@@ -48,8 +48,8 @@ python tools\gen_boot_font.py
 Bootloader 自身只能通过 SWD 更新（DAPLink 等可在 Keil 中使用的烧录器），不能用 UF2 给自己升级：
 
 ```powershell
-python tools\cthermal.py flash --backend uv4 --project bootloader
-python tools\cthermal.py flash --backend uv4 --project app
+tools\cthermal.exe flash --backend uv4 --project bootloader
+tools\cthermal.exe flash --backend uv4 --project app
 ```
 
 Keil 下载只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会互相覆盖。
@@ -60,7 +60,7 @@ Keil 下载只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会�
 ## 进入 UF2 的三种方式
 
 1. **上位机命令（推荐）**：App 收到 `AA 55 06 00`（EP `0x05`）后回 ACK，延时 50 ms 写 BPR 强制标志并复位，
-   下次启动直接进 UF2。`python tools\cthermal.py flash --backend usb` 会自动走这条路。
+   下次启动直接进 UF2。`tools\cthermal.exe flash --backend usb` 会自动走这条路。
 2. **上电长按滚轮中键**：PB12 低有效，上电/复位时按住约 1 秒（20 ms 消抖）强制进 UF2；中途松开则正常启动。
 3. **异常自动进入**：HardFault / MemManage / BusFault / UsageFault / FreeRTOS 栈溢出、以及任务心跳超时
    统一调用 `boot_flag_panic()`，写入 BPR 强制标志后 `NVIC_SystemReset()`，下次启动进 UF2，方便保留现场升级。
@@ -102,10 +102,10 @@ Keil 下载只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会�
 ### 自动（推荐）
 
 ```powershell
-python tools\cthermal.py flash --backend usb
+tools\cthermal.exe flash --backend usb
 ```
 
-流程：编译 App → `fromelf` 生成 `.bin` → `tools/uf2conv.py` 生成 `.uf2` → 通过 `AA 55 06` 让 App 重启进 UF2
+流程：编译 App → `fromelf` 生成 `.bin` → `internal/uf2`（也可手动 `tools\cthermal.exe uf2`）生成 `.uf2` → 通过 `AA 55 06` 让 App 重启进 UF2
 （如果 `C-THERMAL` 盘已经存在则直接使用）→ 等盘出现 → 拷贝 → 等 App 回来并 `ping` 成功。
 已有 `.uf2` 时可用 `--uf2 path\to\app.uf2` 跳过编译。
 

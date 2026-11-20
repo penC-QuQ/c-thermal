@@ -7,11 +7,12 @@ mdk_v5/*
 __pycache__/
 *.py[cod]
 
-# C-thermal 调试工具临时截屏
+# C-thermal 调试工具编译产物与临时截屏
+tools/*.exe
 /screen*.png
 tools/screen*.png
 
-# USB 抓包文件（tools/usbsniff.py 生成）
+# USB 抓包文件（tools/cthermal.exe sniff 生成）
 tools/usb_cap_*.pcap
 
 # 图标素材源（SVG/ICO 作图参考，不参与编译）

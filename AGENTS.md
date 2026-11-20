@@ -19,7 +19,7 @@
 - `library/`：第三方库与图像/热成像算法（`CherryUSB/`、`ff16/`、`mlx90640-library-master/`、`thermal_imagery/`、`image/`）
 - `drivers/`、`freertos/`、`lvgl/`：芯片固件库、RTOS 内核与 LVGL 源码（一般不改动）
 - `mdk_v5/`：Keil MDK 工程（`thermal_camera.uvprojx`）与编译输出
-- `tools/`：PC 端构建、烧录与自动化测试工具（`cthermal.py` CLI、`cthermal_sdk.py` WinUSB SDK、`usbsniff.py` USB 抓包解码）；细节见 `tools/AGENTS.md`
+- `tools/`：PC 端纯 Go 构建、烧录、串口监听、抓包解码与 USB 联机调试工具（`cthermal/`、`internal/`），编译为 `tools/cthermal.exe`；细节见 `tools/AGENTS.md`
 
 ## 代码风格（基于现有代码）
 
@@ -42,6 +42,6 @@
 ## 构建与测试
 
 - **写完自测**：完成代码编写或修改后，必须自行编译（确保 `0 Error(s), 0 Warning(s)`）、烧录到设备并通过联机工具/串口进行实际测试验证。
-- **构建方式**：使用 Keil MDK-ARM v5（ARM Compiler V6.23）打开 `mdk_v5/thermal_camera.uvprojx` 编译，或执行 `python tools\cthermal.py build`（也可直接调用 `UV4.exe -b mdk_v5\thermal_camera.uvprojx -j0 -o mdk_v5\build_log.txt`）。
+- **构建方式**：使用 Keil MDK-ARM v5（ARM Compiler V6.23）打开 `mdk_v5/thermal_camera.uvprojx` 编译，或执行 `tools\cthermal.exe build`（无 exe 时可先 `go build -C tools -o cthermal.exe ./cthermal` 或直接 `go run -C tools ./cthermal build`；也可调用 `UV4.exe -b mdk_v5\thermal_camera.uvprojx -j0 -o mdk_v5\build_log.txt`）。
 - **验证标准**：查看 `mdk_v5/build_log.txt`（或 `build` 摘要），确保输出 `0 Error(s), 0 Warning(s)`。
 - **烧录与联机测试**：本项目为嵌入式固件（AT32F435），无本地单元测试套件。烧录先试 USB、失败再用烧录器，编译/烧录/串口监听/联机测试的命令与参数见 `tools/AGENTS.md`。临时截屏建议命名为 `screen*.png` 或 `tools/screen*.png`（已在 `.gitignore` 中忽略）。

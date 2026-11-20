@@ -11,6 +11,7 @@
  *********************/
 #include "lv_port_disp.h"
 #include "xmc_lcd.h"
+#include "log.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "event_groups.h"
@@ -35,6 +36,8 @@
 
 #define BYTE_PER_PIXEL (LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_RGB565)) /*will be 2 for RGB565 */
 
+#define DISP_FLUSH_TIMEOUT_MS   50
+
 /**********************
  *      TYPEDEFS
  **********************/
@@ -53,6 +56,9 @@ static void disp_flush_wait_cb(lv_display_t * disp);
  *  STATIC VARIABLES
  **********************/
 lv_display_t * disp;
+
+// DMA 传输完成标志，由 DMA1_Channel1_IRQHandler 置位
+volatile bool lcd_dma_done = true;
 
 /**********************
  *      MACROS
@@ -147,6 +153,8 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
         
         dma_channel_enable(DMA1_CHANNEL1, FALSE);
         dma_interrupt_enable(DMA1_CHANNEL1,DMA_FDT_INT,FALSE);
+        dma_flag_clear(DMA1_FDT1_FLAG);
+        lcd_dma_done = false;
         /* dma1 channel1 配置 */
         dma_init_struct.buffer_size = (area->x2-area->x1+1)*(area->y2-area->y1+1)*2;
         dma_init_struct.direction = DMA_DIR_MEMORY_TO_MEMORY;
@@ -178,7 +186,16 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
 static void disp_flush_wait_cb(lv_display_t * disp)
 {
     (void)disp;
-    vTaskDelay(1);
+
+    // DMA 中断丢失时不能永久卡住 LVGL 任务，超时后放弃本次等待
+    TickType_t start = xTaskGetTickCount();
+    while(!lcd_dma_done) {
+        if((xTaskGetTickCount() - start) >= pdMS_TO_TICKS(DISP_FLUSH_TIMEOUT_MS)) {
+            log_error("LCD DMA 传输超时\r\n");
+            break;
+        }
+        vTaskDelay(1);
+    }
 }
 
 #else /*Enable this file at the top*/

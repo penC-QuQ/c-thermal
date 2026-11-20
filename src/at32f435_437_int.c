@@ -30,6 +30,7 @@
 #include "rtc.h"
 #include "main.h"
 #include "boot_flag.h"
+#include <stdbool.h>
 
 /** @addtogroup AT32F435_periph_examples
   * @{
@@ -135,7 +136,9 @@ void DMA1_Channel1_IRQHandler(void)
   if(dma_interrupt_flag_get(DMA1_FDT1_FLAG) != RESET)
   {
     extern lv_display_t * disp;
+    extern volatile bool lcd_dma_done;
     lv_display_flush_ready(disp);
+    lcd_dma_done = true;
     dma_flag_clear(DMA1_FDT1_FLAG);
   }
 }

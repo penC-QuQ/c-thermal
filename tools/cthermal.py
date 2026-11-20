@@ -874,28 +874,41 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
     """打开实时预览窗口（优先 OpenCV cv2，其次 Tkinter）。"""
     try:
         import cv2  # type: ignore
+        import numpy as np  # type: ignore
         use_cv2 = True
     except ImportError:
         use_cv2 = False
 
     if use_cv2:
         print("[preview] 使用 OpenCV 实时预览窗口。按 ESC 或 q 退出，方向键/回车/空格直接映射为设备按键。")
+        print("[preview] 受 USB 全速带宽限制，320x240 原始画面通常 5~7 fps。")
         cv2.namedWindow("C-thermal Live", cv2.WINDOW_NORMAL)
         cv2.resizeWindow("C-thermal Live", 640, 480)
-        interval_s = 1.0 / max(1.0, fps_limit)
+        interval_s = 0.0 if fps_limit <= 0 else 1.0 / max(1.0, fps_limit)
         consecutive_errors = 0
+        fps_frames = 0
+        fps_t0 = time.time()
 
         try:
             while True:
                 t_start = time.time()
                 try:
-                    rgb_bytes = client.get_screen_rgb()
+                    frame_bgr = client.get_screen_array(bgr=True)
+                    if frame_bgr is None:
+                        rgb_bytes = client.get_screen_rgb()
+                        frame_np = np.frombuffer(rgb_bytes, dtype=np.uint8).reshape((240, 320, 3))
+                        frame_bgr = cv2.cvtColor(frame_np, cv2.COLOR_RGB2BGR)
                     consecutive_errors = 0
-                    import numpy as np
-                    frame_np = np.frombuffer(rgb_bytes, dtype=np.uint8).reshape((240, 320, 3))
-                    frame_bgr = cv2.cvtColor(frame_np, cv2.COLOR_RGB2BGR)
                     frame_big = cv2.resize(frame_bgr, (640, 480), interpolation=cv2.INTER_NEAREST)
                     cv2.imshow("C-thermal Live", frame_big)
+
+                    fps_frames += 1
+                    now = time.time()
+                    if now - fps_t0 >= 1.0:
+                        fps_value = fps_frames / (now - fps_t0)
+                        cv2.setWindowTitle("C-thermal Live", f"C-thermal Live  {fps_value:.1f} fps")
+                        fps_frames = 0
+                        fps_t0 = now
                 except Exception as exc:
                     consecutive_errors += 1
                     eprint(f"[warn] 屏幕读取异常 ({consecutive_errors}/5): {exc}")
@@ -905,14 +918,21 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
                     if consecutive_errors >= 2:
                         client.close()
                         time.sleep(0.1)
-                        client.open()
+                        if not client.open():
+                            raise RuntimeError("重新打开设备失败。")
                     else:
                         time.sleep(0.05)
 
                 key = cv2.waitKey(1) & 0xFF
                 if key == 27 or key == ord('q'):
                     break
-                elif key == 81 or key == ord('a'):
+                try:
+                    window_visible = cv2.getWindowProperty("C-thermal Live", cv2.WND_PROP_VISIBLE) >= 1
+                except cv2.error:
+                    window_visible = False
+                if not window_visible:
+                    break
+                if key == 81 or key == ord('a'):
                     client.press_key("left", 1, 60, 0)
                 elif key == 83 or key == ord('d'):
                     client.press_key("right", 1, 60, 0)
@@ -921,9 +941,10 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
                 elif key == 32 or key == ord('s'):
                     client.press_key("power", 1, 60, 0)
 
-                elapsed = time.time() - t_start
-                if elapsed < interval_s:
-                    time.sleep(interval_s - elapsed)
+                if interval_s > 0:
+                    elapsed = time.time() - t_start
+                    if elapsed < interval_s:
+                        time.sleep(interval_s - elapsed)
         except KeyboardInterrupt:
             pass
         finally:
@@ -932,7 +953,7 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
     else:
         try:
             import tkinter as tk
-            from PIL import ImageTk
+            from PIL import Image, ImageTk
         except ImportError:
             eprint("[错误] 实时预览需要安装 OpenCV (`pip install opencv-python`) 或 Pillow/Tkinter。")
             return 2
@@ -942,6 +963,7 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
         root.title("C-thermal Live Preview")
         canvas = tk.Canvas(root, width=640, height=480)
         canvas.pack()
+        canvas_image = canvas.create_image(0, 0, anchor=tk.NW)
 
         def on_key_press(event):
             if event.keysym in ("Left", "a"):
@@ -955,6 +977,9 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
 
         root.bind("<Key>", on_key_press)
         running = True
+        consecutive_errors = 0
+        fps_frames = 0
+        fps_t0 = time.time()
 
         def on_close():
             nonlocal running
@@ -964,18 +989,33 @@ def run_live_preview(client: CThermalClient, fps_limit: float) -> int:
         root.protocol("WM_DELETE_WINDOW", on_close)
 
         def update_loop():
+            nonlocal consecutive_errors, fps_frames, fps_t0
             if not running:
                 return
             try:
                 img = client.get_screen_image()
                 if img:
-                    img_big = img.resize((640, 480))
+                    img_big = img.resize((640, 480), Image.NEAREST)
                     photo = ImageTk.PhotoImage(img_big)
-                    canvas.create_image(0, 0, anchor=tk.NW, image=photo)
+                    canvas.itemconfigure(canvas_image, image=photo)
                     canvas.image = photo  # type: ignore
-            except Exception:
-                pass
-            root.after(200, update_loop)
+
+                    consecutive_errors = 0
+                    fps_frames += 1
+                    now = time.time()
+                    if now - fps_t0 >= 1.0:
+                        root.title(f"C-thermal Live Preview  {fps_frames / (now - fps_t0):.1f} fps")
+                        fps_frames = 0
+                        fps_t0 = now
+            except Exception as exc:
+                consecutive_errors += 1
+                eprint(f"[warn] 屏幕读取异常 ({consecutive_errors}/3): {exc}")
+                if consecutive_errors >= 3:
+                    consecutive_errors = 0
+                    client.close()
+                    time.sleep(0.1)
+                    client.open()
+            root.after(1, update_loop)
 
         root.after(100, update_loop)
         root.mainloop()
@@ -1187,7 +1227,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_screen = subparsers.add_parser("screen", help="通过 USB WinUSB 获取设备屏幕截图、ASCII 预览或实时交互窗口")
     p_screen.add_argument("-o", "--output", default="screen.png", help="保存截图路径 (默认: screen.png)")
     p_screen.add_argument("--view", "--live", action="store_true", help="打开实时屏幕预览与键盘映射窗口")
-    p_screen.add_argument("--fps", type=float, default=15.0, help="实时预览限制帧率 (默认: 15.0)")
+    p_screen.add_argument("--fps", type=float, default=0.0, help="实时预览限速，0 表示不限速 (默认: 0)")
     p_screen.add_argument("--ascii", action="store_true", help="在终端用 ANSI 半块字符打印缩略屏幕画面")
     p_screen.set_defaults(func=cmd_screen)
 

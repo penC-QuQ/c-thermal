@@ -45,4 +45,5 @@
 - 抓出的 pcap 默认落在 `tools/usb_cap_<时间戳>.pcap`（已在 `.gitignore` 中忽略）；单次可能几十 MB 以上，用完及时清理。
 - 设备是复合设备（UVC + Mass Storage + WinUSB），同一 USB 地址上的 31 字节 OUT / 13 字节 IN 是 U 盘的 CBW/CSW，不是固件协议，解码时已按端点过滤。
 - 抓包进程经提权启动后，普通 shell 的 `Stop-Process` / `taskkill` 会 Access denied；`usbsniff.py` 内部负责收尾，手工抓包时需用同样的提权上下文终止。
+- 截屏传输（`0x86`）中途强杀上位机进程或拔线，固件可能卡在 `thermal_data_tx_busy=true`，之后所有 `SCREEN_READ` 都返回 `status=1`（每次约 100 ms 超时）。恢复办法：重新插拔，或用管理员 PowerShell 执行 `pnputil /restart-device` 重启该 USB 设备。
 - 临时截屏命名为 `screen*.png`，放在 `tools/` 下（已被 `.gitignore` 忽略）；`usb_cap_*.pcap` 同理。

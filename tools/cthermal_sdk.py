@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import array
 import ctypes
 import ctypes.wintypes as wt
 import struct
@@ -62,6 +63,50 @@ LANGUAGE_NAME_MAP = {
     "en": 0, "english": 0, "0": 0,
     "zh": 1, "zh_cn": 1, "cn": 1, "chinese": 1, "1": 1,
 }
+
+
+def _rgb565_be_to_array(raw: bytes, bgr: bool = False) -> Any:
+    """把大端 RGB565 帧转换为 (240, 320, 3) uint8 数组；未安装 numpy 时返回 None。"""
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+
+    need = 320 * 240 * 2
+    if len(raw) < need:
+        raise ValueError(f"屏幕数据长度不足: {len(raw)} < {need}")
+
+    b = np.frombuffer(raw[:need], dtype=np.uint8)
+    val = ((b[0::2].astype(np.uint16) << 8) | b[1::2]).reshape((240, 320))
+    out = np.empty((240, 320, 3), dtype=np.uint8)
+    if bgr:
+        out[..., 0] = (val & 0x1F) * 255 // 31
+        out[..., 1] = ((val >> 5) & 0x3F) * 255 // 63
+        out[..., 2] = ((val >> 11) & 0x1F) * 255 // 31
+    else:
+        out[..., 0] = ((val >> 11) & 0x1F) * 255 // 31
+        out[..., 1] = ((val >> 5) & 0x3F) * 255 // 63
+        out[..., 2] = (val & 0x1F) * 255 // 31
+    return out
+
+
+def _rgb565_be_to_rgb_bytes(raw: bytes) -> bytes:
+    """纯 Python 兜底：把大端 RGB565 帧转换为 RGB888 字节流。"""
+    need = 320 * 240 * 2
+    if len(raw) < need:
+        raise ValueError(f"屏幕数据长度不足: {len(raw)} < {need}")
+
+    out = bytearray(320 * 240 * 3)
+    idx_in = 0
+    idx_out = 0
+    for _ in range(320 * 240):
+        val = (raw[idx_in] << 8) | raw[idx_in + 1]
+        idx_in += 2
+        out[idx_out] = ((val >> 11) & 0x1F) * 255 // 31
+        out[idx_out + 1] = ((val >> 5) & 0x3F) * 255 // 63
+        out[idx_out + 2] = (val & 0x1F) * 255 // 31
+        idx_out += 3
+    return bytes(out)
 
 
 class GUID(ctypes.Structure):
@@ -221,39 +266,56 @@ class WinUSBTransport:
         if self.winusb is None:
             return False
 
+        # 已经打开时直接返回，避免重复 open 把上一份句柄顶掉
+        if getattr(self.winusb_handle, "value", None):
+            return True
+
         self._stop_session()
 
-        path = self.find_device_path()
-        if not path:
-            return False
+        # 上一次进程刚退出时设备偶尔还会忙一下，这里给一次短重试
+        for attempt in range(2):
+            path = self.find_device_path()
+            if not path:
+                if attempt == 0:
+                    time.sleep(0.2)
+                    continue
+                return False
 
-        self.handle = self.kernel32.CreateFileW(
-            path,
-            wt.DWORD(0x80000000 | 0x40000000),  # GENERIC_READ | GENERIC_WRITE
-            wt.DWORD(1 | 2),  # FILE_SHARE_READ | FILE_SHARE_WRITE
-            None,
-            wt.DWORD(3),  # OPEN_EXISTING
-            wt.DWORD(0x40000000),  # FILE_FLAG_OVERLAPPED
-            None,
-        )
-        if self.handle == INVALID_HANDLE_VALUE:
-            return False
-
-        if not self.winusb.WinUsb_Initialize(self.handle, ctypes.byref(self.winusb_handle)):
-            self.close()
-            return False
-
-        for ep in (0x05, 0x85, 0x86):
-            self.winusb.WinUsb_FlushPipe(self.winusb_handle, wt.BYTE(ep))
-
-        timeout_val = wt.DWORD(2000)
-        for ep in (0x05, 0x85, 0x86):
-            self.winusb.WinUsb_SetPipePolicy(
-                self.winusb_handle, wt.BYTE(ep), wt.ULONG(0x03), wt.ULONG(4), ctypes.byref(timeout_val)
+            self.handle = self.kernel32.CreateFileW(
+                path,
+                wt.DWORD(0x80000000 | 0x40000000),  # GENERIC_READ | GENERIC_WRITE
+                wt.DWORD(1 | 2),  # FILE_SHARE_READ | FILE_SHARE_WRITE
+                None,
+                wt.DWORD(3),  # OPEN_EXISTING
+                wt.DWORD(0x40000000),  # FILE_FLAG_OVERLAPPED
+                None,
             )
+            if self.handle == INVALID_HANDLE_VALUE:
+                if attempt == 0:
+                    time.sleep(0.2)
+                    continue
+                return False
 
-        self._start_session()
-        return True
+            if not self.winusb.WinUsb_Initialize(self.handle, ctypes.byref(self.winusb_handle)):
+                self.close()
+                if attempt == 0:
+                    time.sleep(0.2)
+                    continue
+                return False
+
+            for ep in (0x05, 0x85, 0x86):
+                self.winusb.WinUsb_FlushPipe(self.winusb_handle, wt.BYTE(ep))
+
+            timeout_val = wt.DWORD(2000)
+            for ep in (0x05, 0x85, 0x86):
+                self.winusb.WinUsb_SetPipePolicy(
+                    self.winusb_handle, wt.BYTE(ep), wt.ULONG(0x03), wt.ULONG(4), ctypes.byref(timeout_val)
+                )
+
+            self._start_session()
+            return True
+
+        return False
 
     def control_write(self, request: int, value: int = 0, index: int = 0,
                       request_type: int = VENDOR_REQUEST_DEVICE_OUT) -> bool:
@@ -476,7 +538,13 @@ class CThermalClient:
                 else:
                     resp = self.transport.read_pipe(0x85, 64)
                     if len(resp) < 8 or resp[0] != 0xAA or resp[1] != 0x55 or resp[2] != 0x05 or resp[3] != 0:
-                        last_err_msg = f"SCREEN_READ 响应异常 (offset={offset}, resp_len={len(resp)}, winerr={self.transport.last_error})。"
+                        status = resp[3] if len(resp) >= 4 else -1
+                        last_err_msg = (
+                            f"SCREEN_READ 响应异常 (offset={offset}, resp_len={len(resp)}, status={status}, "
+                            f"winerr={self.transport.last_error})。"
+                        )
+                        if status == 1:
+                            last_err_msg += "固件截屏忙或上一次传输未完成，必要时重新插拔设备。"
                     else:
                         actual_len = struct.unpack("<I", resp[4:8])[0]
                         if actual_len != length:
@@ -500,25 +568,17 @@ class CThermalClient:
             offset += length
         return bytes(full_data)
 
+    def get_screen_array(self, bgr: bool = False) -> Any:
+        """返回 (240, 320, 3) 的 numpy 数组；未安装 numpy 时返回 None。"""
+        return _rgb565_be_to_array(self.get_screen_raw(), bgr=bgr)
+
     def get_screen_rgb(self) -> bytes:
         """将原始 RGB565 转换为 320x240 标准 RGB888 字节流 (230400 字节)。"""
         raw = self.get_screen_raw()
-        out = bytearray(320 * 240 * 3)
-        idx_in = 0
-        idx_out = 0
-        for _ in range(320 * 240):
-            b0 = raw[idx_in]
-            b1 = raw[idx_in + 1]
-            idx_in += 2
-            val = (b0 << 8) | b1
-            r = ((val >> 11) & 0x1F) * 255 // 31
-            g = ((val >> 5) & 0x3F) * 255 // 63
-            b = (val & 0x1F) * 255 // 31
-            out[idx_out] = r
-            out[idx_out + 1] = g
-            out[idx_out + 2] = b
-            idx_out += 3
-        return bytes(out)
+        arr = _rgb565_be_to_array(raw)
+        if arr is not None:
+            return arr.tobytes()
+        return _rgb565_be_to_rgb_bytes(raw)
 
     def get_screen_image(self) -> Any:
         """返回 PIL.Image.Image 对象 (320x240 RGB)。"""
@@ -526,8 +586,17 @@ class CThermalClient:
             from PIL import Image  # type: ignore
         except ImportError:
             raise ImportError("未安装 Pillow 库，无法生成 PIL.Image。请执行: pip install Pillow")
-        rgb_bytes = self.get_screen_rgb()
-        return Image.frombytes("RGB", (320, 240), rgb_bytes)
+
+        need = 320 * 240 * 2
+        raw = self.get_screen_raw()
+        if len(raw) < need:
+            raise ValueError(f"屏幕数据长度不足: {len(raw)} < {need}")
+
+        # 设备发来的是大端 RGB565；PIL 的 BGR;16 只认小端，先按 16 位整体换字节序
+        pixels = array.array("H")
+        pixels.frombytes(raw[:need])
+        pixels.byteswap()
+        return Image.frombytes("RGB", (320, 240), pixels.tobytes(), "raw", "BGR;16", 0, 1)
 
     def save_screenshot(self, path: str | Path) -> bool:
         """保存屏幕截图到 PNG/BMP 文件。"""

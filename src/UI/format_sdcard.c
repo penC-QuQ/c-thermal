@@ -16,7 +16,7 @@ void show_format_SDcard_dialog() {
 static void format_sdcard() {
     log_info("确认格式化SD卡\r\n");
 
-    snackbar_show(i18n_get(I18N_STR_FORMATTING), 0);
+    snackbar_show_loading(i18n_get(I18N_STR_FORMATTING));
     task_sd_request_format();
 }
 

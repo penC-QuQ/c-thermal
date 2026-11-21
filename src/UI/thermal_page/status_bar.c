@@ -15,6 +15,23 @@
 #define STATUS_BAR_PAD_HOR        8
 #define STATUS_BAR_PAD_VER        2
 
+/* 灵动岛通知面板的几何与节奏：消息行在分割线下方，面板底部留 6px */
+#define STATUS_BAR_NOTIFY_EDGE_PAD         14
+#define STATUS_BAR_NOTIFY_BOTTOM_PAD       6
+#define STATUS_BAR_NOTIFY_SPINNER_SIZE     12
+#define STATUS_BAR_NOTIFY_SPINNER_GAP      6
+#define STATUS_BAR_NOTIFY_ROW_SHIFT        6
+#define STATUS_BAR_NOTIFY_FADE_DURATION    170U
+#define STATUS_BAR_NOTIFY_FADE_DELAY       170U
+#define STATUS_BAR_NOTIFY_TEXT_HIDE        90U
+#define STATUS_BAR_NOTIFY_CLOSE_TOTAL      320U
+#define STATUS_BAR_NOTIFY_RETRY_INTERVAL   400U
+#define STATUS_BAR_NOTIFY_DEFAULT_DURATION 2400U
+#define STATUS_BAR_NOTIFY_MIN_DURATION     1500U
+#define STATUS_BAR_NOTIFY_MAX_DURATION     8000U
+#define STATUS_BAR_NOTIFY_EXPAND_EXTRA     350U
+#define STATUS_BAR_NOTIFY_PENDING_SIZE     128
+
 LV_FONT_DECLARE(ui_font_mono_14);
 
 static void init_styles();
@@ -41,7 +58,24 @@ static void anim_icon_opa_cb(void * var, int32_t v);
 static void anim_icon_hide_completed_cb(lv_anim_t * a);
 static void anim_icon_x_cb(void * var, int32_t v);
 static void anim_text_opa_cb(void * var, int32_t v);
+static void anim_notify_text_opa_cb(void * var, int32_t v);
+static void anim_row_y_cb(void * var, int32_t v);
 static void start_enter_anim(void);
+static void start_text_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                                const struct bezier * bz);
+static void start_y_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                         const struct bezier * bz);
+static void status_bar_notify_show_internal(const char *text, uint32_t duration_ms, bool loading);
+static int32_t notify_apply_content(const char *text, bool loading);
+static void notify_start_expand_anim(int32_t target_height);
+static void notify_start_collapse(void);
+static void notify_destroy_row(void);
+static void notify_stop_timers(void);
+static void notify_stop_hide_timer(void);
+static void notify_stop_teardown_timer(void);
+static void notify_hide_timer_cb(lv_timer_t * t);
+static void notify_teardown_timer_cb(lv_timer_t * t);
+static void notify_retry_timer_cb(lv_timer_t * t);
 
 static lv_style_t bar_style;
 static lv_style_t battery_text_style;
@@ -62,6 +96,21 @@ static bool is_usb_connected = false;
 static bool is_menu_open = false;
 /* USB 图标当前相对内容区左边的偏移，供让位/归位动画做起点 */
 static int32_t usb_x_offset = 0;
+
+/* 灵动岛通知：消息行挂在状态栏里，同一时刻只存在一份 */
+static lv_obj_t * notify_row = NULL;
+static lv_obj_t * notify_label = NULL;
+static lv_obj_t * notify_spinner = NULL;
+static lv_timer_t * notify_hide_timer = NULL;
+static lv_timer_t * notify_teardown_timer = NULL;
+static lv_timer_t * notify_retry_timer = NULL;
+static bool is_notify_open = false;
+static bool notify_is_loading = false;
+static char notify_pending_text[STATUS_BAR_NOTIFY_PENDING_SIZE];
+static uint32_t notify_pending_duration = 0;
+static bool notify_pending_loading = false;
+
+static const struct bezier notify_fade_bezier = STATUS_BAR_BEZIER_F(0.00f, 0.00f, 0.20f, 1.00f);
 
 static status_bar_anim_config_t anim_config = {
     .enter_bezier              = STATUS_BAR_ENTER_BEZIER_DEFAULT,
@@ -235,7 +284,7 @@ static int32_t calc_bar_width(bool with_sd, bool with_usb) {
 }
 
 static void update_bar_width_immediate(void) {
-    if (bar == NULL || is_menu_open) return;
+    if (bar == NULL || is_menu_open || is_notify_open) return;
     int32_t target_w = calc_bar_width(is_sd_inserted, is_usb_connected);
     if (target_w > 0) {
         lv_obj_set_width(bar, target_w);
@@ -326,7 +375,7 @@ static void start_width_anim(int32_t to, uint32_t duration, uint32_t delay, bool
     lv_anim_set_duration(&width_anim, duration);
     lv_anim_set_delay(&width_anim, delay);
     if (expand) {
-        if (is_menu_open) {
+        if (is_menu_open || is_notify_open) {
             anim_path_bezier3_create(&width_anim,
                                      anim_config.menu_open_bezier.x1, anim_config.menu_open_bezier.y1,
                                      anim_config.menu_open_bezier.x2, anim_config.menu_open_bezier.y2);
@@ -498,8 +547,8 @@ static void refresh_icons(lv_obj_t *ico, bool show) {
     target_w = calc_bar_width(is_sd_inserted, is_usb_connected);
 
     start_icon_fade(ico, show);
-    /* 菜单展开中不叠加宽度动画：收起动画结束时按最新图标状态重新对齐 */
-    if (!is_menu_open) {
+    /* 菜单/通知展开中不叠加宽度动画：收起动画结束时按最新图标状态重新对齐 */
+    if (!is_menu_open && !is_notify_open) {
         start_width_anim(target_w, duration, delay, show);
     }
     start_usb_x_anim(usb_icon_offset(), duration, delay, show);
@@ -586,9 +635,258 @@ void status_bar_set_visible(bool visible) {
     }
 }
 
+static void notify_stop_hide_timer(void) {
+    if (notify_hide_timer != NULL) {
+        lv_timer_delete(notify_hide_timer);
+        notify_hide_timer = NULL;
+    }
+}
+
+static void notify_stop_teardown_timer(void) {
+    if (notify_teardown_timer != NULL) {
+        lv_timer_delete(notify_teardown_timer);
+        notify_teardown_timer = NULL;
+    }
+}
+
+static void notify_stop_timers(void) {
+    notify_stop_hide_timer();
+    notify_stop_teardown_timer();
+    if (notify_retry_timer != NULL) {
+        lv_timer_delete(notify_retry_timer);
+        notify_retry_timer = NULL;
+    }
+}
+
+/* 通知行是 bar 的子对象，删行时 label/spinner 一起释放 */
+static void notify_destroy_row(void) {
+    notify_label = NULL;
+    notify_spinner = NULL;
+    if (notify_row != NULL) {
+        lv_obj_delete(notify_row);
+        notify_row = NULL;
+    }
+}
+
+/* 建/更新消息行：按文本实测宽度决定单行还是换行，返回内容行高 */
+static int32_t notify_apply_content(const char *text, bool loading) {
+    lv_point_t size;
+    int32_t avail_w;
+    int32_t label_w;
+    int32_t row_h;
+
+    if (bar == NULL || text == NULL) return 0;
+
+    if (notify_row == NULL) {
+        notify_row = lv_obj_create(bar);
+        lv_obj_null_on_delete(&notify_row);
+        lv_obj_remove_style_all(notify_row);
+        lv_obj_remove_flag(notify_row, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(notify_row, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_width(notify_row, lv_pct(100));
+        lv_obj_align(notify_row, LV_ALIGN_TOP_MID, 0, STATUS_BAR_MENU_TOP);
+        lv_obj_set_layout(notify_row, LV_LAYOUT_FLEX);
+        lv_obj_set_flex_flow(notify_row, LV_FLEX_FLOW_ROW);
+        lv_obj_set_flex_align(notify_row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_set_style_pad_hor(notify_row, STATUS_BAR_NOTIFY_EDGE_PAD, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_column(notify_row, STATUS_BAR_NOTIFY_SPINNER_GAP, LV_STATE_DEFAULT);
+    }
+
+    if (loading && notify_spinner == NULL) {
+        notify_spinner = lv_spinner_create(notify_row);
+        lv_obj_null_on_delete(&notify_spinner);
+        lv_obj_remove_flag(notify_spinner, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(notify_spinner, STATUS_BAR_NOTIFY_SPINNER_SIZE, STATUS_BAR_NOTIFY_SPINNER_SIZE);
+        lv_obj_set_style_pad_all(notify_spinner, 0, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_opa(notify_spinner, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        lv_obj_set_style_arc_width(notify_spinner, 0, LV_PART_MAIN);
+        lv_obj_set_style_arc_opa(notify_spinner, LV_OPA_TRANSP, LV_PART_MAIN);
+        lv_obj_set_style_arc_width(notify_spinner, 2, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_color(notify_spinner, lv_color_hex(UI_COLOR_ACCENT), LV_PART_INDICATOR);
+        lv_obj_move_to_index(notify_spinner, 0);
+    } else if (!loading && notify_spinner != NULL) {
+        lv_obj_delete(notify_spinner);
+        notify_spinner = NULL;
+    }
+
+    if (notify_label == NULL) {
+        notify_label = lv_label_create(notify_row);
+        lv_obj_null_on_delete(&notify_label);
+        lv_obj_set_style_text_font(notify_label, LV_FONT_DEFAULT, LV_STATE_DEFAULT);
+        lv_obj_set_style_text_color(notify_label, lv_color_hex(UI_COLOR_TEXT), LV_STATE_DEFAULT);
+        lv_obj_set_style_text_align(notify_label, LV_TEXT_ALIGN_CENTER, LV_STATE_DEFAULT);
+        lv_obj_set_style_text_opa(notify_label, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        lv_obj_set_style_translate_y(notify_row, STATUS_BAR_NOTIFY_ROW_SHIFT, LV_STATE_DEFAULT);
+        lv_label_set_long_mode(notify_label, LV_LABEL_LONG_WRAP);
+    }
+    lv_label_set_text(notify_label, text);
+
+    avail_w = STATUS_BAR_EXPANDED_WIDTH - STATUS_BAR_NOTIFY_EDGE_PAD * 2;
+    if (loading) {
+        avail_w -= STATUS_BAR_NOTIFY_SPINNER_SIZE + STATUS_BAR_NOTIFY_SPINNER_GAP;
+    }
+
+    lv_text_get_size(&size, text, LV_FONT_DEFAULT, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    label_w = (size.x <= avail_w) ? size.x : avail_w;
+    if (label_w < 1) label_w = 1;
+    lv_obj_set_width(notify_label, label_w);
+
+    lv_text_get_size(&size, text, LV_FONT_DEFAULT, 0, 0, label_w, LV_TEXT_FLAG_NONE);
+    row_h = LV_MAX(size.y, STATUS_BAR_MENU_ITEM_HEIGHT);
+    lv_obj_set_height(notify_row, row_h);
+    lv_obj_align(notify_row, LV_ALIGN_TOP_MID, 0, STATUS_BAR_MENU_TOP);
+
+    return row_h;
+}
+
+/* 灵动岛展开：宽度/高度/分割线与菜单同一套曲线，消息行随后淡入并归位 */
+static void notify_start_expand_anim(int32_t target_height) {
+    int32_t text_opa;
+    int32_t translate_y;
+
+    if (bar == NULL) return;
+
+    text_opa = (notify_label != NULL) ? (int32_t)lv_obj_get_style_text_opa(notify_label, LV_STATE_DEFAULT)
+                                      : LV_OPA_TRANSP;
+    translate_y = (notify_row != NULL) ? lv_obj_get_style_translate_y(notify_row, LV_STATE_DEFAULT)
+                                       : STATUS_BAR_NOTIFY_ROW_SHIFT;
+
+    start_width_anim(STATUS_BAR_EXPANDED_WIDTH,
+                     anim_config.menu_open_width_duration_ms,
+                     anim_config.menu_open_width_delay_ms, true);
+    start_height_anim(lv_obj_get_height(bar), target_height,
+                      anim_config.menu_open_height_duration_ms,
+                      anim_config.menu_open_height_delay_ms, true);
+    start_divider_anim(STATUS_BAR_DIVIDER_WIDTH,
+                       anim_config.menu_divider_duration_ms,
+                       anim_config.menu_divider_delay_ms, true);
+    start_text_opa_anim(notify_label, text_opa, LV_OPA_COVER,
+                        STATUS_BAR_NOTIFY_FADE_DURATION, STATUS_BAR_NOTIFY_FADE_DELAY, &notify_fade_bezier);
+    start_y_anim(notify_row, translate_y, 0,
+                 STATUS_BAR_NOTIFY_FADE_DURATION, STATUS_BAR_NOTIFY_FADE_DELAY, &notify_fade_bezier);
+}
+
+/* 收起回胶囊：先淡出文字，面板缩回后用定时器收尾 */
+static void notify_start_collapse(void) {
+    int32_t text_opa;
+
+    if (bar == NULL || !is_notify_open) return;
+
+    notify_stop_hide_timer();
+
+    text_opa = (notify_label != NULL) ? (int32_t)lv_obj_get_style_text_opa(notify_label, LV_STATE_DEFAULT)
+                                      : LV_OPA_TRANSP;
+    start_text_opa_anim(notify_label, text_opa, LV_OPA_TRANSP,
+                        STATUS_BAR_NOTIFY_TEXT_HIDE, 0, &anim_config.menu_close_bezier);
+    start_divider_anim(0, anim_config.menu_divider_duration_ms, 0, false);
+    start_height_anim(lv_obj_get_height(bar), STATUS_BAR_COLLAPSED_HEIGHT,
+                      anim_config.menu_close_height_duration_ms,
+                      anim_config.menu_close_height_delay_ms, false);
+    start_width_anim(calc_bar_width(is_sd_inserted, is_usb_connected),
+                     anim_config.menu_close_width_duration_ms,
+                     anim_config.menu_close_width_delay_ms, false);
+
+    notify_stop_teardown_timer();
+    notify_teardown_timer = lv_timer_create(notify_teardown_timer_cb, STATUS_BAR_NOTIFY_CLOSE_TOTAL, NULL);
+    lv_timer_set_repeat_count(notify_teardown_timer, 1);
+}
+
+static void notify_hide_timer_cb(lv_timer_t * t) {
+    lv_timer_delete(t);
+    notify_hide_timer = NULL;
+    /* 常驻的 loading 通知不自动收起，等它被下一条消息替换 */
+    if (notify_is_loading) return;
+    notify_start_collapse();
+}
+
+static void notify_teardown_timer_cb(lv_timer_t * t) {
+    lv_timer_delete(t);
+    notify_teardown_timer = NULL;
+
+    is_notify_open = false;
+    notify_is_loading = false;
+    notify_stop_timers();
+    notify_destroy_row();
+    update_bar_width_immediate();
+    status_bar_set_visible(lv_screen_active() == get_thermal_layer());
+}
+
+/* 菜单占用时排队重试：菜单收起动画全部结束后再显示排队中的通知 */
+static void notify_retry_timer_cb(lv_timer_t * t) {
+    if (bar == NULL) {
+        lv_timer_delete(t);
+        notify_retry_timer = NULL;
+        return;
+    }
+    if (is_menu_open) return;
+    if (lv_anim_get(bar, anim_bar_width_cb) != NULL || lv_anim_get(bar, anim_bar_height_cb) != NULL) return;
+
+    lv_timer_delete(t);
+    notify_retry_timer = NULL;
+    status_bar_notify_show_internal(notify_pending_text, notify_pending_duration, notify_pending_loading);
+}
+
+static void status_bar_notify_show_internal(const char *text, uint32_t duration_ms, bool loading) {
+    uint32_t duration;
+    int32_t target_height;
+    int32_t row_h;
+
+    if (bar == NULL || text == NULL) return;
+
+    /* 菜单展开期间状态栏归菜单用：先记下请求，等菜单收起后再显示 */
+    if (is_menu_open) {
+        strncpy(notify_pending_text, text, sizeof(notify_pending_text) - 1);
+        notify_pending_text[sizeof(notify_pending_text) - 1] = '\0';
+        notify_pending_duration = duration_ms;
+        notify_pending_loading = loading;
+        if (notify_retry_timer == NULL) {
+            notify_retry_timer = lv_timer_create(notify_retry_timer_cb, STATUS_BAR_NOTIFY_RETRY_INTERVAL, NULL);
+        }
+        return;
+    }
+
+    status_bar_set_visible(true);
+
+    is_notify_open = true;
+    notify_is_loading = loading;
+
+    notify_stop_hide_timer();
+    notify_stop_teardown_timer();
+
+    /* 单例：已有通知行时复用，只更新文本/spinner/高度 */
+    row_h = notify_apply_content(text, loading);
+    if (notify_row == NULL) return;
+    target_height = STATUS_BAR_MENU_TOP + row_h + STATUS_BAR_NOTIFY_BOTTOM_PAD;
+    notify_start_expand_anim(target_height);
+
+    if (loading) return;
+
+    duration = (duration_ms == 0U) ? STATUS_BAR_NOTIFY_DEFAULT_DURATION : duration_ms;
+    duration = LV_CLAMP(STATUS_BAR_NOTIFY_MIN_DURATION, duration, STATUS_BAR_NOTIFY_MAX_DURATION);
+    notify_hide_timer = lv_timer_create(notify_hide_timer_cb, duration + STATUS_BAR_NOTIFY_EXPAND_EXTRA, NULL);
+    lv_timer_set_repeat_count(notify_hide_timer, 1);
+}
+
+void status_bar_notify_show(const char *text, uint32_t duration_ms) {
+    status_bar_notify_show_internal(text, duration_ms, false);
+}
+
+void status_bar_notify_show_loading(const char *text) {
+    status_bar_notify_show_internal(text, 0, true);
+}
+
 /* 状态栏展开成菜单面板：宽度先"吸气"变宽，高度随后下展并回弹 */
 void status_bar_menu_expand(void) {
     if (bar == NULL || is_menu_open) return;
+
+    /* 菜单优先：通知直接撤掉，不播放收起动画 */
+    if (is_notify_open) {
+        notify_stop_hide_timer();
+        notify_stop_teardown_timer();
+        notify_destroy_row();
+        is_notify_open = false;
+        notify_is_loading = false;
+    }
 
     is_menu_open = true;
 
@@ -680,6 +978,54 @@ static void anim_text_opa_cb(void * var, int32_t v) {
     lv_obj_set_style_opa(obj, opa, LV_STATE_DEFAULT);
 }
 
+static void anim_notify_text_opa_cb(void * var, int32_t v) {
+    lv_obj_t * obj = (lv_obj_t *)var;
+    lv_opa_t opa = (lv_opa_t)LV_CLAMP(LV_OPA_TRANSP, v, LV_OPA_COVER);
+    lv_obj_set_style_text_opa(obj, opa, LV_STATE_DEFAULT);
+}
+
+static void anim_row_y_cb(void * var, int32_t v) {
+    lv_obj_set_style_translate_y((lv_obj_t *)var, v, LV_STATE_DEFAULT);
+}
+
+static void start_text_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                                const struct bezier * bz) {
+    lv_anim_t a;
+
+    if (obj == NULL) return;
+
+    lv_anim_delete(obj, anim_notify_text_opa_cb);
+
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, obj);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, duration);
+    lv_anim_set_delay(&a, delay);
+    anim_path_bezier3_create(&a, bz->x1, bz->y1, bz->x2, bz->y2);
+    lv_anim_set_path_cb(&a, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a, anim_notify_text_opa_cb);
+    lv_anim_start(&a);
+}
+
+static void start_y_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                         const struct bezier * bz) {
+    lv_anim_t a;
+
+    if (obj == NULL) return;
+
+    lv_anim_delete(obj, anim_row_y_cb);
+
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, obj);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, duration);
+    lv_anim_set_delay(&a, delay);
+    anim_path_bezier3_create(&a, bz->x1, bz->y1, bz->x2, bz->y2);
+    lv_anim_set_path_cb(&a, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a, anim_row_y_cb);
+    lv_anim_start(&a);
+}
+
 /* 进入界面时图标的渐显动画（与文字共用一套曲线与时长） */
 static void start_enter_icon_anim(lv_obj_t *ico) {
     lv_anim_t icon_anim;
@@ -763,6 +1109,12 @@ static void status_bar_delete_event_cb(lv_event_t* e) {
     if (battery_text != NULL) {
         lv_anim_delete(battery_text, anim_text_opa_cb);
     }
+    notify_stop_timers();
+    notify_row = NULL;
+    notify_label = NULL;
+    notify_spinner = NULL;
+    is_notify_open = false;
+    notify_is_loading = false;
     is_menu_open = false;
     bar = NULL;
     status_row = NULL;

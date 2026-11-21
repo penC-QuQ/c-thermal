@@ -111,4 +111,9 @@ bool status_bar_menu_is_open(void);
 /* 状态栏只属于热成像页：其它页面切走时藏起来 */
 void status_bar_set_visible(bool visible);
 
+/* 灵动岛通知：从状态栏展开显示一条消息，duration_ms 为 0 时用默认时长 */
+void status_bar_notify_show(const char *text, uint32_t duration_ms);
+/* 灵动岛通知（常驻）：左侧带旋转 spinner，直到被下一条消息替换 */
+void status_bar_notify_show_loading(const char *text);
+
 #endif

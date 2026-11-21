@@ -19,7 +19,7 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
 
     [I18N_STR_INVALID_FS_TITLE]   = { "Invalid File System",    "文件系统无效" },
     [I18N_STR_INVALID_FS_MSG]     = { "SD card lacks valid FAT. Format it?", "SD卡无有效FAT文件系统，是否格式化？" },
-    [I18N_STR_FORMATTING]         = { "Formatting...",   "格式化中" },
+    [I18N_STR_FORMATTING]         = { "Formatting...",   "正在格式化…" },
     [I18N_STR_FORMAT_COMPLETE]    = { "Format complete", "格式化完成" },
     [I18N_STR_FORMAT_FAILED]      = { "Format failed",   "格式化失败" },
 

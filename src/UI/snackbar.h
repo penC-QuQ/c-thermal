@@ -4,5 +4,6 @@
 #include <stdint.h>
 
 void snackbar_show(const char* text,  uint32_t time);
+void snackbar_show_loading(const char* text);
 
 #endif 

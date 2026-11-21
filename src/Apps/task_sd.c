@@ -6,6 +6,8 @@
 #include "usbd_msc.h"
 #include "usbd.h"
 #include "format_sdcard.h"
+#include "i18n.h"
+#include "snackbar.h"
 
 extern TaskHandle_t task_sd_handle;
 extern FATFS fs;
@@ -16,12 +18,15 @@ typedef enum {
 } card_state_t;
 
 static volatile bool is_mounted = false;
+static volatile bool format_requested = false;
 static flag_status card_detect_last = SET;
 
 static bool card_state_changed();
 static card_state_t get_card_state();
 static void card_inserted_handle();
 static void card_removed_handle();
+static void format_card_handle();
+static void format_result_async_cb(void *user_data);
 
 void sd_card_detect_init() {
     gpio_init_type gpio_initstruct = {0};
@@ -55,6 +60,10 @@ void task_sd_premount(void) {
     }
 }
 
+void task_sd_request_format(void) {
+    format_requested = true;
+}
+
 void task_sd() {
     card_state_t state = 0;
 
@@ -65,6 +74,13 @@ void task_sd() {
 
         vTaskDelay(200/portTICK_PERIOD_MS);
 
+
+        if (format_requested) {
+            format_requested = false;
+            format_card_handle();
+            /* 丢弃格式化期间收到的重复请求 */
+            format_requested = false;
+        }
 
         if (!card_state_changed())continue;
 
@@ -153,6 +169,54 @@ static void card_removed_handle() {
     usbd_msc_notify_media_change(0);
 
     status_bar_updata_sd_card_ico(false);
+}
+
+static void format_result_async_cb(void *user_data) {
+    if ((uintptr_t)user_data == 0U) {
+        snackbar_show(i18n_get(I18N_STR_FORMAT_FAILED), 0);
+    } else {
+        snackbar_show(i18n_get(I18N_STR_FORMAT_COMPLETE), 0);
+    }
+}
+
+static void format_card_handle() {
+    static uint8_t work[FF_MAX_SS];
+    FRESULT fr;
+    bool success = false;
+
+    log_info("开始格式化SD卡\r\n");
+
+    if (is_mounted) {
+        fr = f_unmount("");
+        if (fr != FR_OK) {
+            log_warning("卸载SD卡失败[%d]\r\n", fr);
+        }
+        is_mounted = false;
+    }
+
+    fr = f_mkfs("0:", NULL, work, FF_MAX_SS);
+    if (fr == FR_OK) {
+        log_info("格式化SD卡成功\r\n");
+        fr = f_mount(&fs, "", 1);
+        if (fr == FR_OK) {
+            log_info("格式化后挂载SD卡成功\r\n");
+            success = true;
+        } else {
+            log_warning("格式化后挂载SD卡失败[%d]\r\n", fr);
+        }
+    } else {
+        log_warning("格式化SD卡失败[%d]\r\n", fr);
+    }
+
+    is_mounted = success;
+
+    usbd_msc_notify_media_change(0);
+
+    status_bar_updata_sd_card_ico(success);
+
+    lv_lock();
+    lv_async_call(format_result_async_cb, (void *)(uintptr_t)(success ? 1U : 0U));
+    lv_unlock();
 }
 
 bool task_sd_is_mounted() {

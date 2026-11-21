@@ -25,6 +25,9 @@ typedef enum {
     /* SD卡格式化弹窗 */
     I18N_STR_INVALID_FS_TITLE,
     I18N_STR_INVALID_FS_MSG,
+    I18N_STR_FORMATTING,
+    I18N_STR_FORMAT_COMPLETE,
+    I18N_STR_FORMAT_FAILED,
 
     /* 相册页 */
     I18N_STR_NO_PHOTOS,

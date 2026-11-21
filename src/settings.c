@@ -18,6 +18,7 @@
 const settings_t default_settings = {
     .magic = SETTINGS_MAGIC,
     .thermal.fps = 0x04,
+    .thermal.show_center = SETTINGS_SWITCH_STATE_ON,
     .brightness = SETTINGS_BRIGHTNESS_DEFAULT,
     .language = SETTINGS_LANGUAGE_ZH,
 };

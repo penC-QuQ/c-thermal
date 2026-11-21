@@ -8,20 +8,108 @@
 #include "menu.h"
 #include "bezier3.h"
 #include "version.h"
+#include "soft_renderer.h"
+#include "bocchi_model.h"
 #include <stdio.h>
+#include <math.h>
 
 static void layer_delete_event_cb(lv_event_t *e);
 static void back_btn_event_cb(lv_event_t *e);
 static void anim_y_cb(void *var, int32_t v);
+static void about_3d_timer_cb(lv_timer_t *t);
+
+#define ABOUT_3D_PERIOD_MS     33
+#define ABOUT_3D_PHASE_STEP    0.023f
 
 static lv_obj_t *layer;
 static lv_group_t *layer_group;
+static lv_timer_t *about_3d_timer;
+static lv_obj_t *about_3d_canvas;
+static float about_3d_phase;
+__attribute__((aligned(4))) static uint16_t about_3d_fb[SOFT_RENDER_W * SOFT_RENDER_H];
+
+/* 顶部 hero 卡片：左侧标题/版本/作者，右侧 96x96 软件渲染头像 */
+static void create_about_hero(lv_obj_t *parent)
+{
+    lv_obj_t *hero;
+    lv_obj_t *info;
+    lv_obj_t *label;
+    lv_obj_t *frame;
+    char buffer[16];
+
+    hero = lv_obj_create(parent);
+    lv_obj_set_size(hero, LV_PCT(92), 120);
+    lv_obj_set_style_radius(hero, UI_RADIUS_CARD, 0);
+    lv_obj_set_style_bg_color(hero, lv_color_hex(UI_COLOR_SURFACE), 0);
+    lv_obj_set_style_bg_opa(hero, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(hero, 0, 0);
+    lv_obj_set_style_shadow_width(hero, 0, 0);
+    lv_obj_set_style_pad_hor(hero, 12, 0);
+    lv_obj_set_style_pad_ver(hero, 8, 0);
+    lv_obj_remove_flag(hero, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_flex_flow(hero, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(hero, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+
+    info = lv_obj_create(hero);
+    lv_obj_remove_style_all(info);
+    lv_obj_remove_flag(info, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(info, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_grow(info, 1);
+    lv_obj_set_flex_flow(info, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(info, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
+    lv_obj_set_style_pad_row(info, 2, 0);
+
+    label = lv_label_create(info);
+    lv_label_set_text(label, "C-thermal");
+    lv_obj_set_style_text_color(label, lv_color_hex(UI_COLOR_TEXT), 0);
+
+    snprintf(buffer, sizeof(buffer), "v%u.%u",
+             (unsigned)C_THERMAL_VERSION_MAJOR, (unsigned)C_THERMAL_VERSION_MINOR);
+    label = lv_label_create(info);
+    lv_label_set_text(label, buffer);
+    lv_obj_set_style_text_color(label, lv_color_hex(UI_COLOR_TEXT_2), 0);
+
+    label = lv_label_create(info);
+    lv_label_set_text(label, "penC_QuQ");
+    lv_obj_set_style_text_color(label, lv_color_hex(UI_COLOR_TEXT_2), 0);
+
+    frame = lv_obj_create(hero);
+    lv_obj_set_size(frame, 104, 104);
+    lv_obj_set_style_radius(frame, 16, 0);
+    lv_obj_set_style_bg_color(frame, lv_color_hex(UI_COLOR_SURFACE_2), 0);
+    lv_obj_set_style_bg_opa(frame, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(frame, 0, 0);
+    lv_obj_set_style_shadow_width(frame, 0, 0);
+    lv_obj_set_style_pad_all(frame, 4, 0);
+    lv_obj_set_style_clip_corner(frame, true, 0);
+    lv_obj_remove_flag(frame, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+
+    about_3d_canvas = lv_canvas_create(frame);
+    lv_obj_set_style_radius(about_3d_canvas, 12, 0);
+    lv_obj_set_style_border_width(about_3d_canvas, 0, 0);
+    lv_obj_set_style_pad_all(about_3d_canvas, 0, 0);
+    lv_canvas_set_buffer(about_3d_canvas, about_3d_fb, SOFT_RENDER_W, SOFT_RENDER_H, LV_COLOR_FORMAT_RGB565);
+    lv_obj_set_align(about_3d_canvas, LV_ALIGN_CENTER);
+
+    soft_renderer_draw(about_3d_fb, &bocchi_mesh, 0.0f);
+    lv_obj_invalidate(about_3d_canvas);
+
+    about_3d_phase = 0.0f;
+    about_3d_timer = lv_timer_create(about_3d_timer_cb, ABOUT_3D_PERIOD_MS, NULL);
+}
 
 void create_about()
 {
     lv_obj_t *root;
     lv_obj_t *card;
     char buffer[40];
+
+    if (about_3d_timer != NULL) {
+        lv_timer_delete(about_3d_timer);
+        about_3d_timer = NULL;
+    }
+    about_3d_canvas = NULL;
+    about_3d_phase = 0.0f;
 
     layer = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
@@ -49,6 +137,7 @@ void create_about()
     lv_obj_set_scroll_snap_y(root, LV_SCROLL_SNAP_NONE);
 
     create_page_header(root, i18n_get(I18N_STR_SETTINGS_ABOUT), NULL, back_btn_event_cb);
+    create_about_hero(root);
 
     create_section_header(root, i18n_get(I18N_STR_ABOUT_SEC_DEVICE));
     card = create_card(root);
@@ -128,7 +217,26 @@ void create_about()
 
 static void layer_delete_event_cb(lv_event_t *e) {
     (void)e;
+    if (about_3d_timer) {
+        lv_timer_delete(about_3d_timer);
+        about_3d_timer = NULL;
+    }
+    about_3d_canvas = NULL;
+    about_3d_phase = 0;
     lv_group_delete(layer_group);
+}
+
+static void about_3d_timer_cb(lv_timer_t *t)
+{
+    float yaw;
+
+    (void)t;
+    about_3d_phase += ABOUT_3D_PHASE_STEP;
+    yaw = 0.55f * sinf(about_3d_phase);
+    soft_renderer_draw(about_3d_fb, &bocchi_mesh, yaw);
+    if (about_3d_canvas != NULL) {
+        lv_obj_invalidate(about_3d_canvas);
+    }
 }
 
 static void back_btn_event_cb(lv_event_t *e)

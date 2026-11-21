@@ -339,7 +339,7 @@
               <MiscControls>-Wno-constant-conversion -Wno-unused-parameter -Wno-format -Wno-logical-not-parentheses -Wno-tautological-constant-out-of-range-compare -Wno-pointer-integer-compare</MiscControls>
               <Define>AT32F435RGT7,USE_STDPERIPH_DRIVER,AT_START_F435_V1,ARM_MATH_CM4,VECT_TAB_OFFSET=0x10000</Define>
               <Undefine></Undefine>
-              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\class\msc;..\library\CherryUSB\class\cdc;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image;..\src\Apps;..\src;..\src\UI;..\src\UI\thermal_page;..\src\UI\settings_page;..\src\UI\photo_page</IncludePath>
+              <IncludePath>..\drivers\drivers\inc;..\drivers\cmsis\cm4\core_support;..\drivers\cmsis\cm4\device_support;..\freertos\include;..\lvgl\src;..\lvgl\src\core;..\lvgl\src\display;..\lvgl\src\draw;..\lvgl\src\drivers;..\lvgl\src\font;..\lvgl\src\indev;..\lvgl\src\layouts;..\lvgl\src\libs;..\lvgl\src\misc;..\lvgl\src\osal;..\lvgl\src\others;..\lvgl\src\stdlib;..\lvgl\src\themes;..\lvgl\src\tick;..\lvgl\src\widgets;..\lvgl\demos;..\lvgl\demos\benchmark;..\lvgl\examples\porting;..\lvgl\examples\porting\osal;..\lvgl\examples;..\library\mlx90640-library-master\headers;..\library\thermal_imagery\inc;..\drivers\cmsis\dsp\include;..\drivers\cmsis\dsp\include\dsp;..\drivers\cmsis\dsp\PrivateInclude;..\library\CherryUSB\class\video;..\library\CherryUSB\class\msc;..\library\CherryUSB\class\cdc;..\library\CherryUSB\common;..\library\CherryUSB\core;..\library\CherryUSB\demo;..\library\CherryUSB\port;..\library\CherryUSB;..\library\ff16;..\library\image;..\src\Apps;..\src;..\src\UI;..\src\UI\thermal_page;..\src\UI\settings_page;..\src\UI\photo_page;..\src\3d</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -513,6 +513,11 @@
               <FileName>watchdog.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\watchdog.c</FilePath>
+            </File>
+            <File>
+              <FileName>soft_renderer.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\3d\soft_renderer.c</FilePath>
             </File>
           </Files>
         </Group>

@@ -16,6 +16,8 @@
 | `internal/keil/` | Keil `UV4.exe` 编译、`fromelf` 导出与 `UV4 -f` 烧录封装 |
 | `internal/usbsniff/` | USB 总线抓包与 `AA55`/MSC 协议解码（USBPcap + tshark） |
 | `gen_boot_font.py` | Bootloader ASCII 字库生成脚本（仅重生成字库时偶发使用） |
+| `blender/export_bocchi.py` | 从 `assets/波奇.blend` 导出关于页 3D 团子网格 `src/UI/settings_page/bocchi_model.h`（需 Blender） |
+| `assets/波奇.blend` | 关于页 3D 团子的 Blender 源文件；仅资产生成用，不参与固件构建 |
 
 ### 编译与测试 Go 工具
 

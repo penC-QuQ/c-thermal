@@ -2417,6 +2417,11 @@
               <FilePath>..\src\UI\settings_page\brightness.c</FilePath>
             </File>
             <File>
+              <FileName>about.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\settings_page\about.c</FilePath>
+            </File>
+            <File>
               <FileName>histogram_ui.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\histogram_ui.c</FilePath>

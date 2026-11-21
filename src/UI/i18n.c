@@ -60,6 +60,28 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
     [I18N_STR_OVERLAY_MIN]        = { "Min",        "最低温" },
     [I18N_STR_OVERLAY_CENTER]     = { "Center",     "中心温" },
     [I18N_STR_OVERLAY_HISTOGRAM]  = { "Histogram",  "直方图" },
+
+    [I18N_STR_SETTINGS_ABOUT]     = { "About",      "关于" },
+    [I18N_STR_ABOUT_SEC_DEVICE]   = { "Device",     "设备信息" },
+    [I18N_STR_ABOUT_MODEL]        = { "Model",      "设备型号" },
+    [I18N_STR_ABOUT_FIRMWARE]     = { "Firmware",   "固件版本" },
+    [I18N_STR_ABOUT_BUILD]        = { "Build",      "编译时间" },
+    [I18N_STR_ABOUT_UID]          = { "UID",        "UID" },
+    [I18N_STR_ABOUT_SEC_HARDWARE] = { "Hardware",   "硬件信息" },
+    [I18N_STR_ABOUT_MCU]          = { "MCU",        "主控芯片" },
+    [I18N_STR_ABOUT_CLOCK]        = { "Clock",      "主频" },
+    [I18N_STR_ABOUT_FLASH]        = { "Flash",      "Flash 容量" },
+    [I18N_STR_ABOUT_DISPLAY]      = { "Display",    "屏幕分辨率" },
+    [I18N_STR_ABOUT_SENSOR]       = { "Sensor",     "热成像传感器" },
+    [I18N_STR_ABOUT_SD_CARD]      = { "SD Card",    "SD 卡" },
+    [I18N_STR_ABOUT_NOT_MOUNTED]  = { "Not mounted", "未挂载" },
+    [I18N_STR_ABOUT_SEC_PROJECT]  = { "Project",    "项目信息" },
+    [I18N_STR_ABOUT_AUTHOR]       = { "Author",     "作者" },
+    [I18N_STR_ABOUT_SEC_STACK]    = { "Tech Stack", "技术栈" },
+    [I18N_STR_ABOUT_GUI]          = { "GUI",        "图形界面" },
+    [I18N_STR_ABOUT_RTOS]         = { "Kernel",     "系统内核" },
+    [I18N_STR_ABOUT_USB]          = { "USB",        "USB" },
+    [I18N_STR_ABOUT_FS]           = { "File System", "文件系统" },
 };
 
 settings_language_t i18n_get_lang(void) {

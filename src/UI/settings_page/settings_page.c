@@ -18,6 +18,7 @@
 #include "dialog.h"
 #include "i18n.h"
 #include "ui_theme.h"
+#include "about.h"
 
 
 static void layer_delete_event_cb(lv_event_t * e);
@@ -31,6 +32,7 @@ static void date_btn_event_cb(lv_event_t *e);
 static void time_btn_event_cb(lv_event_t *e);
 static void language_btn_event_cb(lv_event_t *e);
 static void firmware_btn_event_cb(lv_event_t *e);
+static void about_btn_event_cb(lv_event_t *e);
 static void reset_btn_event_cb(lv_event_t *e);
 
 static void anim_y_cb(void * var, int32_t v);
@@ -41,6 +43,7 @@ static lv_obj_t *layer;
 static lv_group_t *layer_group;
 
 static lv_obj_t *list_item_back, *list_item_thermal_overlay, *list_item_style, *list_item_fps, *list_item_brightness, *list_item_time, *list_item_date, *list_item_language, *list_item_firmware, *list_item_reset;
+static lv_obj_t *list_item_about;
 static lv_obj_t *sec_image, *sec_sys;
 
 void create_settings()
@@ -92,6 +95,7 @@ void create_settings()
     card = create_card(root);
     lv_obj_set_style_margin_top(card, 6, 0);
     list_item_firmware = create_list_item(card, i18n_get(I18N_STR_SETTINGS_FIRMWARE), NULL, LIST_ITEM_MODE_PLAIN, firmware_btn_event_cb);
+    list_item_about = create_list_item(card, i18n_get(I18N_STR_SETTINGS_ABOUT), NULL, LIST_ITEM_MODE_ARROW, about_btn_event_cb);
 
     card = create_card(root);
     lv_obj_set_style_margin_top(card, 6, 0);
@@ -191,6 +195,11 @@ static void firmware_btn_event_cb(lv_event_t *e) {
     confirm_dialog_show(i18n_get(I18N_STR_FIRMWARE_TITLE), i18n_get(I18N_STR_FIRMWARE_MSG), firmware_btn_dialog_confirm_cb, NULL);
 }
 
+static void about_btn_event_cb(lv_event_t *e) {
+    (void)e;
+    create_about();
+}
+
 static void reset_btn_dialog_confirm_cb() {
     settings_reset();
     __NVIC_SystemReset();
@@ -248,6 +257,7 @@ static void refresh_list_item_status_text() {
     list_item_set_text(list_item_date, i18n_get(I18N_STR_SETTINGS_DATE));
     list_item_set_text(list_item_language, i18n_get(I18N_STR_SETTINGS_LANGUAGE));
     list_item_set_text(list_item_firmware, i18n_get(I18N_STR_SETTINGS_FIRMWARE));
+    list_item_set_text(list_item_about, i18n_get(I18N_STR_SETTINGS_ABOUT));
     list_item_set_text(list_item_reset, i18n_get(I18N_STR_SETTINGS_RESET));
 
     rtc_time_t time = rtc_get_time();

@@ -158,3 +158,15 @@ static void card_removed_handle() {
 bool task_sd_is_mounted() {
     return is_mounted;
 }
+
+uint64_t task_sd_get_capacity(void) {
+    uint64_t capacity;
+
+    if (!is_mounted) return 0;
+
+    taskENTER_CRITICAL();
+    capacity = (uint64_t)sd_card_info.card_capacity;
+    taskEXIT_CRITICAL();
+
+    return capacity;
+}

@@ -12,6 +12,7 @@
 #include "usbd_core.h"
 #include "log.h"
 #include "boot_flag.h"
+#include "version.h"
 #include <string.h>
 #include <math.h>
 
@@ -245,8 +246,8 @@ void usb_protocol_poll(void)
         ctrl_tx_buffer[6] = 240 & 0xFF;
         ctrl_tx_buffer[7] = (240 >> 8) & 0xFF;
         ctrl_tx_buffer[8] = 1;
-        ctrl_tx_buffer[9] = 1;
-        ctrl_tx_buffer[10] = 1;
+        ctrl_tx_buffer[9] = C_THERMAL_VERSION_MAJOR;
+        ctrl_tx_buffer[10] = C_THERMAL_VERSION_MINOR;
         ctrl_tx_buffer[11] = USB_PING_CAP_THERMAL_RAW;
         usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 12);
     }

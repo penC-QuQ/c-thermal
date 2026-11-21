@@ -9,12 +9,15 @@
 #define STBIW_ASSERT(x) {if(!x)log_error("STBIW_ASSERT[%d]\r\n",  x);  while(1);}
 #include "stb_image_write.h"
 
+#define IMAGE_DECODE_MAX_BYTES (32 * 24 * 3)
+
 extern FATFS fs;
 static uint16_t total = 0;      //图片总数
 static uint16_t current = 0;    //当前图片索引
 static char path[256];
 static char last_fname[256];    //扫描总数时缓存的最后一个文件名
 static bool has_cached_last = false;
+static uint8_t bmp_raw[IMAGE_DECODE_MAX_BYTES];
 
 static void stbi_write_cb(void *context, void *data, int size);
 
@@ -146,4 +149,94 @@ uint16_t image_get_total() {
 
 uint16_t image_get_current() {
     return total - current;
+}
+
+static uint16_t bmp_read_u16(const uint8_t *p) {
+    return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
+}
+
+static uint32_t bmp_read_u32(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+// 把 24bpp 无压缩 BMP 解码成 RGB565，成功返回 0，失败返回负值
+int32_t image_load_rgb565(const char *path, uint16_t *dst, uint16_t dst_w, uint16_t dst_h) {
+    FIL file;
+    FRESULT fr;
+    UINT br;
+    uint8_t hdr[54];
+    uint32_t off_bits;
+    int32_t width;
+    int32_t height;
+    uint32_t row_size;
+    uint32_t total_size;
+    uint16_t x;
+    uint16_t y;
+
+    if(path == NULL || dst == NULL || dst_w == 0 || dst_h == 0) return -1;
+
+    /* 路径来自 LVGL 的 "S:" 盘符，FatFS 用默认盘，需跳过盘符 */
+    if(path[0] != '\0' && path[1] == ':') path += 2;
+    if(path[0] == '/') path++;
+
+    fr = f_open(&file, path, FA_READ);
+    if(fr != FR_OK) return -1;
+
+    fr = f_read(&file, hdr, sizeof(hdr), &br);
+    if(fr != FR_OK || br != (UINT)sizeof(hdr)) {
+        f_close(&file);
+        return -1;
+    }
+
+    if(hdr[0] != 'B' || hdr[1] != 'M') {
+        f_close(&file);
+        return -1;
+    }
+
+    off_bits = bmp_read_u32(hdr + 10);
+    width = (int32_t)bmp_read_u32(hdr + 18);
+    height = (int32_t)bmp_read_u32(hdr + 22);
+
+    if(off_bits < sizeof(hdr) || (uint32_t)bmp_read_u16(hdr + 28) != 24u || bmp_read_u32(hdr + 30) != 0u ||
+       height <= 0 || width != (int32_t)dst_w || height != (int32_t)dst_h) {
+        f_close(&file);
+        return -1;
+    }
+
+    row_size = ((uint32_t)dst_w * 3u + 3u) & ~3u;
+    total_size = row_size * (uint32_t)dst_h;
+    if(row_size > (uint32_t)sizeof(bmp_raw) || total_size > (uint32_t)sizeof(bmp_raw)) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_lseek(&file, off_bits);
+    if(fr != FR_OK) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_read(&file, bmp_raw, total_size, &br);
+    if(fr != FR_OK || br != total_size) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_close(&file);
+    if(fr != FR_OK) return -1;
+
+    for(y = 0; y < dst_h; y++) {
+        const uint8_t *src = bmp_raw + (uint32_t)(dst_h - 1 - y) * row_size;
+        uint16_t *out = dst + (uint32_t)y * dst_w;
+
+        for(x = 0; x < dst_w; x++) {
+            uint8_t b = src[0];
+            uint8_t g = src[1];
+            uint8_t r = src[2];
+            out[x] = (uint16_t)(((r & 0xF8u) << 8) | ((g & 0xFCu) << 3) | (b >> 3));
+            src += 3;
+        }
+    }
+
+    return 0;
 }

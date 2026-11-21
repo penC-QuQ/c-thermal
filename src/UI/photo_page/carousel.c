@@ -7,6 +7,8 @@
 #include <stdio.h>
 
 #define PHOTO_DOT_COUNT 5
+#define PHOTO_W 32
+#define PHOTO_H 24
 
 static const uint8_t icon_arrow_left_14_map[14 * 14] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -36,8 +38,20 @@ static const lv_image_dsc_t icon_arrow_left_14 = {
     .data = icon_arrow_left_14_map,
 };
 
+static uint16_t photo_px[PHOTO_W * PHOTO_H];
+static lv_image_dsc_t photo_dsc = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_RGB565,
+    .header.w = PHOTO_W,
+    .header.h = PHOTO_H,
+    .header.stride = PHOTO_W * 2,
+    .data_size = sizeof(photo_px),
+    .data = (const uint8_t *)photo_px,
+};
+
 static lv_obj_t *carousel;
-static lv_obj_t *img;
+static lv_obj_t *img_container;
+static lv_obj_t *photo_obj;
 static lv_obj_t *num;
 static lv_obj_t *date_label;
 static lv_obj_t *side_left;
@@ -60,15 +74,6 @@ static void carousel_key_event_cb(lv_event_t * e) {
         carousel_last();
     } else if(key == LV_KEY_RIGHT) {
         carousel_next();
-    }
-}
-
-static void img_delete_event_cb(lv_event_t * e) {
-    lv_obj_t * obj = lv_event_get_target(e);
-    char *path = (char*)lv_obj_get_user_data(obj);
-    if(path) {
-        lv_free(path);
-        lv_obj_set_user_data(obj, NULL);
     }
 }
 
@@ -179,12 +184,9 @@ static void update_carousel_meta(const char *image_path) {
     }
 }
 
-static lv_obj_t* create_img(char *image_path) {
-    lv_obj_t* photo;
-
-    if(image_path == NULL) return NULL;
-
-    lv_obj_t *img_container = lv_obj_create(carousel);
+static lv_obj_t* create_img_card(void) {
+    img_container = lv_obj_create(carousel);
+    lv_obj_null_on_delete(&img_container);
     lv_obj_remove_style_all(img_container);
     lv_obj_remove_flag(img_container, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_size(img_container, 160, 120);
@@ -196,37 +198,40 @@ static lv_obj_t* create_img(char *image_path) {
     lv_obj_set_style_border_opa(img_container, LV_OPA_COVER, LV_STATE_DEFAULT);
     lv_obj_set_style_border_post(img_container, true, LV_STATE_DEFAULT);
     lv_obj_set_style_radius(img_container, 10, LV_STATE_DEFAULT);
-    lv_obj_set_style_clip_corner(img_container, true, LV_STATE_DEFAULT);
+    lv_obj_set_style_clip_corner(img_container, false, LV_STATE_DEFAULT);
     lv_obj_set_style_pad_all(img_container, 0, LV_STATE_DEFAULT);
     lv_obj_align(img_container, LV_ALIGN_TOP_MID, 0, 44);
-    
-    photo = lv_obj_create(img_container);
-    lv_obj_remove_style_all(photo);
-    lv_obj_remove_flag(photo, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_size(photo, 32, 24);
-    lv_obj_align(photo, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_scrollbar_mode(photo, LV_SCROLLBAR_MODE_OFF);
-    lv_obj_set_style_bg_color(photo, lv_color_hex(UI_COLOR_SURFACE_2), LV_STATE_DEFAULT);
-    lv_obj_set_style_bg_opa(photo, LV_OPA_COVER, LV_STATE_DEFAULT);
-    lv_obj_set_style_border_width(photo, 0, LV_STATE_DEFAULT);
-    lv_obj_set_style_pad_all(photo, 0, LV_STATE_DEFAULT);
-    lv_obj_set_style_radius(photo, 2, LV_STATE_DEFAULT);
-    lv_obj_update_layout(photo);
-    lv_obj_set_style_transform_pivot_x(photo, 16, LV_STATE_DEFAULT);
-    lv_obj_set_style_transform_pivot_y(photo, 12, LV_STATE_DEFAULT);
-    lv_obj_set_style_transform_scale(photo, 1216, LV_STATE_DEFAULT);
-    
-    char *path_copy = (char*)lv_malloc(strlen(image_path) + 1);
-    if(path_copy) {
-        strcpy(path_copy, image_path);
-        lv_obj_set_style_bg_image_src(photo, path_copy, LV_STATE_DEFAULT);
-        lv_obj_set_user_data(photo, path_copy);
-        lv_obj_add_event_cb(photo, img_delete_event_cb, LV_EVENT_DELETE, NULL);
-    } else {
-        lv_obj_set_style_bg_image_src(photo, image_path, LV_STATE_DEFAULT);
-    }
+
+    photo_obj = lv_obj_create(img_container);
+    lv_obj_null_on_delete(&photo_obj);
+    lv_obj_remove_style_all(photo_obj);
+    lv_obj_remove_flag(photo_obj, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(photo_obj, PHOTO_W, PHOTO_H);
+    lv_obj_align(photo_obj, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_set_scrollbar_mode(photo_obj, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_set_style_bg_color(photo_obj, lv_color_hex(UI_COLOR_SURFACE_2), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(photo_obj, LV_OPA_COVER, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_image_src(photo_obj, &photo_dsc, LV_STATE_DEFAULT);
+    lv_obj_set_style_border_width(photo_obj, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_pad_all(photo_obj, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_radius(photo_obj, 2, LV_STATE_DEFAULT);
+    lv_obj_update_layout(photo_obj);
+    lv_obj_set_style_transform_pivot_x(photo_obj, 16, LV_STATE_DEFAULT);
+    lv_obj_set_style_transform_pivot_y(photo_obj, 12, LV_STATE_DEFAULT);
+    lv_obj_set_style_transform_scale(photo_obj, 1216, LV_STATE_DEFAULT);
 
     return img_container;
+}
+
+static void show_photo(const char *image_path) {
+    if(photo_obj == NULL) return;
+    if(image_path != NULL && image_load_rgb565(image_path, photo_px, PHOTO_W, PHOTO_H) == 0) {
+        lv_obj_remove_flag(photo_obj, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(photo_obj, LV_OBJ_FLAG_HIDDEN);
+    }
+    // photo_obj 带 4.75 倍缩放，自身失效区只有 32x24，必须失效整个容器才能覆盖放大后的显示范围
+    lv_obj_invalidate(img_container);
 }
 
 lv_obj_t * carousel_creat(lv_obj_t* parent) {
@@ -313,13 +318,12 @@ lv_obj_t * carousel_creat(lv_obj_t* parent) {
         lv_obj_set_style_text_color(empty_label, lv_color_hex(UI_COLOR_TEXT_2), LV_STATE_DEFAULT);
         lv_label_set_text(empty_label, i18n_get(I18N_STR_NO_PHOTOS));
         lv_obj_align(empty_label, LV_ALIGN_CENTER, 0, 0);
-        img = NULL;
         update_carousel_meta(NULL);
         return carousel;
     }
 
-    img = create_img(image_path);
-    if(img != NULL) lv_obj_null_on_delete(&img);
+    img_container = create_img_card();
+    show_photo(image_path);
     update_carousel_meta(image_path);
     
     return carousel;
@@ -328,31 +332,23 @@ lv_obj_t * carousel_creat(lv_obj_t* parent) {
 void carousel_next() {
     char *image_path;
 
-    log_info("carousel_next\r\n");
+    if(photo_obj == NULL) return;
 
     image_path = image_get_next();
     if(image_path == NULL) return;
 
-    if(img != NULL) {
-        lv_obj_delete(img);
-    }
-    img = create_img(image_path);
-    if(img != NULL) lv_obj_null_on_delete(&img);
+    show_photo(image_path);
     update_carousel_meta(image_path);
 }
 
 void carousel_last() {
     char *image_path;
     
-    log_info("carousel_last\r\n");
+    if(photo_obj == NULL) return;
 
     image_path = image_get_last();
     if(image_path == NULL) return;
 
-    if(img != NULL) {
-        lv_obj_delete(img);
-    }
-    img = create_img(image_path);
-    if(img != NULL) lv_obj_null_on_delete(&img);
+    show_photo(image_path);
     update_carousel_meta(image_path);
 }

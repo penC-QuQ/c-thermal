@@ -42,6 +42,13 @@
 #define SOFT_AMBIENT           0.55f
 #define SOFT_KEY_INTENSITY     0.55f
 #define SOFT_FILL_INTENSITY    0.20f
+#define SOFT_CRACK_ORIGIN_X    0.0f
+#define SOFT_CRACK_ORIGIN_Y    (-0.35f)
+#define SOFT_CRACK_ORIGIN_Z    0.45f
+#define SOFT_CRACK_RADIUS      1.4f
+#define SOFT_GLOW_R            255.0f
+#define SOFT_GLOW_G            240.0f
+#define SOFT_GLOW_B            245.0f
 
 typedef struct {
     float m[4][4];
@@ -59,6 +66,8 @@ typedef struct {
     soft_mat4_t mvp;
     float half_w;
     float half_h;
+    float cos_yaw;
+    float sin_yaw;
     soft_vec3_t key;
     soft_vec3_t fill;
 } soft_context_t;
@@ -78,7 +87,16 @@ typedef struct {
     soft_edge_t left, right;
 } soft_trapezoid_t;
 
+#define SOFT_INLINE static inline __attribute__((always_inline))
+
 static uint16_t zbuf[SOFT_RENDER_W * SOFT_RENDER_H];
+static uint16_t *soft_fb;
+static int16_t soft_shift_x;
+static int16_t soft_shift_y;
+static soft_mat4_t soft_view;
+static soft_mat4_t soft_proj;
+static soft_mat4_t soft_view_proj;
+static uint8_t soft_flags;
 
 static void soft_vec3_normalize(soft_vec3_t *v)
 {
@@ -124,7 +142,7 @@ static void soft_matrix_mul(soft_mat4_t *c, const soft_mat4_t *a, const soft_mat
     *c = r;
 }
 
-static void soft_matrix_apply(soft_vec4_t *y, const soft_vec4_t *x, const soft_mat4_t *m)
+SOFT_INLINE void soft_matrix_apply(soft_vec4_t *y, const soft_vec4_t *x, const soft_mat4_t *m)
 {
     soft_vec4_t r;
 
@@ -135,14 +153,20 @@ static void soft_matrix_apply(soft_vec4_t *y, const soft_vec4_t *x, const soft_m
     *y = r;
 }
 
-static void soft_matrix_set_world(soft_mat4_t *m, float cos_yaw, float sin_yaw)
+static void soft_matrix_set_world(soft_mat4_t *m, float scale, float cos_yaw, float sin_yaw,
+                                  float ox, float oy, float oz)
 {
+    float s = scale * SOFT_INV_MODEL_SCALE;
+
     memset(m, 0, sizeof(*m));
-    m->m[0][0] = cos_yaw * SOFT_INV_MODEL_SCALE;
-    m->m[0][1] = sin_yaw * SOFT_INV_MODEL_SCALE;
-    m->m[1][0] = -sin_yaw * SOFT_INV_MODEL_SCALE;
-    m->m[1][1] = cos_yaw * SOFT_INV_MODEL_SCALE;
-    m->m[2][2] = SOFT_INV_MODEL_SCALE;
+    m->m[0][0] = cos_yaw * s;
+    m->m[0][1] = sin_yaw * s;
+    m->m[1][0] = -sin_yaw * s;
+    m->m[1][1] = cos_yaw * s;
+    m->m[2][2] = s;
+    m->m[3][0] = ox;
+    m->m[3][1] = oy;
+    m->m[3][2] = oz;
     m->m[3][3] = 1.0f;
 }
 
@@ -203,42 +227,50 @@ static void soft_light_dir(soft_vec3_t *dst, float x, float y, float z, float co
     dst->z = v.z;
 }
 
-static void soft_context_init(soft_context_t *ctx, float yaw)
+static void soft_camera_init(void)
 {
     const soft_vec3_t eye = { 0.0f, -2.4f, 0.15f };
     const soft_vec3_t at = { 0.0f, 0.0f, 0.0f };
     const soft_vec3_t up = { 0.0f, 0.0f, 1.0f };
-    soft_mat4_t world, view, proj, tmp;
-    float cos_yaw = cosf(yaw);
-    float sin_yaw = sinf(yaw);
 
-    soft_matrix_set_world(&world, cos_yaw, sin_yaw);
-    soft_matrix_set_lookat(&view, &eye, &at, &up);
-    soft_matrix_set_perspective(&proj, SOFT_FOV_Y, 1.0f, SOFT_NEAR, SOFT_FAR);
-    soft_matrix_mul(&tmp, &world, &view);
-    soft_matrix_mul(&ctx->mvp, &tmp, &proj);
+    soft_matrix_set_lookat(&soft_view, &eye, &at, &up);
+    soft_matrix_set_perspective(&soft_proj, SOFT_FOV_Y, 1.0f, SOFT_NEAR, SOFT_FAR);
+}
+
+static void soft_context_init(soft_context_t *ctx, const soft_draw_item_t *item)
+{
+    soft_mat4_t world, tmp;
+    float cos_yaw = cosf(item->yaw);
+    float sin_yaw = sinf(item->yaw);
+
+    soft_matrix_set_world(&world, item->scale, cos_yaw, sin_yaw,
+                          item->offset_x, item->offset_y, item->offset_z);
+    soft_matrix_mul(&tmp, &world, &soft_view);
+    soft_matrix_mul(&ctx->mvp, &tmp, &soft_proj);
 
     ctx->half_w = (float)SOFT_RENDER_W * 0.5f;
     ctx->half_h = (float)SOFT_RENDER_H * 0.5f;
+    ctx->cos_yaw = cos_yaw;
+    ctx->sin_yaw = sin_yaw;
     soft_light_dir(&ctx->key, -0.35f, -0.75f, 0.55f, cos_yaw, sin_yaw);
     soft_light_dir(&ctx->fill, 0.70f, -0.30f, 0.20f, cos_yaw, sin_yaw);
 }
 
-static int soft_check_cvv(const soft_vec4_t *v)
+SOFT_INLINE int soft_check_cvv(const soft_vec4_t *v)
 {
     float w = v->w;
     int check = 0;
 
-    if (v->z < 0.0f) check |= 1;
-    if (v->z > w) check |= 2;
-    if (v->x < -w) check |= 4;
-    if (v->x > w) check |= 8;
-    if (v->y < -w) check |= 16;
-    if (v->y > w) check |= 32;
+    if (!(v->z >= 0.0f)) check |= 1;
+    if (!(v->z <= w)) check |= 2;
+    if (!(v->x >= -w)) check |= 4;
+    if (!(v->x <= w)) check |= 8;
+    if (!(v->y >= -w)) check |= 16;
+    if (!(v->y <= w)) check |= 32;
     return check;
 }
 
-static float soft_vertex_shade(const soft_context_t *ctx, const soft_vert_t *v)
+SOFT_INLINE float soft_vertex_shade(const soft_context_t *ctx, const soft_vert_t *v)
 {
     float nx = (float)v->nx * SOFT_INV_NORMAL_SCALE;
     float ny = (float)v->ny * SOFT_INV_NORMAL_SCALE;
@@ -254,28 +286,33 @@ static float soft_vertex_shade(const soft_context_t *ctx, const soft_vert_t *v)
     return shade;
 }
 
-static int soft_project_vertex(const soft_context_t *ctx, const soft_vert_t *src, soft_screen_vert_t *dst)
+SOFT_INLINE int soft_project_pos(const soft_context_t *ctx, float x, float y, float z, soft_screen_vert_t *dst)
 {
     soft_vec4_t in, clip;
     float rhw;
 
-    in.x = (float)src->x;
-    in.y = (float)src->y;
-    in.z = (float)src->z;
+    in.x = x;
+    in.y = y;
+    in.z = z;
     in.w = 1.0f;
     soft_matrix_apply(&clip, &in, &ctx->mvp);
-    if (soft_check_cvv(&clip) != 0) {
+    if (!(clip.w > 0.55f) || soft_check_cvv(&clip) != 0) {
         return 0;
     }
 
     rhw = 1.0f / clip.w;
-    dst->x = (clip.x * rhw + 1.0f) * ctx->half_w;
-    dst->y = (1.0f - clip.y * rhw) * ctx->half_h;
+    dst->x = (clip.x * rhw + 1.0f) * ctx->half_w + (float)soft_shift_x;
+    dst->y = (1.0f - clip.y * rhw) * ctx->half_h + (float)soft_shift_y;
     dst->rhw = rhw;
     return 1;
 }
 
-static void soft_light_vertex(const soft_context_t *ctx, const soft_vert_t *src, soft_screen_vert_t *dst)
+SOFT_INLINE int soft_project_vertex(const soft_context_t *ctx, const soft_vert_t *src, soft_screen_vert_t *dst)
+{
+    return soft_project_pos(ctx, (float)src->x, (float)src->y, (float)src->z, dst);
+}
+
+SOFT_INLINE void soft_light_vertex(const soft_context_t *ctx, const soft_vert_t *src, soft_screen_vert_t *dst, float glow)
 {
     float shade = soft_vertex_shade(ctx, src);
     int r5 = (src->color >> 11) & 0x1F;
@@ -285,9 +322,28 @@ static void soft_light_vertex(const soft_context_t *ctx, const soft_vert_t *src,
     dst->r = (float)((r5 << 3) | (r5 >> 2)) * shade * dst->rhw;
     dst->g = (float)((g6 << 2) | (g6 >> 4)) * shade * dst->rhw;
     dst->b = (float)((b5 << 3) | (b5 >> 2)) * shade * dst->rhw;
+
+    if (glow > 0.0f) {
+        float g = glow > 1.0f ? 1.0f : glow;
+        dst->r += (SOFT_GLOW_R * dst->rhw - dst->r) * g;
+        dst->g += (SOFT_GLOW_G * dst->rhw - dst->g) * g;
+        dst->b += (SOFT_GLOW_B * dst->rhw - dst->b) * g;
+    }
 }
 
-static uint16_t soft_depth16(float rhw)
+SOFT_INLINE void soft_flat_vertex(const soft_draw_item_t *item, soft_screen_vert_t *dst)
+{
+    int r5 = (item->flat_color >> 11) & 0x1F;
+    int g6 = (item->flat_color >> 5) & 0x3F;
+    int b5 = item->flat_color & 0x1F;
+    float k = item->flat_intensity * dst->rhw;
+
+    dst->r = (float)((r5 << 3) | (r5 >> 2)) * k;
+    dst->g = (float)((g6 << 2) | (g6 >> 4)) * k;
+    dst->b = (float)((b5 << 3) | (b5 >> 2)) * k;
+}
+
+SOFT_INLINE uint16_t soft_depth16(float rhw)
 {
     float d = rhw * SOFT_DEPTH_SCALE;
 
@@ -300,7 +356,7 @@ static uint16_t soft_depth16(float rhw)
     return (uint16_t)d;
 }
 
-static void soft_vertex_interp(soft_screen_vert_t *y, const soft_screen_vert_t *x1, const soft_screen_vert_t *x2, float t)
+SOFT_INLINE void soft_vertex_interp(soft_screen_vert_t *y, const soft_screen_vert_t *x1, const soft_screen_vert_t *x2, float t)
 {
     y->x = x1->x + (x2->x - x1->x) * t;
     y->y = x1->y + (x2->y - x1->y) * t;
@@ -310,7 +366,7 @@ static void soft_vertex_interp(soft_screen_vert_t *y, const soft_screen_vert_t *
     y->b = x1->b + (x2->b - x1->b) * t;
 }
 
-static int soft_trapezoid_init(soft_trapezoid_t *trap, const soft_screen_vert_t *p1,
+SOFT_INLINE int soft_trapezoid_init(soft_trapezoid_t *trap, const soft_screen_vert_t *p1,
                                const soft_screen_vert_t *p2, const soft_screen_vert_t *p3)
 {
     const soft_screen_vert_t *p;
@@ -374,7 +430,7 @@ static int soft_trapezoid_init(soft_trapezoid_t *trap, const soft_screen_vert_t 
     return 2;
 }
 
-static void soft_trapezoid_edge_interp(const soft_trapezoid_t *trap, float y,
+SOFT_INLINE void soft_trapezoid_edge_interp(const soft_trapezoid_t *trap, float y,
                                        soft_screen_vert_t *left, soft_screen_vert_t *right)
 {
     float s1 = trap->left.v2.y - trap->left.v1.y;
@@ -386,12 +442,13 @@ static void soft_trapezoid_edge_interp(const soft_trapezoid_t *trap, float y,
     soft_vertex_interp(right, &trap->right.v1, &trap->right.v2, t2);
 }
 
-static void soft_draw_scanline(uint16_t *fb, int y, const soft_screen_vert_t *left, const soft_screen_vert_t *right)
+SOFT_INLINE void soft_draw_scanline(uint16_t *fb, int y, const soft_screen_vert_t *left, const soft_screen_vert_t *right)
 {
     uint16_t *dst = fb + y * SOFT_RENDER_W;
     uint16_t *depth = zbuf + y * SOFT_RENDER_W;
     float width = right->x - left->x;
     float inv_width;
+    uint8_t flags = soft_flags;
     int xs, xe, x;
 
     if (width <= 0.0f) {
@@ -415,10 +472,12 @@ static void soft_draw_scanline(uint16_t *fb, int y, const soft_screen_vert_t *le
             continue;
         }
         d = soft_depth16(rhw);
-        if (d < depth[x]) {
+        if (!(flags & SOFT_DRAW_NO_DEPTH_TEST) && d < depth[x]) {
             continue;
         }
-        depth[x] = d;
+        if (!(flags & SOFT_DRAW_NO_DEPTH_WRITE)) {
+            depth[x] = d;
+        }
 
         inv = 1.0f / rhw;
         r = (int)((left->r + (right->r - left->r) * t) * inv);
@@ -427,11 +486,24 @@ static void soft_draw_scanline(uint16_t *fb, int y, const soft_screen_vert_t *le
         if (r < 0) r = 0; else if (r > 255) r = 255;
         if (g < 0) g = 0; else if (g > 255) g = 255;
         if (b < 0) b = 0; else if (b > 255) b = 255;
+        if (flags & SOFT_DRAW_ADDITIVE) {
+            uint16_t dc = dst[x];
+            int dr = (dc >> 11) & 0x1F;
+            int dg = (dc >> 5) & 0x3F;
+            int db = dc & 0x1F;
+
+            r += (dr << 3) | (dr >> 2);
+            g += (dg << 2) | (dg >> 4);
+            b += (db << 3) | (db >> 2);
+            if (r > 255) r = 255;
+            if (g > 255) g = 255;
+            if (b > 255) b = 255;
+        }
         dst[x] = (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
     }
 }
 
-static void soft_render_trap(uint16_t *fb, const soft_trapezoid_t *trap)
+SOFT_INLINE void soft_render_trap(uint16_t *fb, const soft_trapezoid_t *trap)
 {
     int y;
     int top = (int)(trap->top + 0.5f);
@@ -467,35 +539,211 @@ void soft_renderer_clear(uint16_t *fb)
 
 void soft_renderer_draw(uint16_t *fb, const soft_mesh_t *mesh, float yaw)
 {
-    soft_context_t ctx;
-    uint16_t tri;
+    soft_draw_item_t item;
 
     if (fb == NULL) {
         return;
     }
-    soft_renderer_clear(fb);
+    soft_renderer_begin(fb, 0, 0);
 
+    if (mesh != NULL && mesh->verts != NULL && mesh->indices != NULL &&
+        mesh->vert_count != 0U && mesh->tri_count != 0U) {
+        memset(&item, 0, sizeof(item));
+        item.mesh = mesh;
+        item.scale = 1.0f;
+        item.yaw = yaw;
+        item.flags = SOFT_DRAW_SHADED;
+        soft_renderer_draw_item(&item);
+    }
+    soft_renderer_end();
+}
+
+static uint32_t soft_face_hash(uint32_t key)
+{
+    uint32_t x = key * 2654435761UL + 0x9E3779B9UL;
+
+    x ^= x >> 16;
+    x *= 0x7FEB352DUL;
+    x ^= x >> 15;
+    x *= 0x846CA68BUL;
+    x ^= x >> 16;
+    return x;
+}
+
+static float soft_hash_unit(uint32_t h)
+{
+    return (float)(h & 0xFFFFU) * (1.0f / 65535.0f);
+}
+
+void soft_renderer_begin(uint16_t *fb, int16_t shift_x, int16_t shift_y)
+{
+    if (fb == NULL) {
+        soft_fb = NULL;
+        return;
+    }
+
+    soft_fb = fb;
+    soft_shift_x = shift_x;
+    soft_shift_y = shift_y;
+    soft_flags = 0;
+    soft_camera_init();
+    soft_matrix_mul(&soft_view_proj, &soft_view, &soft_proj);
+    soft_renderer_clear(fb);
+}
+
+void soft_renderer_end(void)
+{
+    soft_fb = NULL;
+}
+
+void soft_renderer_draw_item(const soft_draw_item_t *item)
+{
+    soft_context_t ctx;
+    const soft_mesh_t *mesh;
+    float crack;
+    float explode;
+    uint16_t tri;
+
+    if (soft_fb == NULL || item == NULL) {
+        return;
+    }
+    mesh = item->mesh;
     if (mesh == NULL || mesh->verts == NULL || mesh->indices == NULL) {
         return;
     }
     if (mesh->vert_count == 0U || mesh->tri_count == 0U) {
         return;
     }
+    if (item->scale <= 0.0f) {
+        return;
+    }
 
-    soft_context_init(&ctx, yaw);
+    soft_context_init(&ctx, item);
+    soft_flags = item->flags;
+    crack = item->crack;
+    explode = item->explode;
 
     for (tri = 0; tri < mesh->tri_count; tri++) {
         const uint16_t *idx = &mesh->indices[(int)tri * 3];
+        const soft_vert_t *v0;
+        const soft_vert_t *v1;
+        const soft_vert_t *v2;
         soft_screen_vert_t p[3];
         soft_trapezoid_t traps[2];
+        float bx = 0.0f, by = 0.0f, bz = 0.0f;
+        float face_glow = item->glow;
         float area;
+        int biased;
         int k, n;
 
         if (idx[0] >= mesh->vert_count || idx[1] >= mesh->vert_count || idx[2] >= mesh->vert_count) {
             continue;
         }
+        v0 = &mesh->verts[idx[0]];
+        v1 = &mesh->verts[idx[1]];
+        v2 = &mesh->verts[idx[2]];
+
+        if (crack > 0.0f || explode > 0.0f) {
+            float cx = (float)(v0->x + v1->x + v2->x) * (SOFT_INV_MODEL_SCALE / 3.0f);
+            float cy = (float)(v0->y + v1->y + v2->y) * (SOFT_INV_MODEL_SCALE / 3.0f);
+            float cz = (float)(v0->z + v1->z + v2->z) * (SOFT_INV_MODEL_SCALE / 3.0f);
+
+            if (crack > 0.0f) {
+                int32_t gx = (int32_t)floorf(cx * 7.0f);
+                int32_t gy = (int32_t)floorf(cy * 7.0f);
+                int32_t gz = (int32_t)floorf(cz * 7.0f);
+                float fcx = ((float)gx + 0.5f) * (1.0f / 7.0f);
+                float fcy = ((float)gy + 0.5f) * (1.0f / 7.0f);
+                float fcz = ((float)gz + 0.5f) * (1.0f / 7.0f);
+                float dx = fcx - SOFT_CRACK_ORIGIN_X;
+                float dy = fcy - SOFT_CRACK_ORIGIN_Y;
+                float dz = fcz - SOFT_CRACK_ORIGIN_Z;
+                float len = sqrtf(dx * dx + dy * dy + dz * dz);
+                float d = len * (1.0f / SOFT_CRACK_RADIUS);
+                uint32_t hc = soft_face_hash((uint32_t)(gx * 374761393 + gy * 668265263 + gz * 2246822519));
+                float b;
+
+                if (d > 1.0f) {
+                    d = 1.0f;
+                }
+                b = crack * 1.2f - d + (soft_hash_unit(hc) - 0.5f) * 0.1f;
+                if (b > 0.0f) {
+                    float hp = b * 0.55f;
+
+                    if (len > 0.0001f) {
+                        float push = b * (0.28f + soft_hash_unit(hc >> 16) * 0.08f) * 32767.0f / len;
+                        bx += dx * push;
+                        by += dy * push;
+                        bz += dz * push;
+                    }
+                    if (hp > 1.0f) {
+                        hp = 1.0f;
+                    }
+                    if (soft_hash_unit(hc >> 8) < hp) {
+                        continue;
+                    }
+                    face_glow += b * 0.25f;
+                } else if (b > -0.11f) {
+                    face_glow += ((-b) / 0.11f) * 0.75f;
+                }
+            }
+
+            if (explode > 0.0f) {
+                uint32_t h2 = soft_face_hash((uint32_t)tri + 7919U);
+                float len = sqrtf(cx * cx + cy * cy + cz * cz);
+                float m = explode * (0.9f + soft_hash_unit(h2) * 0.9f) * 32767.0f;
+
+                if (len > 0.0001f) {
+                    float push = m / len;
+                    bx += cx * push;
+                    by += cy * push;
+                    bz += cz * push;
+                }
+                if (soft_hash_unit(h2 >> 8) < explode * 1.2f) {
+                    continue;
+                }
+                face_glow += explode;
+            }
+        }
+
+        biased = (bx != 0.0f || by != 0.0f || bz != 0.0f);
+        if (!(item->flags & SOFT_DRAW_NO_CULL)) {
+            float e1x = (float)(v1->x - v0->x);
+            float e1y = (float)(v1->y - v0->y);
+            float e1z = (float)(v1->z - v0->z);
+            float e2x = (float)(v2->x - v0->x);
+            float e2y = (float)(v2->y - v0->y);
+            float e2z = (float)(v2->z - v0->z);
+            float nx = e1y * e2z - e1z * e2y;
+            float ny = e1z * e2x - e1x * e2z;
+            float nz = e1x * e2y - e1y * e2x;
+            float nwx = nx * ctx.cos_yaw - ny * ctx.sin_yaw;
+            float nwy = nx * ctx.sin_yaw + ny * ctx.cos_yaw;
+            float px = ((float)(v0->x + v1->x + v2->x) / 3.0f + bx) * SOFT_INV_MODEL_SCALE * item->scale;
+            float py = ((float)(v0->y + v1->y + v2->y) / 3.0f + by) * SOFT_INV_MODEL_SCALE * item->scale;
+            float pz = ((float)(v0->z + v1->z + v2->z) / 3.0f + bz) * SOFT_INV_MODEL_SCALE * item->scale;
+            float cxw = px * ctx.cos_yaw - py * ctx.sin_yaw + item->offset_x;
+            float cyw = px * ctx.sin_yaw + py * ctx.cos_yaw + item->offset_y;
+            float czw = pz + item->offset_z;
+            float nlen = sqrtf(nwx * nwx + nwy * nwy + nz * nz);
+            float dot;
+
+            dot = nwx * (-cxw) + nwy * (-2.4f - cyw) + nz * (0.15f - czw);
+            if (nlen > 0.0f && dot < -0.02f * nlen) {
+                continue;
+            }
+        }
+
         for (k = 0; k < 3; k++) {
-            if (!soft_project_vertex(&ctx, &mesh->verts[idx[k]], &p[k])) {
+            const soft_vert_t *v = &mesh->verts[idx[k]];
+            int ok;
+
+            if (biased) {
+                ok = soft_project_pos(&ctx, (float)v->x + bx, (float)v->y + by, (float)v->z + bz, &p[k]);
+            } else {
+                ok = soft_project_vertex(&ctx, v, &p[k]);
+            }
+            if (!ok) {
                 break;
             }
         }
@@ -506,20 +754,138 @@ void soft_renderer_draw(uint16_t *fb, const soft_mesh_t *mesh, float yaw)
         /* 屏幕空间有符号面积，非负即为背面（模型按 CCW 外向缠绕） */
         area = (p[1].x - p[0].x) * (p[2].y - p[0].y) -
                (p[2].x - p[0].x) * (p[1].y - p[0].y);
-        if (area >= 0.0f) {
+        if (!(item->flags & SOFT_DRAW_NO_CULL) && area >= 0.0f) {
             continue;
         }
 
-        soft_light_vertex(&ctx, &mesh->verts[idx[0]], &p[0]);
-        soft_light_vertex(&ctx, &mesh->verts[idx[1]], &p[1]);
-        soft_light_vertex(&ctx, &mesh->verts[idx[2]], &p[2]);
+        if (item->flags & SOFT_DRAW_SHADED) {
+            soft_light_vertex(&ctx, v0, &p[0], face_glow);
+            soft_light_vertex(&ctx, v1, &p[1], face_glow);
+            soft_light_vertex(&ctx, v2, &p[2], face_glow);
+        } else {
+            soft_flat_vertex(item, &p[0]);
+            soft_flat_vertex(item, &p[1]);
+            soft_flat_vertex(item, &p[2]);
+        }
 
         n = soft_trapezoid_init(traps, &p[0], &p[1], &p[2]);
         if (n > 0) {
-            soft_render_trap(fb, &traps[0]);
+            soft_render_trap(soft_fb, &traps[0]);
         }
         if (n > 1) {
-            soft_render_trap(fb, &traps[1]);
+            soft_render_trap(soft_fb, &traps[1]);
         }
+    }
+}
+
+static void soft_add_pixel(uint16_t *fb, int x, int y, int r, int g, int b)
+{
+    uint16_t dc;
+    int dr, dg, db;
+
+    if (x < 0 || x >= SOFT_RENDER_W || y < 0 || y >= SOFT_RENDER_H) {
+        return;
+    }
+    dc = fb[y * SOFT_RENDER_W + x];
+    dr = ((dc >> 11) & 0x1F);
+    dg = ((dc >> 5) & 0x3F);
+    db = (dc & 0x1F);
+
+    r += (dr << 3) | (dr >> 2);
+    g += (dg << 2) | (dg >> 4);
+    b += (db << 3) | (db >> 2);
+    if (r > 255) r = 255;
+    if (g > 255) g = 255;
+    if (b > 255) b = 255;
+    fb[y * SOFT_RENDER_W + x] = (uint16_t)(((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3));
+}
+
+void soft_renderer_draw_points(const soft_point_t *points, uint16_t count)
+{
+    uint16_t i;
+
+    if (soft_fb == NULL || points == NULL) {
+        return;
+    }
+
+    for (i = 0; i < count; i++) {
+        const soft_point_t *pt = &points[i];
+        soft_vec4_t in, clip;
+        float rhw;
+        float sx, sy;
+        int cx, cy;
+        int r5, g6, b5;
+        int r, g, b;
+        int ox, oy;
+
+        if (pt->size == 0U) {
+            continue;
+        }
+        in.x = pt->x;
+        in.y = pt->y;
+        in.z = pt->z;
+        in.w = 1.0f;
+        soft_matrix_apply(&clip, &in, &soft_view_proj);
+        if (soft_check_cvv(&clip) != 0) {
+            continue;
+        }
+
+        rhw = 1.0f / clip.w;
+        sx = (clip.x * rhw + 1.0f) * ((float)SOFT_RENDER_W * 0.5f) + (float)soft_shift_x;
+        sy = (1.0f - clip.y * rhw) * ((float)SOFT_RENDER_H * 0.5f) + (float)soft_shift_y;
+        cx = (int)(sx + 0.5f);
+        cy = (int)(sy + 0.5f);
+        if (cx < 0 || cx >= SOFT_RENDER_W || cy < 0 || cy >= SOFT_RENDER_H) {
+            continue;
+        }
+        if (soft_depth16(rhw) < zbuf[cy * SOFT_RENDER_W + cx]) {
+            continue;
+        }
+
+        r5 = (pt->color >> 11) & 0x1F;
+        g6 = (pt->color >> 5) & 0x3F;
+        b5 = pt->color & 0x1F;
+        r = (r5 << 3) | (r5 >> 2);
+        g = (g6 << 2) | (g6 >> 4);
+        b = (b5 << 3) | (b5 >> 2);
+
+        for (oy = 0; oy < pt->size; oy++) {
+            for (ox = 0; ox < pt->size; ox++) {
+                soft_add_pixel(soft_fb, cx + ox, cy + oy, r, g, b);
+            }
+        }
+    }
+}
+
+void soft_renderer_fill(uint16_t *fb, uint16_t color, uint8_t alpha)
+{
+    int i;
+    int r, g, b;
+
+    if (fb == NULL || alpha == 0U) {
+        return;
+    }
+
+    r = ((color >> 11) & 0x1F);
+    g = ((color >> 5) & 0x3F);
+    b = (color & 0x1F);
+    r = (r << 3) | (r >> 2);
+    g = (g << 2) | (g >> 4);
+    b = (b << 3) | (b >> 2);
+
+    for (i = 0; i < SOFT_RENDER_W * SOFT_RENDER_H; i++) {
+        uint16_t dc = fb[i];
+        int dr = (dc >> 11) & 0x1F;
+        int dg = (dc >> 5) & 0x3F;
+        int db = dc & 0x1F;
+        int rr, gg, bb;
+
+        dr = (dr << 3) | (dr >> 2);
+        dg = (dg << 2) | (dg >> 4);
+        db = (db << 3) | (db >> 2);
+        rr = dr + (r - dr) * (int)alpha / 255;
+        gg = dg + (g - dg) * (int)alpha / 255;
+        bb = db + (b - db) * (int)alpha / 255;
+        fb[i] = (uint16_t)(((rr & 0xF8) << 8) | ((gg & 0xFC) << 3) | (bb >> 3));
     }
 }

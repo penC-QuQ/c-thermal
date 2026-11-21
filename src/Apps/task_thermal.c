@@ -16,6 +16,7 @@
 #include "watchdog.h"
 #include <stdbool.h>
 #include <string.h>
+#include <math.h>
 
 static inline bool is_finite_f32(float v) {
     uint32_t bits;
@@ -74,6 +75,85 @@ static void palette_ensure(void) {
 static bool mlx90640_ee_loaded = false;
 
 static volatile bool thermal_suspended = false;
+
+#define THERMAL_SNAPSHOT_STALE_MS 2000
+
+/* 0x07 原始温度快照：写非活动缓冲，提交时切 active，USB 侧只读活动缓冲 */
+static int16_t thermal_snapshot_buf[2][768];
+static volatile uint8_t thermal_snapshot_active = 0;
+static volatile bool thermal_snapshot_valid = false;
+static volatile bool thermal_snapshot_stale = true;
+static volatile uint32_t thermal_snapshot_seq = 0;
+static volatile TickType_t thermal_snapshot_tick = 0;
+static thermal_snapshot_t thermal_snapshot_info;
+
+static int16_t thermal_celsius_to_s16(float celsius)
+{
+    long value;
+    if (!is_finite_f32(celsius)) return -32768;
+    value = lroundf(celsius * 100.0f);
+    if (value > 32767) value = 32767;
+    if (value < -32767) value = -32767;
+    return (int16_t)value;
+}
+
+// 发布完整成对帧的原始温度，按 UVC/BMP 相同的 31-col 规则做 X 翻转
+static void thermal_snapshot_publish(const float *temps, float ta_raw, float ta_used, const temp_t *t)
+{
+    uint8_t staging = (uint8_t)(thermal_snapshot_active ^ 1U);
+    int16_t *dst = thermal_snapshot_buf[staging];
+    thermal_snapshot_t info;
+    TickType_t now;
+
+    for (uint16_t row = 0; row < 24U; row++) {
+        for (uint16_t col = 0; col < 32U; col++) {
+            dst[row * 32U + col] = thermal_celsius_to_s16(temps[row * 32U + (31U - col)]);
+        }
+    }
+
+    info.seq = thermal_snapshot_seq + 1U;
+    info.ta_raw = thermal_celsius_to_s16(ta_raw);
+    info.ta_used = thermal_celsius_to_s16(ta_used);
+    info.tmin = thermal_celsius_to_s16(t->min);
+    info.tmax = thermal_celsius_to_s16(t->max);
+    info.tcenter = thermal_celsius_to_s16(t->center);
+    info.flags = THERMAL_SNAPSHOT_FLAG_XFLIP;
+
+    now = xTaskGetTickCount();
+    taskENTER_CRITICAL();
+    thermal_snapshot_info = info;
+    thermal_snapshot_seq = info.seq;
+    thermal_snapshot_tick = now;
+    thermal_snapshot_active = staging;
+    thermal_snapshot_valid = true;
+    if (!thermal_suspended) {
+        thermal_snapshot_stale = false;
+    }
+    taskEXIT_CRITICAL();
+}
+
+bool task_thermal_snapshot_read(thermal_snapshot_t *info, int16_t *dst, uint16_t count)
+{
+    TickType_t now = xTaskGetTickCount();
+    bool valid;
+
+    taskENTER_CRITICAL();
+    valid = thermal_snapshot_valid;
+    if (info != NULL) {
+        *info = thermal_snapshot_info;
+        if (thermal_snapshot_stale || thermal_suspended ||
+            (TickType_t)(now - thermal_snapshot_tick) > pdMS_TO_TICKS(THERMAL_SNAPSHOT_STALE_MS)) {
+            info->flags |= THERMAL_SNAPSHOT_FLAG_STALE;
+        }
+    }
+    if (valid && dst != NULL && count > 0U) {
+        if (count > 768U) count = 768U;
+        memcpy(dst, thermal_snapshot_buf[thermal_snapshot_active], (size_t)count * sizeof(int16_t));
+    }
+    taskEXIT_CRITICAL();
+
+    return valid;
+}
 
 
 
@@ -190,7 +270,8 @@ void task_thermal(){
             continue;
         }
 
-        tr = MLX90640_GetTa(mlx90640Frame, &mlx90640) - 8.0f;
+        float ta_raw = MLX90640_GetTa(mlx90640Frame, &mlx90640);
+        tr = ta_raw - 8.0f;
 
         MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
         int meas_mode = (mlx90640Frame[832] & MLX90640_CTRL_MEAS_MODE_MASK) >> MLX90640_CTRL_MEAS_MODE_SHIFT;
@@ -208,6 +289,7 @@ void task_thermal(){
         subpage_pair_mask = 0;
     
         temp = temperature_get(mlx90640To,  768);
+        thermal_snapshot_publish(mlx90640To, ta_raw, tr, &temp);
 
         //转换为16位灰度图像（同时进行坐标反转处理）
         float delta = temp.max - temp.min;
@@ -322,7 +404,10 @@ void task_thermal_commit_frame(void)
 // 只置挂起标志，让热成像任务自己停在循环起点，避免 vTaskSuspend 停在软 I2C 事务中导致互斥锁永不释放
 void task_thermal_suspend()
 {
+    taskENTER_CRITICAL();
     thermal_suspended = true;
+    thermal_snapshot_stale = true;
+    taskEXIT_CRITICAL();
 }
 
 void task_thermal_resume()

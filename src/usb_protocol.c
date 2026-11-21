@@ -1,4 +1,5 @@
 #include "usb_protocol.h"
+#include "task_thermal.h"
 #include "main.h"
 #include "encoder.h"
 #include "power.h"
@@ -42,6 +43,9 @@ __attribute__((aligned(4))) static uint8_t usb_capture_buf[320 * 48 * 2];
 volatile bool usb_cap_active = false;
 int32_t usb_cap_y1 = 0;
 int32_t usb_cap_y2 = 0;
+
+/* 0x07 原始温度发送缓冲：USB DMA 要求 4 字节对齐，且发送期间不能被快照覆写 */
+__attribute__((aligned(4))) static int16_t thermal_tx_buf[USB_THERMAL_DATA_LEN];
 
 /* 接收与发送缓存 */
 static uint8_t rx_packet_data[64];
@@ -231,7 +235,7 @@ void usb_protocol_poll(void)
     }
 
     if (cmd == USB_CMD_PING) {
-        memset(ctrl_tx_buffer, 0, 11);
+        memset(ctrl_tx_buffer, 0, 12);
         ctrl_tx_buffer[0] = 0xAA;
         ctrl_tx_buffer[1] = 0x55;
         ctrl_tx_buffer[2] = USB_CMD_PING;
@@ -242,8 +246,54 @@ void usb_protocol_poll(void)
         ctrl_tx_buffer[7] = (240 >> 8) & 0xFF;
         ctrl_tx_buffer[8] = 1;
         ctrl_tx_buffer[9] = 1;
-        ctrl_tx_buffer[10] = 0;
-        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 11);
+        ctrl_tx_buffer[10] = 1;
+        ctrl_tx_buffer[11] = USB_PING_CAP_THERMAL_RAW;
+        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 12);
+    }
+    else if (cmd == USB_CMD_THERMAL_READ) {
+        uint8_t status = USB_THERMAL_STATUS_OK;
+        thermal_snapshot_t info;
+        memset(&info, 0, sizeof(info));
+
+        if (thermal_data_tx_busy) {
+            status = USB_THERMAL_STATUS_BUSY;
+        } else if (task_thermal_is_suspended()) {
+            task_thermal_snapshot_read(&info, NULL, 0);
+            status = USB_THERMAL_STATUS_NO_FRAME;
+        } else if (!task_thermal_snapshot_read(&info, thermal_tx_buf, USB_THERMAL_DATA_LEN)) {
+            status = USB_THERMAL_STATUS_NO_FRAME;
+        }
+
+        if (status == USB_THERMAL_STATUS_OK) {
+            thermal_data_tx_busy = true;
+            if (usbd_ep_start_write(0, DATA_IN_EP, (const uint8_t *)thermal_tx_buf,
+                                    USB_THERMAL_DATA_LEN * sizeof(int16_t)) != 0) {
+                thermal_data_tx_busy = false;
+                status = USB_THERMAL_STATUS_ERROR;
+            }
+        }
+
+        memset(ctrl_tx_buffer, 0, USB_THERMAL_ACK_LEN);
+        ctrl_tx_buffer[0] = 0xAA;
+        ctrl_tx_buffer[1] = 0x55;
+        ctrl_tx_buffer[2] = USB_CMD_THERMAL_READ;
+        ctrl_tx_buffer[3] = status;
+        ctrl_tx_buffer[4] = USB_THERMAL_ROWS & 0xFF;
+        ctrl_tx_buffer[5] = (USB_THERMAL_ROWS >> 8) & 0xFF;
+        ctrl_tx_buffer[6] = USB_THERMAL_COLS & 0xFF;
+        ctrl_tx_buffer[7] = (USB_THERMAL_COLS >> 8) & 0xFF;
+        ctrl_tx_buffer[8] = USB_THERMAL_FORMAT_CENTI_C;
+        ctrl_tx_buffer[9] = info.flags;
+        ctrl_tx_buffer[10] = USB_THERMAL_HEADER_VERSION & 0xFF;
+        ctrl_tx_buffer[11] = (USB_THERMAL_HEADER_VERSION >> 8) & 0xFF;
+        memcpy(&ctrl_tx_buffer[12], &info.seq, sizeof(info.seq));
+        memcpy(&ctrl_tx_buffer[16], &info.ta_raw, sizeof(info.ta_raw));
+        memcpy(&ctrl_tx_buffer[18], &info.ta_used, sizeof(info.ta_used));
+        memcpy(&ctrl_tx_buffer[20], &info.tmin, sizeof(info.tmin));
+        memcpy(&ctrl_tx_buffer[22], &info.tmax, sizeof(info.tmax));
+        memcpy(&ctrl_tx_buffer[24], &info.tcenter, sizeof(info.tcenter));
+
+        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, USB_THERMAL_ACK_LEN);
     }
     else if (cmd == USB_CMD_REBOOT_BOOTLOADER) {
         memset(ctrl_tx_buffer, 0, 4);

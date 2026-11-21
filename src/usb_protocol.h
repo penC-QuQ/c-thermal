@@ -10,6 +10,22 @@
 #define USB_CMD_SETTINGS_SET       0x04
 #define USB_CMD_SCREEN_READ_CHUNK  0x05
 #define USB_CMD_REBOOT_BOOTLOADER  0x06
+#define USB_CMD_THERMAL_READ       0x07
+
+/* 0x07 原始温度应答固定长度与字段规格 */
+#define USB_THERMAL_ACK_LEN        28
+#define USB_THERMAL_ROWS           24
+#define USB_THERMAL_COLS           32
+#define USB_THERMAL_DATA_LEN       (USB_THERMAL_ROWS * USB_THERMAL_COLS)
+#define USB_THERMAL_FORMAT_CENTI_C 1
+#define USB_THERMAL_HEADER_VERSION 1
+
+#define USB_THERMAL_STATUS_OK       0
+#define USB_THERMAL_STATUS_BUSY     1
+#define USB_THERMAL_STATUS_NO_FRAME 2
+#define USB_THERMAL_STATUS_ERROR    3
+
+#define USB_PING_CAP_THERMAL_RAW    0x01
 
 /* 上位机 SDK 的会话握手走 EP0 厂商请求（不占用 bulk 控制管道），
    wValue = 操作码；attach 后需要按心跳周期续命，超时视为掉线。 */

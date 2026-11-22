@@ -304,7 +304,9 @@ func ExportBin(ctx context.Context, uv4Path, repoRoot, axfPath, binPath string) 
 		return fmt.Errorf("未找到可执行文件: %s", axfPath)
 	}
 
-	cmd := exec.CommandContext(ctx, fromelf, "--bin", "--output", binPath, axfPath)
+	// 多个装载域（如 RAM 执行代码）时 --bin 会输出目录，--bincombined 始终输出单个镜像，
+	// 间隙按擦除态填充，起始地址仍是最低装载地址（App 起始）
+	cmd := exec.CommandContext(ctx, fromelf, "--bincombined", "--output", binPath, axfPath)
 	cmd.Dir = repoRoot
 	output, err := cmd.CombinedOutput()
 	if err != nil {

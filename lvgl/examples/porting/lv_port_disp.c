@@ -38,6 +38,9 @@
 
 #define DISP_FLUSH_TIMEOUT_MS   50
 
+/* 直接刷屏路径目前只服务 96x96 的 3D 画布，字节交换暂存缓冲按此上限分配 */
+#define DISP_BLIT_MAX_PX        (96 * 96)
+
 /**********************
  *      TYPEDEFS
  **********************/
@@ -59,6 +62,11 @@ lv_display_t * disp;
 
 // DMA 传输完成标志，由 DMA1_Channel1_IRQHandler 置位
 volatile bool lcd_dma_done = true;
+
+/* 暂存交换过字节的位图：LVGL 在调用 flush_cb 前已按 LV_COLOR_16_SWAP 交换，
+   直接刷屏的原生 RGB565 必须同样交换后才能交给 DMA */
+LV_ATTRIBUTE_MEM_ALIGN
+static uint16_t blit_swap_buf[DISP_BLIT_MAX_PX];
 
 /**********************
  *      MACROS
@@ -93,12 +101,12 @@ void lv_port_disp_init(void)
     /* Example 2
      * Two buffers for partial rendering
      * In flush_cb DMA or similar hardware should be used to update the display in the background.*/
+    /* 单缓冲 320x96：关于页 3D 画布正好 96 行，一次刷屏即可完成，
+       避免 60 行缓冲把它切成两段、多付一次 DMA 等待（每次等待按 1 tick 量化） */
     LV_ATTRIBUTE_MEM_ALIGN
-    static uint8_t buf_2_1[MY_DISP_HOR_RES * 60 * BYTE_PER_PIXEL];
+    static uint8_t buf_2_1[MY_DISP_HOR_RES * 96 * BYTE_PER_PIXEL];
 
-    LV_ATTRIBUTE_MEM_ALIGN
-    static uint8_t buf_2_2[MY_DISP_HOR_RES * 60 * BYTE_PER_PIXEL];
-    lv_display_set_buffers(disp, buf_2_1, buf_2_2, sizeof(buf_2_1), LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_buffers(disp, buf_2_1, NULL, sizeof(buf_2_1), LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_wait_cb(disp, disp_flush_wait_cb);
 
     /* Example 3
@@ -180,6 +188,45 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
 
     /*IMPORTANT!!!
      *Inform the graphics library that you are ready with the flushing*/
+}
+
+/* 把一块 RGB565 位图直接 DMA 到屏幕，绕过 LVGL 合成（供 3D 画布逐帧刷新用） */
+void disp_blit_direct(int32_t x1, int32_t y1, int32_t x2, int32_t y2, const void *px_map)
+{
+    lv_area_t area;
+    const uint16_t *src;
+    uint32_t px_count;
+    uint32_t i;
+
+    if(!disp_flush_enabled || px_map == NULL) {
+        return;
+    }
+    px_count = (uint32_t)(x2 - x1 + 1) * (uint32_t)(y2 - y1 + 1);
+    if(px_count > DISP_BLIT_MAX_PX) {
+        return;
+    }
+    area.x1 = x1;
+    area.y1 = y1;
+    area.x2 = x2;
+    area.y2 = y2;
+    /* 上一块传输必须已完成，否则两次 DMA 会互相覆盖 */
+    if(!lcd_dma_done) {
+        TickType_t start = xTaskGetTickCount();
+
+        while(!lcd_dma_done) {
+            if((xTaskGetTickCount() - start) >= pdMS_TO_TICKS(DISP_FLUSH_TIMEOUT_MS)) {
+                log_error("LCD DMA 传输超时\r\n");
+                return;
+            }
+            vTaskDelay(1);
+        }
+    }
+    /* 等上一帧 DMA 读完暂存缓冲后再覆写，保证送屏字节序与 disp_flush 一致 */
+    src = (const uint16_t *)px_map;
+    for(i = 0; i < px_count; i++) {
+        blit_swap_buf[i] = (uint16_t)((src[i] >> 8) | (src[i] << 8));
+    }
+    disp_flush(NULL, &area, (uint8_t *)blit_swap_buf);
 }
 
 /*等待 DMA 完成本次条带传输，让出 CPU 给其他任务*/

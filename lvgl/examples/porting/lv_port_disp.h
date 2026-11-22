@@ -45,6 +45,10 @@ void disp_enable_update(void);
  */
 void disp_disable_update(void);
 
+/* 把一块 RGB565 位图直接 DMA 到屏幕指定矩形，绕过 LVGL 合成。
+   用于每帧刷新的 3D 画布：省掉 LVGL 逐像素混合（约 9ms/帧）。 */
+void disp_blit_direct(int32_t x1, int32_t y1, int32_t x2, int32_t y2, const void *px_map);
+
 /**********************
  *      MACROS
  **********************/

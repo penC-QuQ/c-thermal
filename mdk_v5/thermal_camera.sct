@@ -1,0 +1,28 @@
+; *****************************************************************
+; C-thermal App 链接脚本
+;   Bootloader 0x08000000-0x0800FFFF (64KB)
+;   App        0x08010000-0x080FF7FF
+;   设置区      0x080FF800-0x080FFFFF (2KB, 不参与链接)
+;
+; 渲染器热代码放 RAM 执行：Flash 在 288MHz 下只有 96MHz 时基（3 等待周期），
+; 取指是主要瓶颈；RAM 零等待，同一份代码快 2 倍以上。
+; ER_RAMCODE 的执行地址在 SRAM，装载地址在 Flash，
+; 由 armlink 生成拷贝表、__scatterload 在进入 main 前复制。
+; *****************************************************************
+
+LR_IROM1 0x08010000 0x000B0000  {
+  ER_IROM1 0x08010000 0x000B0000  {
+    *.o (RESET, +First)
+    *(InRoot$$Sections)
+    .ANY (+RO)
+  }
+  RW_IRAM1 0x20000000 0x00068000  {
+    .ANY (+RW +ZI)
+  }
+}
+
+LR_RAMCODE 0x080C0000 0x00008000  {
+  ER_RAMCODE 0x20068000 0x00008000  {
+    *(.ramfunc)
+  }
+}

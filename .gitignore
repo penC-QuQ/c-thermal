@@ -3,6 +3,7 @@
 
 mdk_v5/*
 !mdk_v5/thermal_camera.uvprojx
+!mdk_v5/thermal_camera.sct
 
 __pycache__/
 *.py[cod]

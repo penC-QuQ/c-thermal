@@ -9,10 +9,15 @@
 #include "bezier3.h"
 #include "version.h"
 #include "soft_renderer.h"
+#include "lv_port_disp.h"
 #include "bocchi_model.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
+
+/* task_lvgl 里测得的 LVGL 任务耗时（tick 精度），用于自适应 3D 定时器周期 */
+extern volatile uint32_t g_lvgl_handler_start_ms;
+extern volatile uint32_t g_lvgl_handler_ms;
 
 static void layer_delete_event_cb(lv_event_t *e);
 static void back_btn_event_cb(lv_event_t *e);
@@ -21,9 +26,8 @@ static void about_3d_timer_cb(lv_timer_t *t);
 static void about_hero_clicked_cb(lv_event_t *e);
 static void about_anim_start(void);
 
-#define ABOUT_3D_PERIOD_MS     40
+#define ABOUT_3D_PERIOD_MS     17
 #define ABOUT_3D_PHASE_REF_MS  33
-#define ABOUT_3D_MAX_PERIOD_MS 100
 #define ABOUT_3D_PHASE_STEP    0.023f
 
 #define ABOUT_ANIM_TOTAL_MS    3400U
@@ -590,7 +594,7 @@ static void create_about_hero(lv_obj_t *parent){
     lv_obj_set_style_border_width(frame, 0, 0);
     lv_obj_set_style_shadow_width(frame, 0, 0);
     lv_obj_set_style_pad_all(frame, 4, 0);
-    lv_obj_set_style_clip_corner(frame, true, 0);
+    lv_obj_set_style_clip_corner(frame, false, 0);
     lv_obj_remove_flag(frame, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(frame, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_outline_width(frame, 0, LV_STATE_FOCUSED);
@@ -609,7 +613,7 @@ static void create_about_hero(lv_obj_t *parent){
     lv_group_add_obj(layer_group, frame);
 
     about_3d_canvas = lv_canvas_create(frame);
-    lv_obj_set_style_radius(about_3d_canvas, 12, 0);
+    lv_obj_set_style_radius(about_3d_canvas, 0, 0);
     lv_obj_set_style_border_width(about_3d_canvas, 0, 0);
     lv_obj_set_style_pad_all(about_3d_canvas, 0, 0);
     lv_canvas_set_buffer(about_3d_canvas, about_3d_fb, SOFT_RENDER_W, SOFT_RENDER_H, LV_COLOR_FORMAT_RGB565);
@@ -765,7 +769,6 @@ static void about_3d_timer_cb(lv_timer_t *t)
 {
     uint32_t now = lv_tick_get();
     uint32_t dt = lv_tick_elaps(about_anim_last_tick);
-    uint32_t t0 = lv_tick_get();
     uint32_t period;
     float dt_scale;
 
@@ -796,17 +799,41 @@ static void about_3d_timer_cb(lv_timer_t *t)
         soft_renderer_draw(about_3d_fb, &bocchi_mesh, 0.55f * sinf(about_3d_phase));
     }
 
-    if (about_3d_canvas != NULL) {
-        lv_obj_invalidate(about_3d_canvas);
+    /* 状态栏常驻 lv_layer_top()，多出来的子对象才是对话框/下拉遮罩；
+       有模态时让 LVGL 自己画，避免直接刷屏把弹窗盖掉 */
+    if (about_3d_canvas != NULL &&
+        lv_obj_get_screen(about_3d_canvas) == lv_screen_active() &&
+        lv_obj_get_child_count(lv_layer_top()) <= 1U) {
+        /* 画布滚出可视区或被父容器裁剪时不能直接刷屏，否则残影会盖住列表；
+           此时跳过即可，画面冻结等重新完整可见再续刷 */
+        lv_area_t a;
+        lv_area_t parent_a;
+        lv_area_t screen_a;
+
+        lv_obj_get_coords(about_3d_canvas, &a);
+        lv_obj_get_coords(lv_obj_get_parent(about_3d_canvas), &parent_a);
+        lv_obj_get_coords(lv_screen_active(), &screen_a);
+        if (a.x1 >= parent_a.x1 && a.x2 <= parent_a.x2 &&
+            a.y1 >= parent_a.y1 && a.y2 <= parent_a.y2 &&
+            a.x1 >= screen_a.x1 && a.x2 <= screen_a.x2 &&
+            a.y1 >= screen_a.y1 && a.y2 <= screen_a.y2) {
+            /* 直接 DMA 到屏幕，绕过 LVGL 逐像素合成：96x96 画布合成要 9ms，
+               而 DMA 只要 4ms 且完全在后台跑 */
+            disp_blit_direct(a.x1, a.y1, a.x2, a.y2, about_3d_fb);
+        }
     }
 
-    /* 渲染+刷屏耗时波动较大，周期留足余量，保证 lv_timer_handler 能返回非零让出 CPU */
-    period = lv_tick_elaps(t0) + 20U;
-    if (period < ABOUT_3D_PERIOD_MS) {
-        period = ABOUT_3D_PERIOD_MS;
+    /* 周期必须覆盖「整个 LVGL 任务」耗时（渲染 + 重绘 + 刷屏），否则
+       lv_timer_handler 返回 0，低优先级任务被饿死。取上一轮完整耗时与本次
+       已耗时中较大者，加 2ms 余量；下限 16ms 即 60fps 上限 */
+    {
+        uint32_t elapsed_ms = lv_tick_elaps(g_lvgl_handler_start_ms);
+        uint32_t base_ms = g_lvgl_handler_ms > elapsed_ms ? g_lvgl_handler_ms : elapsed_ms;
+
+        period = base_ms + 2U;
     }
-    if (period > ABOUT_3D_MAX_PERIOD_MS) {
-        period = ABOUT_3D_MAX_PERIOD_MS;
+    if (period < 16U) {
+        period = 16U;
     }
     if (period != about_3d_period) {
         about_3d_period = period;

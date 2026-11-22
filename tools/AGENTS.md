@@ -34,6 +34,19 @@ go test -C tools ./...
 
 日常可直接运行 `tools\cthermal.exe <command>`；临时免编译运行也可用 `go run -C tools ./cthermal <command>`。
 
+## 环境诊断（`cthermal doctor`）
+
+联机或排查构建问题前先跑一次，避免逐项试错：
+
+```powershell
+tools\cthermal.exe doctor
+```
+
+一次检查仓库路径、App/Bootloader 工程、`UV4.exe`/`fromelf.exe`、最近一次编译日志摘要、WinUSB 设备（含版本/分辨率）、可能占用设备的进程，以及 VID `FFE7` 的虚拟串口。输出 `[OK]/[WARN]/[FAIL]`，有 FAIL 时返回 1。
+
+- 设备被占用时（`Access is denied`），`ping`/`key`/`screen`/`config` 会直接列出可能的占用进程（`cthermal.exe`、C-thermal Studio 等）、`Stop-Process` 释放命令，以及 `pnputil /restart-device` 的实例 ID。
+- 同一台 WinUSB 设备同一时刻只允许一个句柄；真机 `go test` 用 `-p 1` 串行跑，避免多个包互抢。
+
 ## 照片温度数据（`cthermal photo`）
 
 固件保存的 32×24 BMP 照片在 2358 字节 BMP 本体之后追加 1536 字节温度载荷与 40 字节 `CTH1` trailer：

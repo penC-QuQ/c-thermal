@@ -44,6 +44,7 @@ func executePing(_ context.Context, args []string, out, errOut io.Writer) int {
 	client, err := openDevice()
 	if err != nil {
 		fmt.Fprintf(errOut, "[错误] PING 失败: %v\n", err)
+		printDeviceBusyHint(err, errOut)
 		return 1
 	}
 	defer closeDevice(client, errOut)
@@ -124,6 +125,7 @@ func executeKey(ctx context.Context, args []string, out, errOut io.Writer) int {
 	client, err := openDevice()
 	if err != nil {
 		fmt.Fprintf(errOut, "[错误] 按键模拟失败: %v\n", err)
+		printDeviceBusyHint(err, errOut)
 		return 1
 	}
 	defer closeDevice(client, errOut)

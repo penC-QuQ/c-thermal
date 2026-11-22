@@ -46,6 +46,7 @@ func executeScreen(ctx context.Context, args []string, out, errOut io.Writer) in
 	client, err := openDevice()
 	if err != nil {
 		fmt.Fprintf(errOut, "[错误] 屏幕操作失败: %v\n", err)
+		printDeviceBusyHint(err, errOut)
 		return 1
 	}
 	defer closeDevice(client, errOut)

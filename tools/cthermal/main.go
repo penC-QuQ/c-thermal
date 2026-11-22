@@ -19,6 +19,7 @@ var subcommands = []subcommand{
 	{"flash", "烧录固件至目标板（UV4 或 UF2）", executeFlash},
 	{"uf2", "把 App 的 .bin 转换为 UF2 固件包", executeUF2},
 	{"ports", "列出当前可用串口并标注调试器/串口芯片", executePorts},
+	{"doctor", "诊断构建环境、设备占用、串口与编译日志", executeDoctor},
 	{"monitor", "监听串口日志并支持关键字判定", executeMonitorCommand},
 	{"run", "一键执行 build -> flash -> monitor", executeRun},
 	{"ping", "通过 USB WinUSB 检测固件连接状态与版本分辨率", executePing},

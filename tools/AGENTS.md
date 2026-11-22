@@ -15,6 +15,7 @@
 | `internal/serial/` | 纯 Go Win32 串口枚举、CDC VCP 自动匹配与串口日志监听 |
 | `internal/keil/` | Keil `UV4.exe` 编译、`fromelf` 导出与 `UV4 -f` 烧录封装 |
 | `internal/usbsniff/` | USB 总线抓包与 `AA55`/MSC 协议解码（USBPcap + tshark） |
+| `internal/photo/` | BMP 尾部 `CTH1` 温度数据解析、元数据读取与 CSV 导出 |
 | `gen_boot_font.py` | Bootloader ASCII 字库生成脚本（仅重生成字库时偶发使用） |
 | `blender/export_bocchi.py` | 从 `assets/波奇.blend` 导出关于页 3D 团子网格 `src/UI/settings_page/bocchi_model.h`（需 Blender） |
 | `assets/波奇.blend` | 关于页 3D 团子的 Blender 源文件；仅资产生成用，不参与固件构建 |
@@ -32,6 +33,21 @@ go test -C tools ./...
 ```
 
 日常可直接运行 `tools\cthermal.exe <command>`；临时免编译运行也可用 `go run -C tools ./cthermal <command>`。
+
+## 照片温度数据（`cthermal photo`）
+
+固件保存的 32×24 BMP 照片在 2358 字节 BMP 本体之后追加 1536 字节温度载荷与 40 字节 `CTH1` trailer：
+
+- 载荷为 768 个 int16 小端，单位 0.01°C，行主序 32 列 × 24 行，row 0 对应画面顶部（与 BMP 自底向上的像素行序相反）；`-32768` 表示无效像素。
+- trailer 记录 magic/version/kind/宽高/载荷长度、CRC-32/ISO-HDLC（仅覆盖载荷）、seq、Ta、量程、伪彩、flags 与辐射率。
+
+常用命令：
+
+- **查看元数据**：`tools\cthermal.exe photo <文件.bmp>`，打印尺寸、seq、Ta raw/used、量程、palette、flags 与 CRC 校验结果。
+- **导出 CSV**：`tools\cthermal.exe photo <文件.bmp> -o temps.csv`，表头 `row,col,temp_c`，共 24 行 × 32 列，无效像素留空、有效温度保留两位小数。
+- 没有 `CTH1` 尾部的普通 BMP 会提示 `无温度数据（普通 BMP）` 并返回 2；尾部 magic 正确但字段或 CRC 不合法时按损坏报错并返回 1。
+
+格式常量与校验实现在 `internal/photo/photo.go`。
 
 ## 固件编译与烧录
 

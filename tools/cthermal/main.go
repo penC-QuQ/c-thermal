@@ -24,6 +24,7 @@ var subcommands = []subcommand{
 	{"ping", "通过 USB WinUSB 检测固件连接状态与版本分辨率", executePing},
 	{"key", "通过 USB WinUSB 模拟按键或执行自动化测试序列", executeKey},
 	{"screen", "通过 USB WinUSB 获取屏幕截图、ASCII 预览", executeScreen},
+	{"photo", "解析照片尾部温度数据并导出 CSV", executePhoto},
 	{"config", "通过 USB WinUSB 读取或设置设备内部参数与 RTC 时间", executeConfig},
 	{"sniff", "USB 总线抓包与 AA55/MSC 协议解码", executeSniff},
 }

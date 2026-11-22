@@ -19,6 +19,8 @@ typedef struct
     int16_t tmax;
     int16_t tcenter;
     uint8_t flags;
+    int16_t scale_min;
+    int16_t scale_max;
 } thermal_snapshot_t;
 
 

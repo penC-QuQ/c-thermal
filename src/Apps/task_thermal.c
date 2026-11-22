@@ -98,7 +98,7 @@ static int16_t thermal_celsius_to_s16(float celsius)
 }
 
 // 发布完整成对帧的原始温度，按 UVC/BMP 相同的 31-col 规则做 X 翻转
-static void thermal_snapshot_publish(const float *temps, float ta_raw, float ta_used, const temp_t *t)
+static void thermal_snapshot_publish(const float *temps, float ta_raw, float ta_used, const temp_t *t, float scale_min, float scale_max)
 {
     uint8_t staging = (uint8_t)(thermal_snapshot_active ^ 1U);
     int16_t *dst = thermal_snapshot_buf[staging];
@@ -118,6 +118,8 @@ static void thermal_snapshot_publish(const float *temps, float ta_raw, float ta_
     info.tmax = thermal_celsius_to_s16(t->max);
     info.tcenter = thermal_celsius_to_s16(t->center);
     info.flags = THERMAL_SNAPSHOT_FLAG_XFLIP;
+    info.scale_min = thermal_celsius_to_s16(scale_min);
+    info.scale_max = thermal_celsius_to_s16(scale_max);
 
     now = xTaskGetTickCount();
     taskENTER_CRITICAL();
@@ -410,7 +412,7 @@ void task_thermal(){
     
         temp_t temp_raw = temperature_get(mlx90640To,  768);
         temp_pos = thermal_filter_frame(mlx90640To, now, dt_ms, &temp);
-        thermal_snapshot_publish(mlx90640To, ta_raw, tr, &temp);
+        thermal_snapshot_publish(mlx90640To,  ta_raw,  tr,  &temp,  temp_raw.min,  temp_raw.max);
 
         //转换为16位灰度图像（同时进行坐标反转处理）
         float delta = temp_raw.max - temp_raw.min;

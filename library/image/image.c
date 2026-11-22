@@ -19,20 +19,112 @@ static char last_fname[256];    //扫描总数时缓存的最后一个文件名
 static bool has_cached_last = false;
 static uint8_t bmp_raw[IMAGE_DECODE_MAX_BYTES];
 
+static uint8_t tail_payload[IMAGE_TAIL_PAYLOAD_SIZE];
+static uint8_t tail_trailer[IMAGE_TAIL_SIZE];
+
 static void stbi_write_cb(void *context, void *data, int size);
 
-int32_t image_save(char* path,  void* data) {
+static void put_u16(uint8_t *p, uint16_t v) {
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+}
+
+static void put_u32(uint8_t *p, uint32_t v) {
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+// CRC-32/ISO-HDLC 按位实现，省掉 1KB 查表
+static uint32_t tail_crc32(const uint8_t *data, uint32_t len) {
+    uint32_t crc = 0xFFFFFFFFU;
+
+    for (uint32_t i = 0; i < len; i++) {
+        crc ^= data[i];
+        for (uint32_t bit = 0; bit < 8U; bit++) {
+            crc = (crc & 1U) ? ((crc >> 1) ^ 0xEDB88320U) : (crc >> 1);
+        }
+    }
+
+    return crc ^ 0xFFFFFFFFU;
+}
+
+// 追加温度 payload 与 40 字节尾部，BMP 头与 bfSize 保持原样
+static int32_t image_write_tail(FIL *file, const image_tail_t *tail, const int16_t *temps) {
     FRESULT fr;
-    
+    UINT bw;
+    uint32_t crc;
+
+    for (uint32_t i = 0; i < IMAGE_TAIL_POINTS; i++) {
+        put_u16(&tail_payload[i * 2U], (uint16_t)temps[i]);
+    }
+    crc = tail_crc32(tail_payload, IMAGE_TAIL_PAYLOAD_SIZE);
+
+    put_u32(&tail_trailer[0], IMAGE_TAIL_MAGIC);
+    put_u16(&tail_trailer[4], IMAGE_TAIL_VERSION);
+    put_u16(&tail_trailer[6], IMAGE_TAIL_KIND);
+    put_u16(&tail_trailer[8], IMAGE_TAIL_WIDTH);
+    put_u16(&tail_trailer[10], IMAGE_TAIL_HEIGHT);
+    put_u32(&tail_trailer[12], IMAGE_TAIL_PAYLOAD_SIZE);
+    put_u32(&tail_trailer[16], crc);
+    put_u32(&tail_trailer[20], tail->seq);
+    put_u16(&tail_trailer[24], (uint16_t)tail->ta_raw);
+    put_u16(&tail_trailer[26], (uint16_t)tail->ta_used);
+    put_u16(&tail_trailer[28], (uint16_t)tail->scale_min);
+    put_u16(&tail_trailer[30], (uint16_t)tail->scale_max);
+    put_u16(&tail_trailer[32], tail->palette);
+    put_u16(&tail_trailer[34], tail->flags);
+    put_u16(&tail_trailer[36], tail->emissivity_x1000);
+    put_u16(&tail_trailer[38], tail->reserved);
+
+    fr = f_write(file, tail_payload, IMAGE_TAIL_PAYLOAD_SIZE, &bw);
+    if (fr != FR_OK) {
+        log_error("图像温度数据写入失败,[%d]\r\n",  fr);
+        return (int32_t)fr;
+    }
+    if (bw != IMAGE_TAIL_PAYLOAD_SIZE) {
+        log_error("图像温度数据写入不完整,[%u]\r\n",  (unsigned)bw);
+        return -1;
+    }
+
+    fr = f_write(file, tail_trailer, IMAGE_TAIL_SIZE, &bw);
+    if (fr != FR_OK) {
+        log_error("图像温度尾部写入失败,[%d]\r\n",  fr);
+        return (int32_t)fr;
+    }
+    if (bw != IMAGE_TAIL_SIZE) {
+        log_error("图像温度尾部写入不完整,[%u]\r\n",  (unsigned)bw);
+        return -1;
+    }
+
+    return IMAGE_STATUS_OK;
+}
+
+int32_t image_save(char* path,  void* data,  const image_tail_t* tail,  const int16_t* temps) {
+    FRESULT fr;
+    int32_t ret;
     FIL file;
-    
 
     fr = f_open(&file,  path,  FA_CREATE_ALWAYS | FA_WRITE | FA_READ);
     if (fr != FR_OK) {
         log_warning("图像打开失败,[%d]\r\n",  fr);
         return fr;
     } 
-    stbi_write_bmp_to_func(stbi_write_cb,  &file,  32,  24,  3,  data);
+
+    if (!stbi_write_bmp_to_func(stbi_write_cb,  &file,  32,  24,  3,  data)) {
+        log_error("图像BMP写入失败\r\n");
+        f_close(&file);
+        return -1;
+    }
+
+    if (tail != NULL && temps != NULL) {
+        ret = image_write_tail(&file,  tail,  temps);
+        if (ret != IMAGE_STATUS_OK) {
+            f_close(&file);
+            return ret;
+        }
+    }
 
     fr = f_close(&file);
     if (fr != FR_OK) {

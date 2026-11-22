@@ -49,6 +49,9 @@ static uint32_t ui_text_tick = 0;
 static uint32_t curve_collapse_tick = 0;
 static int32_t bubble_w[3] = {0, 0, 0};
 static uint8_t bubble_text_len[3] = {0, 0, 0};
+static int16_t photo_temps[768];
+
+extern float emissivity;
 
 
 
@@ -694,16 +697,52 @@ static void take_photos() {
         unsigned char g;
         unsigned char b;
     } img_rgb[32*24];
+    thermal_snapshot_t info;
+    thermal_snapshot_t check;
+    image_tail_t tail;
+    bool valid = false;
+    uint8_t attempt;
 
-    //将BGR顺序换成RGB
-    for (uint16_t i=0;  i<(32*24);  i++) {
-        img_rgb[i].r = origin[i].r;
-        img_rgb[i].g = origin[i].g;
-        img_rgb[i].b = origin[i].b;
+    //取快照与换色必须在同一帧内完成，seq 变了就重来一次
+    for (attempt = 0;  attempt < 2;  attempt++) {
+        valid = task_thermal_snapshot_read(&info,  photo_temps,  768);
+
+        //将BGR顺序换成RGB
+        for (uint16_t i=0;  i<(32*24);  i++) {
+            img_rgb[i].r = origin[i].r;
+            img_rgb[i].g = origin[i].g;
+            img_rgb[i].b = origin[i].b;
+        }
+
+        task_thermal_snapshot_read(&check,  NULL,  0);
+        if (!valid || check.seq == info.seq) break;
     }
-    
+
     generate_unique_filename(path, sizeof(path));
-    fr = image_save(path,  (void*)img_rgb);
+
+    if (valid) {
+        uint32_t style = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
+        long emis = lroundf(emissivity * 1000.0f);
+
+        if (style > (uint32_t)GRADIENT_STYLE_BLACK_HOT) style = (uint32_t)GRADIENT_STYLE_BLACK_HOT;
+        if (emis < 0) emis = 0;
+        if (emis > 65535) emis = 65535;
+
+        tail.seq = info.seq;
+        tail.ta_raw = info.ta_raw;
+        tail.ta_used = info.ta_used;
+        tail.scale_min = info.scale_min;
+        tail.scale_max = info.scale_max;
+        tail.palette = (uint16_t)style;
+        tail.flags = (uint16_t)(info.flags | ((attempt == 2) ? IMAGE_TAIL_FLAG_FRAME_SKEW : 0U));
+        tail.emissivity_x1000 = (uint16_t)emis;
+        tail.reserved = 0;
+
+        fr = image_save(path,  (void*)img_rgb,  &tail,  photo_temps);
+    } else {
+        fr = image_save(path,  (void*)img_rgb,  NULL,  NULL);
+    }
+
     if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
         show_format_SDcard_dialog();

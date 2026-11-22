@@ -38,8 +38,11 @@ static lv_obj_t * min = NULL;
 static lv_obj_t* text_min;
 
 #define THERMAL_UI_TEXT_INTERVAL_MS 200
+//编辑模式下按下中键会先发 CLICKED、随后补发 LV_KEY_ENTER，用这个窗口吃掉第二次
+#define CURVE_CLICK_SUPPRESS_MS 120
 
 static uint32_t ui_text_tick = 0;
+static uint32_t curve_collapse_tick = 0;
 static int32_t bubble_w[3] = {0, 0, 0};
 static uint8_t bubble_text_len[3] = {0, 0, 0};
 
@@ -49,6 +52,7 @@ static uint8_t bubble_text_len[3] = {0, 0, 0};
 void create_task_thermal_UI()
 {
     ui_text_tick = 0;
+    curve_collapse_tick = 0;
     
     //创建屏幕
     thermal_layer = lv_obj_create(NULL);
@@ -441,6 +445,11 @@ static void screen_click_event_cb(lv_event_t * e)
     lv_event_code_t code = lv_event_get_code(e);
 
     if(code == LV_EVENT_CLICKED) {
+        if(temperature_scale_is_expanded()) {
+            temperature_scale_set_expanded(false);
+            curve_collapse_tick = lv_tick_get();
+            return;
+        }
         create_menu();
         return;
     }
@@ -451,7 +460,15 @@ static void screen_click_event_cb(lv_event_t * e)
     }
 
     lv_key_t key = lv_event_get_key(e);
+    if(temperature_scale_handle_key(key)) return;
+
     if(key == LV_KEY_ENTER) {
+        if(temperature_scale_is_expanded()) {
+            temperature_scale_set_expanded(false);
+            curve_collapse_tick = lv_tick_get();
+            return;
+        }
+        if((uint32_t)(lv_tick_get() - curve_collapse_tick) < CURVE_CLICK_SUPPRESS_MS) return;
         create_menu();
     }
 }

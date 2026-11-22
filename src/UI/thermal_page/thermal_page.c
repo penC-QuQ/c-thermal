@@ -1,3 +1,5 @@
+#include <math.h>
+#include <string.h>
 #include "thermal_page.h"
 #include "ui_theme.h"
 #include "main.h"
@@ -22,6 +24,8 @@ static void screen_click_event_cb(lv_event_t * e);
 static void take_photos();
 static void thermal_refresh_event_cb(lv_event_t * e);
 static void thermal_bg_draw_cb(lv_event_t * e);
+static void pointer_anim_timer_cb(lv_timer_t *t);
+static void thermal_layer_delete_cb(lv_event_t * e);
 
 static void anim_y_cb(void * var, int32_t v);
 
@@ -57,6 +61,7 @@ void create_task_thermal_UI()
     //创建屏幕
     thermal_layer = lv_obj_create(NULL);
     lv_obj_null_on_delete(&thermal_layer);
+    lv_obj_add_event_cb(thermal_layer, thermal_layer_delete_cb, LV_EVENT_DELETE, NULL);
     lv_obj_set_pos(thermal_layer,0,0);
     lv_obj_set_size(thermal_layer,320,240);
     lv_obj_set_style_bg_color(thermal_layer, lv_color_hex(UI_COLOR_BG), LV_STATE_DEFAULT);
@@ -138,6 +143,32 @@ typedef enum {
     POINTER_MIN,
 } pointer_kind_t;
 
+// 与显示刷新定时器同周期，避免两个 16/17ms 定时器拍频导致隔帧走两步或停一步
+#define POINTER_ANIM_PERIOD_MS LV_DEF_REFR_PERIOD
+#define POINTER_SPRING_OMEGA   32.0f    /* rad/s，临界阻尼，约 190ms 收敛 */
+#define POINTER_MAX_SPEED      1200.0f  /* px/s，防止大幅跳变时飞过去 */
+#define POINTER_MAX_ACCEL      8000.0f  /* px/s²，让速度只能经加速度逐步改变 */
+#define POINTER_MAX_BRAKE      20000.0f /* px/s²，减速段上限，防止目标反向时速度单帧跳变 */
+
+typedef struct {
+    lv_obj_t *pointer;
+    lv_obj_t *label;
+    pointer_kind_t kind;
+    float x;
+    float y;
+    float vx;
+    float vy;
+    float target_x;
+    float target_y;
+    int32_t last_px;
+    int32_t last_py;
+    bool valid;
+} pointer_motion_t;
+
+static pointer_motion_t motion_max;
+static pointer_motion_t motion_min;
+static uint32_t pointer_anim_tick;
+
 static const uint8_t icon_temp_up_map[10 * 10] = {
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
     0x00, 0x00, 0x00, 0x00, 0x90, 0x90, 0x00, 0x00, 0x00, 0x00,
@@ -200,6 +231,12 @@ static void create_pointer()
     if((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
         _create_pointer(&center, &text_center, POINTER_CENTER);
     }    
+
+    memset(&motion_max, 0, sizeof(motion_max));
+    memset(&motion_min, 0, sizeof(motion_min));
+    pointer_anim_tick = lv_tick_get();
+    lv_timer_t *timer = lv_timer_create(pointer_anim_timer_cb, POINTER_ANIM_PERIOD_MS, NULL);
+    if (timer != NULL) lv_obj_set_user_data(thermal_layer, timer);
 }
 
 static void init_pointer_style() {
@@ -234,33 +271,43 @@ static void init_pointer_style() {
     styles_initialized = true;
 }
 
+static void pointer_delete(lv_obj_t **pointer, lv_obj_t **label, pointer_motion_t *m)
+{
+    if (*label != NULL) {
+        lv_obj_t *bubble = lv_obj_get_parent(*label);
+        if (bubble != NULL) lv_obj_delete(bubble);
+        *label = NULL;
+    }
+    if (*pointer != NULL) {
+        lv_obj_delete(*pointer);
+        *pointer = NULL;
+    }
+    memset(m, 0, sizeof(*m));
+}
+
 static void thermal_refresh_event_cb(lv_event_t * e) {
     (void)e;
     if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON) {
         if (max == NULL) _create_pointer(&max, &text_max, POINTER_MAX);
     } else {
-        if (max != NULL) {
-            lv_obj_delete(max);
-            max = NULL;
-            text_max = NULL;
-        }
+        if (max != NULL || text_max != NULL) pointer_delete(&max, &text_max, &motion_max);
     }
     if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON) {
         if (min == NULL) _create_pointer(&min, &text_min, POINTER_MIN);
     } else {
-        if (min != NULL) {
-            lv_obj_delete(min);
-            min = NULL;
-            text_min = NULL;
-        }
+        if (min != NULL || text_min != NULL) pointer_delete(&min, &text_min, &motion_min);
     }
     if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON) {
         if (center == NULL) _create_pointer(&center, &text_center, POINTER_CENTER);
     } else {
+        if (text_center != NULL) {
+            lv_obj_t *bubble = lv_obj_get_parent(text_center);
+            if (bubble != NULL) lv_obj_delete(bubble);
+            text_center = NULL;
+        }
         if (center != NULL) {
             lv_obj_delete(center);
             center = NULL;
-            text_center = NULL;
         }
     }
     if ((settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_HISTOGRAM) == SETTINGS_SWITCH_STATE_ON) {
@@ -316,7 +363,7 @@ static void _create_pointer(lv_obj_t** pointer_obj, lv_obj_t** pointer_text_labe
         lv_obj_set_style_bg_opa(dot, 45, 0);
     }
 
-    lv_obj_t * bg1 = lv_obj_create(*pointer_obj);
+    lv_obj_t * bg1 = lv_obj_create(thermal_layer);
     lv_obj_remove_style_all(bg1);
     lv_obj_remove_flag(bg1, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scrollbar_mode(bg1, LV_SCROLLBAR_MODE_OFF);
@@ -336,48 +383,174 @@ static void _create_pointer(lv_obj_t** pointer_obj, lv_obj_t** pointer_text_labe
     *pointer_text_label = lv_label_create(bg1);
     lv_obj_add_style(*pointer_text_label, &text_style, LV_STATE_DEFAULT);
     lv_label_set_text(*pointer_text_label, "0.0");
+    lv_obj_null_on_delete(pointer_text_label);
 
     if (kind == POINTER_CENTER) {
-        lv_obj_set_pos(bg1, 8, 6);
+        lv_obj_set_pos(bg1, 168, 126);
         lv_obj_set_pos(*pointer_obj, 160, 120);
     } else {
         lv_obj_set_pos(bg1, 9, -9);
     }
 }
 
-static void update_ext_pointer(lv_obj_t * pointer, lv_obj_t * label, pointer_kind_t kind, int32_t raw_x, int32_t raw_y, float value, bool refresh_text) {
-    int32_t px = raw_x + 5;
-    int32_t py = raw_y + 5;
+// 按当前显示坐标摆放圆点和气泡
+static void pointer_place(pointer_motion_t *m, int32_t px, int32_t py)
+{
+    lv_obj_t *bg;
     int32_t bg_w;
     int32_t bx;
     int32_t by;
-    lv_obj_t * bg = lv_obj_get_parent(label);
 
-    if (refresh_text) {
-        char string[16];
-        int len = snprintf(string, sizeof(string), "%.1f", value);
-        lv_label_set_text(label, string);
-        //等宽字体下气泡宽度只随字符数变化，仅在字符数改变时重新布局
-        if (bubble_w[kind] == 0 || len != bubble_text_len[kind]) {
-            lv_obj_update_layout(bg);
-            bubble_w[kind] = lv_obj_get_width(bg);
-            bubble_text_len[kind] = (uint8_t)len;
-        }
-    }
+    if (m->pointer == NULL || m->label == NULL) return;
+    bg = lv_obj_get_parent(m->label);
+    if (bg == NULL) return;
 
-    if (bubble_w[kind] == 0) {
+    if (bubble_w[m->kind] == 0) {
         lv_obj_update_layout(bg);
-        bubble_w[kind] = lv_obj_get_width(bg);
+        bubble_w[m->kind] = lv_obj_get_width(bg);
     }
-    bg_w = bubble_w[kind];
+    bg_w = bubble_w[m->kind];
 
-    bx = (px > 220) ? (-bg_w - 8) : 9;
-    if (px > 220 && px + bx + bg_w > 270) {
-        bx = 270 - px - bg_w;
-    }
-    by = (py > 205) ? -22 : ((py < 10) ? 2 : -9);
+    bx = (px > 220) ? (px - bg_w - 8) : (px + 9);
+    if (px > 220 && bx + bg_w > 270) bx = 270 - bg_w;
+    by = (py > 205) ? (py - 22) : ((py < 10) ? (py + 2) : (py - 9));
+
     lv_obj_set_pos(bg, bx, by);
-    lv_obj_set_pos(pointer, px, py);
+    lv_obj_set_pos(m->pointer, px, py);
+}
+
+// 临界阻尼弹簧：目标随时可改，位置与速度都连续，不会重启动画
+static void pointer_motion_step(pointer_motion_t *m, uint32_t dt_ms)
+{
+    float dt;
+    float ax;
+    float ay;
+    float a_cap;
+    float a_mag;
+    float speed;
+    int32_t px;
+    int32_t py;
+
+    if (!m->valid || m->pointer == NULL || m->label == NULL) return;
+    if (dt_ms == 0U) return;
+
+    dt = (float)dt_ms / 1000.0f;
+    if (dt > 0.05f) dt = 0.05f;   // 卡顿后避免大步长把弹簧算飞
+
+    ax = POINTER_SPRING_OMEGA * POINTER_SPRING_OMEGA * (m->target_x - m->x)
+         - 2.0f * POINTER_SPRING_OMEGA * m->vx;
+    ay = POINTER_SPRING_OMEGA * POINTER_SPRING_OMEGA * (m->target_y - m->y)
+         - 2.0f * POINTER_SPRING_OMEGA * m->vy;
+    // 速度只能经加速度逐步改变：加速段收得更紧，减速段留足上限避免过冲
+    a_cap = ((ax * m->vx + ay * m->vy) >= 0.0f) ? POINTER_MAX_ACCEL : POINTER_MAX_BRAKE;
+    a_mag = sqrtf(ax * ax + ay * ay);
+    if (a_mag > a_cap) {
+        float k = a_cap / a_mag;
+        ax *= k;
+        ay *= k;
+    }
+    m->vx += ax * dt;
+    m->vy += ay * dt;
+
+    speed = sqrtf(m->vx * m->vx + m->vy * m->vy);
+    if (speed > POINTER_MAX_SPEED) {
+        float k = POINTER_MAX_SPEED / speed;
+        m->vx *= k;
+        m->vy *= k;
+    }
+
+    m->x += m->vx * dt;
+    m->y += m->vy * dt;
+
+    if (fabsf(m->target_x - m->x) < 0.5f && fabsf(m->target_y - m->y) < 0.5f &&
+        fabsf(m->vx) < 20.0f && fabsf(m->vy) < 20.0f) {
+        m->x = m->target_x;
+        m->y = m->target_y;
+        m->vx = 0.0f;
+        m->vy = 0.0f;
+    }
+
+    px = (int32_t)(m->x + 0.5f);
+    py = (int32_t)(m->y + 0.5f);
+    if (px == m->last_px && py == m->last_py) return;
+
+    m->last_px = px;
+    m->last_py = py;
+    pointer_place(m, px, py);
+}
+
+static void pointer_anim_timer_cb(lv_timer_t *t)
+{
+    uint32_t now = lv_tick_get();
+    uint32_t dt = now - pointer_anim_tick;
+
+    (void)t;
+    if (dt == 0U) return;
+    pointer_anim_tick = now;
+
+    pointer_motion_step(&motion_max, dt);
+    pointer_motion_step(&motion_min, dt);
+}
+
+static void thermal_layer_delete_cb(lv_event_t *e)
+{
+    lv_obj_t *scr = lv_event_get_target(e);
+    lv_timer_t *timer = lv_obj_get_user_data(scr);
+
+    if (timer != NULL) {
+        lv_timer_delete(timer);
+        lv_obj_set_user_data(scr, NULL);
+    }
+}
+
+// 热成像任务每帧只更新目标位置，实际移动交给刷新率定时器
+static void pointer_motion_set_target(pointer_motion_t *m, lv_obj_t *pointer, lv_obj_t *label,
+                                      pointer_kind_t kind, int32_t px, int32_t py)
+{
+    if (m->pointer != pointer || m->label != label) {
+        m->pointer = pointer;
+        m->label = label;
+        m->kind = kind;
+        m->valid = false;
+    }
+    if (pointer == NULL || label == NULL) {
+        m->valid = false;
+        return;
+    }
+
+    m->target_x = (float)px;
+    m->target_y = (float)py;
+    if (!m->valid) {
+        m->valid = true;
+        m->x = m->target_x;
+        m->y = m->target_y;
+        m->vx = 0.0f;
+        m->vy = 0.0f;
+        m->last_px = px;
+        m->last_py = py;
+        pointer_place(m, px, py);
+    }
+}
+
+// 气泡文字只在 5Hz 刷新时改，宽度变化时重新测量
+static void pointer_text_update(pointer_motion_t *m, float value)
+{
+    char string[16];
+    int len;
+    lv_obj_t *bg;
+
+    if (m->label == NULL) return;
+
+    len = snprintf(string, sizeof(string), "%.1f", value);
+    lv_label_set_text(m->label, string);
+    if (bubble_w[m->kind] == 0 || len != bubble_text_len[m->kind]) {
+        bg = lv_obj_get_parent(m->label);
+        if (bg == NULL) return;
+        lv_obj_update_layout(bg);
+        bubble_w[m->kind] = lv_obj_get_width(bg);
+        bubble_text_len[m->kind] = (uint8_t)len;
+        if (m->valid) pointer_place(m, m->last_px, m->last_py);
+    }
 }
 
 void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
@@ -403,10 +576,12 @@ void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
     }
 
     if(max != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MAX) == SETTINGS_SWITCH_STATE_ON){
-        update_ext_pointer(max, text_max, POINTER_MAX, temp_pos.max_x, temp_pos.max_y, temp.max, refresh_text);
+        pointer_motion_set_target(&motion_max, max, text_max, POINTER_MAX, temp_pos.max_x + 5, temp_pos.max_y + 5);
+        if (refresh_text) pointer_text_update(&motion_max, temp.max);
     }
     if(min != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_MIN) == SETTINGS_SWITCH_STATE_ON){
-        update_ext_pointer(min, text_min, POINTER_MIN, temp_pos.min_x, temp_pos.min_y, temp.min, refresh_text);
+        pointer_motion_set_target(&motion_min, min, text_min, POINTER_MIN, temp_pos.min_x + 5, temp_pos.min_y + 5);
+        if (refresh_text) pointer_text_update(&motion_min, temp.min);
     }
     if(center != NULL && (settings_switch_state_t)settings_get_config(SETTINGS_CONFIG_SWITCH_SHOW_CENTER) == SETTINGS_SWITCH_STATE_ON){
         lv_obj_set_pos(center, 160, 120);
@@ -437,7 +612,7 @@ void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
 static void ext_draw_size_event_cb(lv_event_t * e)
 {
     
-    lv_event_set_ext_draw_size(e, 110);
+    lv_event_set_ext_draw_size(e, 10);
 }
 
 static void screen_click_event_cb(lv_event_t * e)

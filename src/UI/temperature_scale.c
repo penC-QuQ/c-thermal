@@ -5,6 +5,7 @@
 #include "settings.h"
 #include "bezier3.h"
 #include "log.h"
+#include <math.h>
 #include <string.h>
 
 
@@ -102,6 +103,21 @@ static lv_obj_t *curve_time_label;
 static bool curve_expanded;
 static bool curve_bad_sample_logged;
 
+#define TICK_ANIM_PERIOD_MS LV_DEF_REFR_PERIOD
+#define TICK_SPRING_OMEGA   32.0f
+#define TICK_MAX_SPEED      600.0f
+#define TICK_MAX_ACCEL      12000.0f
+#define TICK_MAX_BRAKE      20000.0f
+
+static float tick_anim_y;
+static float tick_anim_vy;
+static float tick_target_y;
+static int32_t tick_base_x;
+static int32_t tick_last_x;
+static int32_t tick_last_y;
+static uint32_t tick_anim_tick;
+static bool tick_anim_valid;
+
 static void init_styles();
 static void generate_img_temperature_scale_data();
 static void curve_create(lv_obj_t *parent);
@@ -110,6 +126,8 @@ static void curve_render(void);
 static void curve_sync_position(void);
 static void anim_curve_x_cb(void *var, int32_t v);
 static void curve_collapse_completed_cb(lv_anim_t *a);
+static void tick_delete_cb(lv_event_t *e);
+static void tick_anim_timer_cb(lv_timer_t *t);
 
 void temperature_scale_create(lv_obj_t *parent) {
     init_styles();
@@ -160,6 +178,16 @@ void temperature_scale_create(lv_obj_t *parent) {
 
     lv_obj_update_layout(container);
     lv_obj_set_pos(tick, lv_obj_get_x(scale_bar) - 7, lv_obj_get_y(scale_bar) + SCALE_BAR_HEIGHT / 2 - 4);
+
+    tick_anim_valid = false;
+    tick_anim_y = 0.0f;
+    tick_anim_vy = 0.0f;
+    tick_last_x = 0;
+    tick_last_y = 0;
+    tick_anim_tick = lv_tick_get();
+    lv_timer_t *timer = lv_timer_create(tick_anim_timer_cb, TICK_ANIM_PERIOD_MS, NULL);
+    if (timer != NULL) lv_obj_set_user_data(container, timer);
+    lv_obj_add_event_cb(container, tick_delete_cb, LV_EVENT_DELETE, NULL);
 
     curve_create(parent);
 }
@@ -600,6 +628,60 @@ bool temperature_scale_is_expanded(void) {
     return curve_expanded;
 }
 
+// 临界阻尼弹簧：色带指针在 5Hz 目标更新之间也保持连续移动
+static void tick_anim_timer_cb(lv_timer_t *t)
+{
+    uint32_t now = lv_tick_get();
+    uint32_t dt_ms = now - tick_anim_tick;
+    float dt;
+    float ay;
+    float a_cap;
+    int32_t py;
+
+    (void)t;
+    if (dt_ms == 0U) return;
+    tick_anim_tick = now;
+    if (!tick_anim_valid || tick == NULL || container == NULL) return;
+
+    dt = (float)dt_ms / 1000.0f;
+    if (dt > 0.05f) dt = 0.05f;
+
+    ay = TICK_SPRING_OMEGA * TICK_SPRING_OMEGA * (tick_target_y - tick_anim_y)
+         - 2.0f * TICK_SPRING_OMEGA * tick_anim_vy;
+    // 速度只能经加速度逐步改变：加速段收得更紧，减速段留足上限避免过冲
+    a_cap = ((ay * tick_anim_vy) >= 0.0f) ? TICK_MAX_ACCEL : TICK_MAX_BRAKE;
+    if (ay > a_cap) ay = a_cap;
+    if (ay < -a_cap) ay = -a_cap;
+    tick_anim_vy += ay * dt;
+    if (tick_anim_vy > TICK_MAX_SPEED) tick_anim_vy = TICK_MAX_SPEED;
+    if (tick_anim_vy < -TICK_MAX_SPEED) tick_anim_vy = -TICK_MAX_SPEED;
+    tick_anim_y += tick_anim_vy * dt;
+
+    if (fabsf(tick_target_y - tick_anim_y) < 0.5f && fabsf(tick_anim_vy) < 20.0f) {
+        tick_anim_y = tick_target_y;
+        tick_anim_vy = 0.0f;
+    }
+
+    py = (int32_t)(tick_anim_y + 0.5f);
+    if (py == tick_last_y && tick_base_x == tick_last_x) return;
+
+    tick_last_y = py;
+    tick_last_x = tick_base_x;
+    lv_obj_set_pos(tick, tick_base_x, py);
+}
+
+static void tick_delete_cb(lv_event_t *e)
+{
+    lv_obj_t *obj = lv_event_get_target(e);
+    lv_timer_t *timer = lv_obj_get_user_data(obj);
+
+    tick_anim_valid = false;
+    if (timer != NULL) {
+        lv_timer_delete(timer);
+        lv_obj_set_user_data(obj, NULL);
+    }
+}
+
 void temperature_scale_update(temp_t temp) {
     char text[12];
 
@@ -617,9 +699,17 @@ void temperature_scale_update(temp_t temp) {
         float pos = (span > 0.0001f) ? ((temp.max - temp.center) / span) : 0.5f;
         if(pos < 0.0f) pos = 0.0f;
         if(pos > 1.0f) pos = 1.0f;
-        int32_t tick_x = lv_obj_get_x(scale_bar) - 7;
-        int32_t tick_y = lv_obj_get_y(scale_bar) + (int32_t)(pos * (float)(lv_obj_get_height(scale_bar) - 1) + 0.5f) - 4;
-        lv_obj_set_pos(tick, tick_x, tick_y);
+        tick_base_x = lv_obj_get_x(scale_bar) - 7;
+        tick_target_y = (float)(lv_obj_get_y(scale_bar)
+                        + (int32_t)(pos * (float)(lv_obj_get_height(scale_bar) - 1) + 0.5f) - 4);
+        if(!tick_anim_valid) {
+            tick_anim_valid = true;
+            tick_anim_y = tick_target_y;
+            tick_anim_vy = 0.0f;
+            tick_last_x = tick_base_x;
+            tick_last_y = (int32_t)(tick_anim_y + 0.5f);
+            lv_obj_set_pos(tick, tick_last_x, tick_last_y);
+        }
     }
 
     curve_sync_position();

@@ -179,7 +179,122 @@ int status;
 uint8_t amplification_img_data_is_busy = 0;
 
 
+#define THERMAL_TA_TAU_MS      500.0f
+#define THERMAL_PIX_TAU_MS     150.0f
+#define THERMAL_SCALAR_TAU_MS  150.0f
+#define THERMAL_PEAK_DEADBAND  0.30f
 
+typedef struct {
+    int32_t idx;
+    float x;
+    float y;
+    bool valid;
+} thermal_peak_t;
+
+static float thermal_meas[768];
+static float thermal_ta_smooth;
+static temp_t thermal_temp_smooth;
+static thermal_peak_t thermal_peak_max;
+static thermal_peak_t thermal_peak_min;
+static uint32_t thermal_filter_tick;
+static bool thermal_filter_valid;
+static bool thermal_filter_frame_ok;
+
+// 开启快速数学后编译器会把浮点 NaN 判断折叠成有限，这里改用整数位判定并禁止内联
+static __attribute__((noinline)) bool thermal_bits_invalid(uint32_t bits)
+{
+    return (bits & 0x7F800000U) == 0x7F800000U;
+}
+
+// 按实际帧间隔换算低通系数，保证不同刷新率下手感一致
+static float thermal_ema_alpha(uint32_t dt_ms, float tau_ms)
+{
+    float alpha;
+
+    if (!thermal_filter_valid || dt_ms == 0U || dt_ms > 1000U) {
+        return 1.0f;
+    }
+    alpha = 1.0f - expf(-(float)dt_ms / tau_ms);
+    if (alpha < 0.02f) alpha = 0.02f;
+    if (alpha > 1.0f) alpha = 1.0f;
+    return alpha;
+}
+
+// 环境温度先低通，避免整幅像素被 Ta 噪声整体抬降
+static float thermal_filter_ta(float ta, uint32_t dt_ms)
+{
+    float alpha = thermal_ema_alpha(dt_ms, THERMAL_TA_TAU_MS);
+
+    thermal_ta_smooth += alpha * (ta - thermal_ta_smooth);
+    return thermal_ta_smooth;
+}
+
+// 带滞回的峰值跟踪，避免噪声下相邻像素轮流夺冠导致指针跳跃
+static void thermal_peak_track(thermal_peak_t *peak, const float *frame, bool want_max)
+{
+    int32_t best = peak->valid ? peak->idx : 0;
+    float best_v = frame[best];
+    float target_x;
+    float target_y;
+
+    for (int32_t i = 0; i < 768; i++) {
+        float v = frame[i];
+        if (want_max ? (v > best_v + THERMAL_PEAK_DEADBAND) : (v < best_v - THERMAL_PEAK_DEADBAND)) {
+            best = i;
+            best_v = v;
+        }
+    }
+
+    // img_16bit 按列做了 X 翻转，指针坐标也要跟着翻
+    target_x = (float)(31 - (best % 32)) * 10.0f;
+    target_y = (float)(best / 32) * 10.0f;
+    // 位置平滑已交给显示端弹簧，这里再加 EMA 只会白白拉开跟手延迟
+    peak->x = target_x;
+    peak->y = target_y;
+    peak->idx = best;
+    peak->valid = true;
+}
+
+// 测量专用的时间滤波：只影响读数与指针，显示仍用原始帧
+static temp_pos_t thermal_filter_frame(const float *src, uint32_t now, uint32_t dt_ms, temp_t *out_temp)
+{
+    float alpha = thermal_ema_alpha(dt_ms, THERMAL_PIX_TAU_MS);
+    float beta = thermal_ema_alpha(dt_ms, THERMAL_SCALAR_TAU_MS);
+    temp_pos_t pos = {0};
+    temp_t filtered;
+    uint16_t skipped = 0;
+
+    (void)now;
+
+    for (uint32_t i = 0; i < 768U; i++) {
+        float s = src[i];
+        uint32_t bits;
+        // 首帧或坏点可能是 NaN，直接跳过，避免 NaN 一旦进入滤波就永远无法被指数平均冲掉
+        memcpy(&bits, &s, sizeof(bits));
+        if (thermal_bits_invalid(bits)) {
+            skipped++;
+            continue;
+        }
+        thermal_meas[i] += alpha * (s - thermal_meas[i]);
+    }
+    // 上电首帧有半幅子页尚未采样，等下一帧数据完整后再开始滤波
+    thermal_filter_frame_ok = (skipped < 384U);
+
+    filtered = temperature_get(thermal_meas, 768);
+    thermal_temp_smooth.max += beta * (filtered.max - thermal_temp_smooth.max);
+    thermal_temp_smooth.min += beta * (filtered.min - thermal_temp_smooth.min);
+    thermal_temp_smooth.center += beta * (filtered.center - thermal_temp_smooth.center);
+    if (out_temp != NULL) *out_temp = thermal_temp_smooth;
+
+    thermal_peak_track(&thermal_peak_max, thermal_meas, true);
+    thermal_peak_track(&thermal_peak_min, thermal_meas, false);
+
+    pos.max_x = (int32_t)(thermal_peak_max.x + 0.5f);
+    pos.max_y = (int32_t)(thermal_peak_max.y + 0.5f);
+    pos.min_x = (int32_t)(thermal_peak_min.x + 0.5f);
+    pos.min_y = (int32_t)(thermal_peak_min.y + 0.5f);
+    return pos;
+}
 
 
 //按传感器刷新率降低 DATA_READY 轮询频率，间隔约为子帧周期的 1/8
@@ -244,6 +359,7 @@ void task_thermal(){
                 MLX90640_init();
                 last_subpage = -1;
                 subpage_pair_mask = 0;
+                thermal_filter_valid = false;
                 vTaskDelay(pdMS_TO_TICKS(10));
                 continue;
             }
@@ -261,6 +377,7 @@ void task_thermal(){
             MLX90640_init();
             last_subpage = -1;
             subpage_pair_mask = 0;
+            thermal_filter_valid = false;
             continue;
         }
         is_recovering = false;
@@ -270,8 +387,11 @@ void task_thermal(){
             continue;
         }
 
+        TickType_t now = xTaskGetTickCount();
+        uint32_t dt_ms = thermal_filter_valid ? (uint32_t)((now - thermal_filter_tick) * portTICK_PERIOD_MS) : 0U;
         float ta_raw = MLX90640_GetTa(mlx90640Frame, &mlx90640);
-        tr = ta_raw - 8.0f;
+        float ta_smooth = thermal_filter_ta(ta_raw, dt_ms);
+        tr = ta_smooth - 8.0f;
 
         MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
         int meas_mode = (mlx90640Frame[832] & MLX90640_CTRL_MEAS_MODE_MASK) >> MLX90640_CTRL_MEAS_MODE_SHIFT;
@@ -288,14 +408,15 @@ void task_thermal(){
         }
         subpage_pair_mask = 0;
     
-        temp = temperature_get(mlx90640To,  768);
+        temp_t temp_raw = temperature_get(mlx90640To,  768);
+        temp_pos = thermal_filter_frame(mlx90640To, now, dt_ms, &temp);
         thermal_snapshot_publish(mlx90640To, ta_raw, tr, &temp);
 
         //转换为16位灰度图像（同时进行坐标反转处理）
-        float delta = temp.max - temp.min;
+        float delta = temp_raw.max - temp_raw.min;
         float k = (delta > 0.0001f) ? (((1 << 16) - 1) / delta) : 0.0f;
         for(uint32_t i=0; i<768; i++){
-            float scaled = (mlx90640To[i] - temp.min) * k;
+            float scaled = (mlx90640To[i] - temp_raw.min) * k;
             if(scaled < 0.0f) scaled = 0.0f;
             if(scaled > 65535.0f) scaled = 65535.0f;
             img_16bit[i/32*32 + (31 - i%32)] = (uint16_t)scaled;
@@ -308,9 +429,12 @@ void task_thermal(){
         }
         task_usb_frame_finish();
 
-        temp_pos = temperature_get_pos(img_16bit);
-
         updata_task_thermal_UI(temp_pos,  temp);
+
+        thermal_filter_tick = now;
+        if (thermal_filter_frame_ok) {
+            thermal_filter_valid = true;
+        }
 
         //printf("max:%0.2f,min:%0.2f\r\n",max,min);
         

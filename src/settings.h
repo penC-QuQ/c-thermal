@@ -26,6 +26,7 @@ typedef enum {
     SETTINGS_CONFIG_U32_FPS,                //刷新率
     SETTINGS_CONFIG_U32_BRIGHTNESS,         //屏幕亮度
     SETTINGS_CONFIG_U32_LANGUAGE,           //系统语言
+    SETTINGS_CONFIG_U32_SCALE_ALGORITHM,    //缩放算法
 } settings_config_t;
 
 
@@ -43,6 +44,7 @@ typedef struct {
     settings_thermal_t thermal;
     settings_u32_t brightness;  //屏幕背光亮度 (0 ~ 1000)
     settings_u32_t language;    //系统语言 (SETTINGS_LANGUAGE_*)
+    settings_u32_t scale_algorithm; //缩放算法 (SCALE_ALGORITHM_*)
 } settings_t;
 
 void settings_init();

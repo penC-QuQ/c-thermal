@@ -19,6 +19,7 @@
 #include "i18n.h"
 #include "ui_theme.h"
 #include "about.h"
+#include "scale.h"
 
 
 static void layer_delete_event_cb(lv_event_t * e);
@@ -26,6 +27,7 @@ static void refresh_list_item_status_text();
 static void back_btn_event_cb(lv_event_t * e);
 static void thermal_overlay_btn_event_cb(lv_event_t * e);
 static void style_btn_event_cb(lv_event_t *e);
+static void scale_btn_event_cb(lv_event_t *e);
 static void fps_btn_event_cb(lv_event_t *e);
 static void brightness_btn_event_cb(lv_event_t *e);
 static void date_btn_event_cb(lv_event_t *e);
@@ -44,6 +46,7 @@ static lv_group_t *layer_group;
 
 static lv_obj_t *list_item_back, *list_item_thermal_overlay, *list_item_style, *list_item_fps, *list_item_brightness, *list_item_time, *list_item_date, *list_item_language, *list_item_firmware, *list_item_reset;
 static lv_obj_t *list_item_about;
+static lv_obj_t *list_item_scale;
 static lv_obj_t *sec_image, *sec_sys;
 
 void create_settings()
@@ -83,6 +86,7 @@ void create_settings()
     card = create_card(root);
     list_item_thermal_overlay = create_list_item(card, i18n_get(I18N_STR_SETTINGS_OVERLAY), NULL, LIST_ITEM_MODE_ARROW, thermal_overlay_btn_event_cb); 
     list_item_style = create_list_item(card, i18n_get(I18N_STR_SETTINGS_STYLE), i18n_get_style_name(0), LIST_ITEM_MODE_ARROW, style_btn_event_cb);
+    list_item_scale = create_list_item(card, i18n_get(I18N_STR_SETTINGS_SCALE), i18n_get(I18N_STR_SCALE_BILINEAR), LIST_ITEM_MODE_ARROW, scale_btn_event_cb);
     list_item_fps = create_list_item(card, i18n_get(I18N_STR_SETTINGS_FPS), "8 Hz", LIST_ITEM_MODE_ARROW, fps_btn_event_cb);
 
     sec_sys = create_section_header(root, i18n_get(I18N_STR_SEC_SYSTEM));
@@ -154,6 +158,20 @@ static void style_btn_event_cb(lv_event_t *e) {
     lv_obj_t *parent = lv_event_get_target_obj(e);
     uint32_t cur = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
     dropdown_select_show(parent, i18n_get(I18N_STR_STYLE_OPTIONS), cur, on_style_selected);
+}
+
+static void on_scale_selected(uint32_t index, const char *text) {
+    log_info("设置缩放插值方式 [%s]\r\n", text);
+    uint32_t value = (index == 1U) ? SCALE_ALGORITHM_BILINEAR_FAST : SCALE_ALGORITHM_NEAREST_NEIGHBOR;
+    settings_set_config(SETTINGS_CONFIG_U32_SCALE_ALGORITHM, (settings_u32_t)value);
+    list_item_set_status_text(list_item_scale, i18n_get_scale_name(value));
+}
+
+static void scale_btn_event_cb(lv_event_t *e) {
+    lv_obj_t *parent = lv_event_get_target_obj(e);
+    uint32_t cur = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_SCALE_ALGORITHM);
+    uint32_t selected = (cur == SCALE_ALGORITHM_BILINEAR_FAST) ? 1U : 0U;
+    dropdown_select_show(parent, i18n_get(I18N_STR_SCALE_OPTIONS), selected, on_scale_selected);
 }
 
 static void on_language_selected(uint32_t index, const char *text) {
@@ -251,6 +269,7 @@ static void refresh_list_item_status_text() {
     section_header_set_text(sec_sys, i18n_get(I18N_STR_SEC_SYSTEM));
     list_item_set_text(list_item_thermal_overlay, i18n_get(I18N_STR_SETTINGS_OVERLAY));
     list_item_set_text(list_item_style, i18n_get(I18N_STR_SETTINGS_STYLE));
+    list_item_set_text(list_item_scale, i18n_get(I18N_STR_SETTINGS_SCALE));
     list_item_set_text(list_item_fps, i18n_get(I18N_STR_SETTINGS_FPS));
     list_item_set_text(list_item_brightness, i18n_get(I18N_STR_SETTINGS_BRIGHTNESS));
     list_item_set_text(list_item_time, i18n_get(I18N_STR_SETTINGS_TIME));
@@ -274,6 +293,10 @@ static void refresh_list_item_status_text() {
     if(style_idx < 4U) {
         list_item_set_status_text(list_item_style, i18n_get_style_name(style_idx));
     }
+
+    /* 刷新 Scale 状态文本 */
+    uint32_t scale_value = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_SCALE_ALGORITHM);
+    list_item_set_status_text(list_item_scale, i18n_get_scale_name(scale_value));
 
     /* 刷新 FPS 状态文本 */
     uint32_t fps_idx = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);

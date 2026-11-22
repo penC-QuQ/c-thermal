@@ -2,6 +2,7 @@
 #include "log.h"
 #include "flash.h"
 #include "gradient.h"
+#include "scale.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
 #include "task.h"
@@ -21,6 +22,7 @@ const settings_t default_settings = {
     .thermal.show_center = SETTINGS_SWITCH_STATE_ON,
     .brightness = SETTINGS_BRIGHTNESS_DEFAULT,
     .language = SETTINGS_LANGUAGE_ZH,
+    .scale_algorithm = SCALE_ALGORITHM_BILINEAR_FAST,
 };
 
 static settings_t settings = default_settings;
@@ -55,6 +57,8 @@ static bool is_valid_config_value(settings_config_t config, settings_u32_t data)
         return (data <= SETTINGS_BRIGHTNESS_MAX);
     case SETTINGS_CONFIG_U32_LANGUAGE:
         return (data <= SETTINGS_LANGUAGE_ZH);
+    case SETTINGS_CONFIG_U32_SCALE_ALGORITHM:
+        return (data <= SCALE_ALGORITHM_BILINEAR_FAST);
     default:
         return false;
     }
@@ -93,6 +97,10 @@ static bool settings_sanitize(void) {
     }
     if (settings.language > SETTINGS_LANGUAGE_ZH) {
         settings.language = default_settings.language;
+        changed = true;
+    }
+    if (settings.scale_algorithm > SCALE_ALGORITHM_BILINEAR_FAST) {
+        settings.scale_algorithm = default_settings.scale_algorithm;
         changed = true;
     }
     return changed;
@@ -171,6 +179,10 @@ static char get_config_ptr(settings_u32_t* *config_ptr,  settings_config_t confi
 
     case SETTINGS_CONFIG_U32_LANGUAGE:
         *config_ptr = &settings.language;
+        break;
+
+    case SETTINGS_CONFIG_U32_SCALE_ALGORITHM:
+        *config_ptr = &settings.scale_algorithm;
         break;
     
     default:

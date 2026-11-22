@@ -482,11 +482,71 @@ static void Map_Gradient_Ramp(uint16_t *gray_16bit,  RGB888_t *rgb_24bit) {
 }
 
 
+// 16 位灰度域快速双线性：缓存两级水平展开行，垂直方向每像素只剩一次乘法
+static uint16_t bl_h0[320];
+static uint16_t bl_h1[320];
+static uint16_t *bl_row0 = bl_h0;
+static uint16_t *bl_row1 = bl_h1;
+static RGB565_t bl_line[320];
+static int32_t bl_cached_sy = -1;
+
+// 把第 sy 行源灰度水平展开到 320 像素，Q8 权重
+static void thermal_bl_expand_row(int32_t sy, uint16_t *dst)
+{
+    const uint16_t *src = img_16bit_display + sy * 32;
+
+    for(int32_t x = 0; x < 320; x++) {
+        int32_t sx = x / 10;
+        int32_t sx1 = (sx < 31) ? (sx + 1) : 31;
+        int32_t wx = (x % 10) * 256 / 10;
+        int32_t a = (int32_t)src[sx];
+        int32_t b = (int32_t)src[sx1];
+
+        dst[x] = (uint16_t)(a + (((b - a) * wx) >> 8));
+    }
+}
+
+// 维护 sy/sy+1 两行缓存，连续下行时交换指针避免重复展开
+static void thermal_bl_refresh_rows(int32_t sy)
+{
+    int32_t sy1 = (sy < 23) ? (sy + 1) : 23;
+
+    if(bl_cached_sy >= 0 && sy == bl_cached_sy + 1) {
+        uint16_t *tmp = bl_row0;
+        bl_row0 = bl_row1;
+        bl_row1 = tmp;
+        thermal_bl_expand_row(sy1, bl_row1);
+    } else {
+        thermal_bl_expand_row(sy, bl_row0);
+        thermal_bl_expand_row(sy1, bl_row1);
+    }
+    bl_cached_sy = sy;
+}
+
+static void thermal_draw_bilinear(const lv_layer_t *layer, const lv_area_t *scr, const lv_area_t *a, uint16_t *fb, int32_t stride_px)
+{
+    for(int32_t y = a->y1; y <= a->y2; y++) {
+        int32_t sy = (y - scr->y1) / 10;
+        int32_t fy = ((y - scr->y1) % 10) * 256 / 10;
+
+        if(sy != bl_cached_sy) {
+            thermal_bl_refresh_rows(sy);
+        }
+        for(int32_t x = 0; x < 320; x++) {
+            int32_t v = (int32_t)bl_row0[x] + ((((int32_t)bl_row1[x] - (int32_t)bl_row0[x]) * fy) >> 8);
+            bl_line[x] = palette_565[v >> 8];
+        }
+        uint16_t *dst = fb + (y - layer->buf_area.y1) * stride_px + (a->x1 - layer->buf_area.x1);
+        memcpy(dst, bl_line + (a->x1 - scr->x1), (size_t)(a->x2 - a->x1 + 1) * 2);
+    }
+}
+
 // 把当前热图像按条带直接展开进 LVGL 的绘制缓冲，省去整帧中间缓存
 void task_thermal_draw_layer(lv_layer_t *layer, const lv_area_t *scr)
 {
     static RGB565_t line[320];
     int32_t last_sy = -1;
+    settings_u32_t scale_algorithm = settings_get_config(SETTINGS_CONFIG_U32_SCALE_ALGORITHM);
 
     palette_ensure();
 
@@ -499,6 +559,11 @@ void task_thermal_draw_layer(lv_layer_t *layer, const lv_area_t *scr)
 
     int32_t stride_px = layer->draw_buf->header.stride / 2;
     uint16_t *fb = (uint16_t *)layer->draw_buf->data;
+
+    if(scale_algorithm != (settings_u32_t)SCALE_ALGORITHM_NEAREST_NEIGHBOR) {
+        thermal_draw_bilinear(layer, scr, &a, fb, stride_px);
+        return;
+    }
 
     for(int32_t y = a.y1; y <= a.y2; y++) {
         int32_t sy = (y - scr->y1) / 10;
@@ -519,6 +584,7 @@ void task_thermal_draw_layer(lv_layer_t *layer, const lv_area_t *scr)
 void task_thermal_commit_frame(void)
 {
     memcpy(img_16bit_display, img_16bit, sizeof(img_16bit));
+    bl_cached_sy = -1;
 }
 
 

@@ -85,6 +85,11 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
     [I18N_STR_ABOUT_RTOS]         = { "Kernel",     "系统内核" },
     [I18N_STR_ABOUT_USB]          = { "USB",        "USB" },
     [I18N_STR_ABOUT_FS]           = { "File System", "文件系统" },
+
+    [I18N_STR_SETTINGS_SCALE]     = { "Scaling",  "插值方式" },
+    [I18N_STR_SCALE_NEAREST]      = { "Nearest",  "最近邻" },
+    [I18N_STR_SCALE_BILINEAR]     = { "Bilinear", "双线性" },
+    [I18N_STR_SCALE_OPTIONS]      = { "Nearest\nBilinear", "最近邻\n双线性" },
 };
 
 settings_language_t i18n_get_lang(void) {
@@ -122,6 +127,16 @@ const char *i18n_get_lang_name(uint32_t lang_idx) {
     }
     if (lang_idx == SETTINGS_LANGUAGE_ZH) {
         return i18n_get(I18N_STR_LANG_ZH);
+    }
+    return "";
+}
+
+const char *i18n_get_scale_name(uint32_t value) {
+    if (value == 0U) {
+        return i18n_get(I18N_STR_SCALE_NEAREST);
+    }
+    if (value == 1U || value == 2U) {
+        return i18n_get(I18N_STR_SCALE_BILINEAR);
     }
     return "";
 }

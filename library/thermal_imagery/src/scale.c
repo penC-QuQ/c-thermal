@@ -24,10 +24,7 @@
 #define avg( x1, x2, k)	((int32_t)(x1) + ((((int32_t)(x2) - (int32_t)(x1)) * (k))>>8)  )
 
 
-#define p(w,h)  (*((RGB888_t*)orginal_img + (w>>8) + (h>>8) * orginal_w))
-
-
-static void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor);
+static void Scale_BilinearInterpolation_Fast(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor);
 static void Scale_Nearest_Neighbor(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor);
 
 void getSurroundingPixels(void* orginal_img  ,RGB888_t* neighboring_pixel ,uint32_t w ,uint32_t h  ,float scale_factor);
@@ -39,7 +36,7 @@ typedef void (*scale_func_t)(void* orginal_img, uint32_t orginal_w, uint32_t org
 
 scale_func_t scale_func_look_up_table[] = {
     [SCALE_ALGORITHM_NEAREST_NEIGHBOR] = Scale_Nearest_Neighbor,
-    [SCALE_ALGORITHM_BILINEAR] = Scale_BilinearInterpolation,
+    [SCALE_ALGORITHM_BILINEAR_FAST] = Scale_BilinearInterpolation_Fast,
 };
 
 
@@ -52,74 +49,54 @@ void Scale_Image(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void
 }
 
 
-/**
- * @brief 双线性插值缩放算法
- * @param orginal_img       原始图像数组(RGB888)
- * @param orginal_w         原始图像的宽
- * @param orginal_h         原始图像的高
- * @param transform_img     缩放后的图像数组(RGB565)
- * @param scale_factor      缩放系数
- */
-static void Scale_BilinearInterpolation(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor) {
-    int32_t scale_q = scale_factor*256; //Q.8
-    int32_t scale_w_q = ((orginal_w*scale_factor-1)/(orginal_w-1)) * (1 << 8);
-    int32_t scale_h_q = ((orginal_h*scale_factor-1)/(orginal_h-1)) * (1 << 8);
-    RGB888_t neighboring_pixel[4];
-    (void)scale_q;
-    (void)neighboring_pixel;
-    RGB888_t pixel_result;
-    int32_t h_max = orginal_h*scale_factor;
-    int32_t w_max = orginal_w*scale_factor;
-    int32_t h_scale;
-    int32_t h_int;
-    int32_t h_fract;
-    int32_t h_int2;
-    int32_t w_scale;
-    int32_t w_int;
-    int32_t w_fract;
-    int32_t w_int2;
-    RGB888_t p1,p2,p3,p4;
 
-    for(int32_t h=0; h < h_max; h++){
-        //缩放h到原图位置
-        h_scale = (h<<16)/scale_h_q; //Q8.8
+static void Scale_BilinearInterpolation_Fast(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor) {
+    const RGB888_t* src_base = (const RGB888_t*)orginal_img;
+    uint16_t* dst_base = (uint16_t*)transform_img;
+    uint32_t dst_w = (uint32_t)((float)orginal_w * scale_factor);
+    uint32_t dst_h = (uint32_t)((float)orginal_h * scale_factor);
+    uint32_t max_sx;
+    uint32_t max_sy;
+    uint32_t step_x;
+    uint32_t step_y;
+    uint32_t fy_acc = 0;
 
-        //提取h的整数部分和小数部分
-        h_int = h_scale & ~0xFF;	//整数 Q.8
-        h_fract = h_scale & 0xFF;	//小数 Q.8
-        h_int2 = h_int + ((h_fract > 0) ? 1<<8 : 0);
+    if ((orginal_w == 0) || (orginal_h == 0) || (dst_w == 0) || (dst_h == 0)) {
+        return;
+    }
 
-        for(int32_t w=0; w < w_max; w++){
-            //缩放w到原图位置
-             w_scale = (w<<16)/scale_w_q; //Q8.8
+    max_sx = orginal_w - 1;
+    max_sy = orginal_h - 1;
+    step_x = (dst_w > 1) ? (uint32_t)((((uint64_t)max_sx) << 16) / (dst_w - 1)) : 0;
+    step_y = (dst_h > 1) ? (uint32_t)((((uint64_t)max_sy) << 16) / (dst_h - 1)) : 0;
 
-            //提取w的整数部分和小数部分
-            w_int = w_scale & ~0xFF;  //整数 Q.8
-            w_fract = w_scale & 0xFF;  	//小数 Q.8
-            w_int2 = w_int + ((w_fract > 0) ? 1<<8 : 0);
-            
+    for (uint32_t h = 0; h < dst_h; h++) {
+        uint32_t sy0 = fy_acc >> 16;
+        uint32_t sy1 = (sy0 < max_sy) ? (sy0 + 1) : max_sy;
+        int32_t fy = (int32_t)((fy_acc >> 8) & 0xFF);
+        const RGB888_t* row0 = src_base + (size_t)sy0 * orginal_w;
+        const RGB888_t* row1 = src_base + (size_t)sy1 * orginal_w;
+        uint16_t* dst_row = dst_base + (size_t)h * dst_w;
+        uint32_t fx_acc = 0;
 
-            //获取周围的四个点
-            p1 = p(w_int, h_int);    // 左上
-            p2 = p(w_int2, h_int);   // 右上
-            p3 = p(w_int, h_int2);   // 左下
-            p4 = p(w_int2, h_int2);  // 右下
+        for (uint32_t w = 0; w < dst_w; w++) {
+            uint32_t sx0 = fx_acc >> 16;
+            uint32_t sx1 = (sx0 < max_sx) ? (sx0 + 1) : max_sx;
+            int32_t wx = (int32_t)((fx_acc >> 8) & 0xFF);
+            RGB888_t p1 = row0[sx0];
+            RGB888_t p2 = row0[sx1];
+            RGB888_t p3 = row1[sx0];
+            RGB888_t p4 = row1[sx1];
+            uint32_t r = (uint32_t)avg(avg(p1.r, p2.r, wx), avg(p3.r, p4.r, wx), fy);
+            uint32_t g = (uint32_t)avg(avg(p1.g, p2.g, wx), avg(p3.g, p4.g, wx), fy);
+            uint32_t b = (uint32_t)avg(avg(p1.b, p2.b, wx), avg(p3.b, p4.b, wx), fy);
 
-            /* 计算插值 */
-            pixel_result.b = avg(	avg(p1.b   ,p2.b   ,w_fract)   ,
-                                        avg(p3.b   ,p4.b   ,w_fract)   ,
-                                        h_fract);
-            pixel_result.g = avg(	avg(p1.g   ,p2.g   ,w_fract)   ,
-                                        avg(p3.g   ,p4.g   ,w_fract)   ,
-                                        h_fract);
-            pixel_result.r = avg(	avg(p1.r   ,p2.r   ,w_fract)   ,
-                                        avg(p3.r   ,p4.r   ,w_fract)   ,
-                                        h_fract);
-            
-
-            *((RGB565_t*)(transform_img) + w + h*(w_max)) = RGB888_To_RGB565(pixel_result);
+            dst_row[w] = (uint16_t)(((r & 0xF8U) << 8) | ((g & 0xFCU) << 3) | (b >> 3));
+            fx_acc += step_x;
         }
-    } 
+
+        fy_acc += step_y;
+    }
 }
 
 static void Scale_Nearest_Neighbor(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor) {

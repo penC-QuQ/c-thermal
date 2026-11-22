@@ -5,7 +5,7 @@
 
 typedef enum {
     SCALE_ALGORITHM_NEAREST_NEIGHBOR = 0,  // 最近邻插值
-    SCALE_ALGORITHM_BILINEAR,              // 双线性插值  
+    SCALE_ALGORITHM_BILINEAR_FAST,         // 双线性插值(增量坐标加速)
 } scale_algorithm_t;
 
 

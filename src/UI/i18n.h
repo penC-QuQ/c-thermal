@@ -93,6 +93,12 @@ typedef enum {
     I18N_STR_ABOUT_USB,
     I18N_STR_ABOUT_FS,
 
+    /* 缩放插值方式 */
+    I18N_STR_SETTINGS_SCALE,
+    I18N_STR_SCALE_NEAREST,
+    I18N_STR_SCALE_BILINEAR,
+    I18N_STR_SCALE_OPTIONS,
+
     I18N_STR_COUNT
 } i18n_str_id_t;
 
@@ -100,5 +106,6 @@ settings_language_t i18n_get_lang(void);
 const char *i18n_get(i18n_str_id_t id);
 const char *i18n_get_style_name(uint32_t style_idx);
 const char *i18n_get_lang_name(uint32_t lang_idx);
+const char *i18n_get_scale_name(uint32_t value);
 
 #endif

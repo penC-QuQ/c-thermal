@@ -4,147 +4,164 @@
  */
 
 #include "scale.h"
-#include "stdio.h"
 #include <string.h>
-#include "colour.h"
 #include "log.h"
 
-#define RoundUp(x)		((x) > (uint32_t)(x) ? (uint32_t)(x+1) : (uint32_t)(x))
-#define RoundDown(x)	((uint32_t)(x))
-#define Round(x)		((x) > (uint32_t)(x)+0.5 ? (uint32_t)(x)+1 : (uint32_t)(x))
+#define SCALE_CACHE_MAX_W 320
 
+static uint16_t s_row0[SCALE_CACHE_MAX_W];
+static uint16_t s_row1[SCALE_CACHE_MAX_W];
+static uint16_t *s_row_cur = s_row0;
+static uint16_t *s_row_next = s_row1;
+static RGB565_t s_line[SCALE_CACHE_MAX_W];
+static int32_t s_cached_sy = -1;
 
-/**
- * @brief 加权平均
- * @param x1 整型
- * @param x2 整型
- * @param k	 权重(Q8类型
- * @return 整型
- */
-#define avg( x1, x2, k)	((int32_t)(x1) + ((((int32_t)(x2) - (int32_t)(x1)) * (k))>>8)  )
+static int32_t s_map_src_w = -1;
+static int32_t s_map_dst_w = -1;
+static int32_t s_sx[SCALE_CACHE_MAX_W];
+static int32_t s_sx1[SCALE_CACHE_MAX_W];
+static int32_t s_wx[SCALE_CACHE_MAX_W];
 
+// 按源/目标宽度重建列映射表，宽度未变时直接复用
+static void scale_build_columns(int32_t src_w, int32_t dst_w)
+{
+    int32_t factor_x;
 
-static void Scale_BilinearInterpolation_Fast(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor);
-static void Scale_Nearest_Neighbor(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor);
-
-void getSurroundingPixels(void* orginal_img  ,RGB888_t* neighboring_pixel ,uint32_t w ,uint32_t h  ,float scale_factor);
-RGB565_t RGB888_To_RGB565(RGB888_t pixel);
-
-
-
-typedef void (*scale_func_t)(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor);
-
-scale_func_t scale_func_look_up_table[] = {
-    [SCALE_ALGORITHM_NEAREST_NEIGHBOR] = Scale_Nearest_Neighbor,
-    [SCALE_ALGORITHM_BILINEAR_FAST] = Scale_BilinearInterpolation_Fast,
-};
-
-
-void Scale_Image(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor, scale_algorithm_t algorithm) {
-    if (algorithm >= sizeof(scale_func_look_up_table) / sizeof(scale_func_t)) {
-        log_warning("无效的缩放算法索引: %d, 将回退使用最近邻插值算法。", algorithm);
-        algorithm = SCALE_ALGORITHM_NEAREST_NEIGHBOR;
-    }
-    scale_func_look_up_table[algorithm](orginal_img,  orginal_w,  orginal_h,  transform_img,  scale_factor);
-}
-
-
-
-static void Scale_BilinearInterpolation_Fast(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor) {
-    const RGB888_t* src_base = (const RGB888_t*)orginal_img;
-    uint16_t* dst_base = (uint16_t*)transform_img;
-    uint32_t dst_w = (uint32_t)((float)orginal_w * scale_factor);
-    uint32_t dst_h = (uint32_t)((float)orginal_h * scale_factor);
-    uint32_t max_sx;
-    uint32_t max_sy;
-    uint32_t step_x;
-    uint32_t step_y;
-    uint32_t fy_acc = 0;
-
-    if ((orginal_w == 0) || (orginal_h == 0) || (dst_w == 0) || (dst_h == 0)) {
+    if(src_w == s_map_src_w && dst_w == s_map_dst_w) {
         return;
     }
 
-    max_sx = orginal_w - 1;
-    max_sy = orginal_h - 1;
-    step_x = (dst_w > 1) ? (uint32_t)((((uint64_t)max_sx) << 16) / (dst_w - 1)) : 0;
-    step_y = (dst_h > 1) ? (uint32_t)((((uint64_t)max_sy) << 16) / (dst_h - 1)) : 0;
+    factor_x = dst_w / src_w;
+    for(int32_t x = 0; x < dst_w; x++) {
+        int32_t sx = x / factor_x;
+        s_sx[x] = sx;
+        s_sx1[x] = (sx < src_w - 1) ? (sx + 1) : (src_w - 1);
+        s_wx[x] = (x % factor_x) * 256 / factor_x;
+    }
 
-    for (uint32_t h = 0; h < dst_h; h++) {
-        uint32_t sy0 = fy_acc >> 16;
-        uint32_t sy1 = (sy0 < max_sy) ? (sy0 + 1) : max_sy;
-        int32_t fy = (int32_t)((fy_acc >> 8) & 0xFF);
-        const RGB888_t* row0 = src_base + (size_t)sy0 * orginal_w;
-        const RGB888_t* row1 = src_base + (size_t)sy1 * orginal_w;
-        uint16_t* dst_row = dst_base + (size_t)h * dst_w;
-        uint32_t fx_acc = 0;
+    s_map_src_w = src_w;
+    s_map_dst_w = dst_w;
+    s_cached_sy = -1;
+}
 
-        for (uint32_t w = 0; w < dst_w; w++) {
-            uint32_t sx0 = fx_acc >> 16;
-            uint32_t sx1 = (sx0 < max_sx) ? (sx0 + 1) : max_sx;
-            int32_t wx = (int32_t)((fx_acc >> 8) & 0xFF);
-            RGB888_t p1 = row0[sx0];
-            RGB888_t p2 = row0[sx1];
-            RGB888_t p3 = row1[sx0];
-            RGB888_t p4 = row1[sx1];
-            uint32_t r = (uint32_t)avg(avg(p1.r, p2.r, wx), avg(p3.r, p4.r, wx), fy);
-            uint32_t g = (uint32_t)avg(avg(p1.g, p2.g, wx), avg(p3.g, p4.g, wx), fy);
-            uint32_t b = (uint32_t)avg(avg(p1.b, p2.b, wx), avg(p3.b, p4.b, wx), fy);
+// 把一行源灰度水平展开，Q8 权重
+static void scale_expand_row(const uint16_t *src, uint16_t *dst, int32_t dst_w)
+{
+    for(int32_t x = 0; x < dst_w; x++) {
+        int32_t a = (int32_t)src[s_sx[x]];
+        int32_t b = (int32_t)src[s_sx1[x]];
 
-            dst_row[w] = (uint16_t)(((r & 0xF8U) << 8) | ((g & 0xFCU) << 3) | (b >> 3));
-            fx_acc += step_x;
-        }
-
-        fy_acc += step_y;
+        dst[x] = (uint16_t)(a + (((b - a) * s_wx[x]) >> 8));
     }
 }
 
-static void Scale_Nearest_Neighbor(void* orginal_img, uint32_t orginal_w, uint32_t orginal_h, void* transform_img, float scale_factor) {
-    int32_t h_max = orginal_h * scale_factor;
-    int32_t w_max = orginal_w * scale_factor;
-    int32_t scale_w_q = ((1 << 16))/(((orginal_w*scale_factor-1)/(orginal_w-1)) * (1 << 8));
-    int32_t scale_h_q = ((1 << 16))/(((orginal_h*scale_factor-1)/(orginal_h-1)) * (1 << 8));
-    int32_t h_scale;
-    int32_t h_int;
-    int32_t w_scale;
-    int32_t w_int;
-    int32_t prev_h_int = -1;
-    RGB565_t *dst_base = (RGB565_t *)transform_img;
+// 维护 sy/sy+1 两行缓存，连续下行时交换指针避免重复展开
+static void scale_refresh_rows(const scale_gray_cfg_t *cfg, int32_t sy)
+{
+    int32_t sy1 = (sy < cfg->src_h - 1) ? (sy + 1) : (cfg->src_h - 1);
 
-    for(int32_t h = 0; h < h_max; h++) {
-        //缩放h到原图位置
-        h_scale = h*scale_h_q; //Q8.8
+    if(s_cached_sy >= 0 && sy == s_cached_sy + 1) {
+        uint16_t *tmp = s_row_cur;
+        s_row_cur = s_row_next;
+        s_row_next = tmp;
+        scale_expand_row(cfg->src + sy1 * cfg->src_w, s_row_next, cfg->dst_w);
+    } else {
+        scale_expand_row(cfg->src + sy * cfg->src_w, s_row_cur, cfg->dst_w);
+        scale_expand_row(cfg->src + sy1 * cfg->src_w, s_row_next, cfg->dst_w);
+    }
+    s_cached_sy = sy;
+}
 
-        //提取h的整数部分
-        h_int = h_scale & ~0xFF;	//整数 Q.8
-        RGB565_t *dst_row = dst_base + h * w_max;
-        if(h_int == prev_h_int) {
-            //同一源行仅水平展开内容完全一致，直接行拷贝避免重复转换
-            memcpy(dst_row, dst_row - w_max, (size_t)w_max * sizeof(RGB565_t));
-            continue;
+static void scale_draw_bilinear(const scale_gray_cfg_t *cfg, int32_t factor_y)
+{
+    int32_t width = cfg->clip.x2 - cfg->clip.x1 + 1;
+
+    for(int32_t y = cfg->clip.y1; y <= cfg->clip.y2; y++) {
+        int32_t sy = y / factor_y;
+        int32_t fy = (y % factor_y) * 256 / factor_y;
+
+        if(sy != s_cached_sy) {
+            scale_refresh_rows(cfg, sy);
         }
-        prev_h_int = h_int;
+        for(int32_t x = 0; x < cfg->dst_w; x++) {
+            int32_t v = (int32_t)s_row_cur[x] + ((((int32_t)s_row_next[x] - (int32_t)s_row_cur[x]) * fy) >> 8);
+            s_line[x] = cfg->palette[v >> 8];
+        }
+        uint16_t *dst = cfg->dst + (y - cfg->clip.y1) * cfg->dst_stride;
+        memcpy(dst, s_line + cfg->clip.x1, (size_t)width * sizeof(uint16_t));
+    }
+}
 
-        const RGB888_t *src_row = (const RGB888_t *)orginal_img + (h_int >> 8) * orginal_w;
-        int32_t prev_w_int = -1;
-        RGB565_t cached_pixel = {0};
-        for(int32_t w=0; w < w_max; w++){
-            //缩放w到原图位置
-            w_scale = w*scale_w_q; //Q8.8
+static void scale_draw_nearest(const scale_gray_cfg_t *cfg, int32_t factor_x, int32_t factor_y)
+{
+    int32_t width = cfg->clip.x2 - cfg->clip.x1 + 1;
+    int32_t last_sy = -1;
 
-            //提取w的整数部分
-            w_int = w_scale & ~0xFF;  //整数 Q.8
-            if(w_int != prev_w_int) {
-                prev_w_int = w_int;
-                cached_pixel = RGB888_To_RGB565(src_row[w_int >> 8]);
+    for(int32_t y = cfg->clip.y1; y <= cfg->clip.y2; y++) {
+        int32_t sy = y / factor_y;
+
+        if(sy != last_sy) {
+            const uint16_t *src = cfg->src + sy * cfg->src_w;
+            for(int32_t i = 0; i < cfg->src_w; i++) {
+                RGB565_t c = cfg->palette[src[i] >> 8];
+                for(int32_t k = 0; k < factor_x; k++) {
+                    s_line[i * factor_x + k] = c;
+                }
             }
-
-            dst_row[w] = cached_pixel;
+            last_sy = sy;
         }
+        uint16_t *dst = cfg->dst + (y - cfg->clip.y1) * cfg->dst_stride;
+        memcpy(dst, s_line + cfg->clip.x1, (size_t)width * sizeof(uint16_t));
     }
 }
 
+// 把灰度源图的裁剪区按整数倍缩放并映射成 RGB565 写入目标缓冲
+void Scale_Gray16_To_RGB565(const scale_gray_cfg_t *cfg, scale_algorithm_t algorithm)
+{
+    int32_t factor_x;
+    int32_t factor_y;
 
+    if(cfg == NULL || cfg->src == NULL || cfg->palette == NULL || cfg->dst == NULL) {
+        return;
+    }
+    if(cfg->src_w <= 0 || cfg->src_h <= 0 || cfg->dst_w <= 0 || cfg->dst_h <= 0) {
+        return;
+    }
+    if(cfg->dst_w > SCALE_CACHE_MAX_W) {
+        log_warning("缩放目标宽度 %d 超过行缓存上限 %d\r\n", cfg->dst_w, SCALE_CACHE_MAX_W);
+        return;
+    }
+    if(cfg->clip.x1 < 0 || cfg->clip.y1 < 0 || cfg->clip.x2 >= cfg->dst_w || cfg->clip.y2 >= cfg->dst_h ||
+       cfg->clip.x1 > cfg->clip.x2 || cfg->clip.y1 > cfg->clip.y2) {
+        log_warning("缩放裁剪区无效: (%d,%d)-(%d,%d)\r\n", cfg->clip.x1, cfg->clip.y1, cfg->clip.x2, cfg->clip.y2);
+        return;
+    }
 
+    factor_x = cfg->dst_w / cfg->src_w;
+    factor_y = cfg->dst_h / cfg->src_h;
+    if(factor_x * cfg->src_w != cfg->dst_w || factor_y * cfg->src_h != cfg->dst_h) {
+        log_warning("缩放比例不是整数倍: %dx%d -> %dx%d\r\n", cfg->src_w, cfg->src_h, cfg->dst_w, cfg->dst_h);
+        return;
+    }
 
+    if(algorithm != SCALE_ALGORITHM_NEAREST_NEIGHBOR && algorithm != SCALE_ALGORITHM_BILINEAR_FAST) {
+        log_warning("无效的缩放算法索引: %d, 将回退使用最近邻插值算法。\r\n", algorithm);
+        algorithm = SCALE_ALGORITHM_NEAREST_NEIGHBOR;
+    }
 
+    scale_build_columns(cfg->src_w, cfg->dst_w);
+
+    if(algorithm == SCALE_ALGORITHM_BILINEAR_FAST) {
+        scale_draw_bilinear(cfg, factor_y);
+    } else {
+        scale_draw_nearest(cfg, factor_x, factor_y);
+    }
+}
+
+// 新帧开始，清空行缓存
+void Scale_Gray16_Reset(void)
+{
+    s_cached_sy = -1;
+    s_row_cur = s_row0;
+    s_row_next = s_row1;
+}

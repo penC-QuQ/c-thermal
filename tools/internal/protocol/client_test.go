@@ -126,7 +126,7 @@ func alwaysACK(cmd byte) func(byte, int) ([]byte, error) {
 }
 
 func pingResponse() []byte {
-	resp := make([]byte, 11)
+	resp := make([]byte, 13)
 	resp[0] = FrameMagic0
 	resp[1] = FrameMagic1
 	resp[2] = CmdPing
@@ -134,7 +134,9 @@ func pingResponse() []byte {
 	binary.LittleEndian.PutUint16(resp[6:8], ScreenHeight)
 	resp[8] = 1
 	resp[9] = 1
-	resp[10] = 0
+	resp[10] = 1
+	resp[11] = 1
+	resp[12] = 2
 	return resp
 }
 
@@ -219,15 +221,29 @@ func TestPing(t *testing.T) {
 	if info.Width != ScreenWidth || info.Height != ScreenHeight {
 		t.Fatalf("分辨率解析错误: %dx%d", info.Width, info.Height)
 	}
-	if info.PixelFormat != 1 || info.VersionMajor != 1 || info.VersionMinor != 0 {
+	if info.PixelFormat != 1 || info.VersionMajor != 1 || info.VersionMinor != 1 || info.VersionPatch != 2 {
 		t.Fatalf("设备信息解析错误: %+v", info)
 	}
-	if info.Version() != "1.0" {
+	if info.Version() != "1.1.2" {
 		t.Fatalf("版本字符串错误: %s", info.Version())
 	}
 	want := []byte{0xAA, 0x55, CmdPing, 0x00}
 	if len(m.writes) != 1 || m.writes[0].ep != EpCtrlOut || !bytes.Equal(m.writes[0].data, want) {
 		t.Fatalf("PING 请求编码错误: %+v", m.writes)
+	}
+}
+
+func TestPingLegacyVersion(t *testing.T) {
+	resp := pingResponse()[:12]
+	m := &mockTransport{readFn: scriptedReads(t, readStep{ep: EpCtrlIn, data: resp})}
+	c := NewClient(m)
+
+	info, err := c.Ping()
+	if err != nil {
+		t.Fatalf("Ping 返回错误: %v", err)
+	}
+	if info.VersionPatch != 0 || info.Version() != "1.1" {
+		t.Fatalf("旧版本解析错误: patch=%d version=%s", info.VersionPatch, info.Version())
 	}
 }
 

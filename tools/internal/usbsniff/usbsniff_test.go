@@ -184,6 +184,16 @@ func TestDecodeResponse(t *testing.T) {
 		}
 	})
 
+	t.Run("ping with patch", func(t *testing.T) {
+		info := DecodeResponse([]byte{0xAA, 0x55, 0x01, 0x00, 0xA0, 0x00, 0x78, 0x00, 0x02, 0x01, 0x02, 0x01, 0x02})
+		if info.Version != "1.2.2" {
+			t.Fatalf("version = %q", info.Version)
+		}
+		if got := SummarizeResponse(info); got != "status=0 160x120 fmt=2 v1.2.2" {
+			t.Fatalf("summary = %q", got)
+		}
+	})
+
 	settings := make([]byte, 44)
 	settings[0], settings[1], settings[2], settings[3] = 0xAA, 0x55, 0x03, 0x00
 	setU32(settings, 4, 3000)

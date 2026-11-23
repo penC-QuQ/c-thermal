@@ -325,7 +325,11 @@ func DecodeResponse(data []byte) ResponseInfo {
 			info.Width = u16ptr(width)
 			info.Height = u16ptr(height)
 			info.PixelFormat = u8ptr(format)
-			info.Version = fmt.Sprintf("%d.%d", data[9], data[10])
+			if len(data) >= 13 && data[12] != 0 {
+				info.Version = fmt.Sprintf("%d.%d.%d", data[9], data[10], data[12])
+			} else {
+				info.Version = fmt.Sprintf("%d.%d", data[9], data[10])
+			}
 		}
 	case 0x03:
 		if len(data) >= 40 {

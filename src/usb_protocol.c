@@ -236,7 +236,7 @@ void usb_protocol_poll(void)
     }
 
     if (cmd == USB_CMD_PING) {
-        memset(ctrl_tx_buffer, 0, 12);
+        memset(ctrl_tx_buffer, 0, 13);
         ctrl_tx_buffer[0] = 0xAA;
         ctrl_tx_buffer[1] = 0x55;
         ctrl_tx_buffer[2] = USB_CMD_PING;
@@ -249,7 +249,8 @@ void usb_protocol_poll(void)
         ctrl_tx_buffer[9] = C_THERMAL_VERSION_MAJOR;
         ctrl_tx_buffer[10] = C_THERMAL_VERSION_MINOR;
         ctrl_tx_buffer[11] = USB_PING_CAP_THERMAL_RAW;
-        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 12);
+        ctrl_tx_buffer[12] = C_THERMAL_VERSION_PATCH;
+        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 13);
     }
     else if (cmd == USB_CMD_THERMAL_READ) {
         uint8_t status = USB_THERMAL_STATUS_OK;

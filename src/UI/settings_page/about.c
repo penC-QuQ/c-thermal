@@ -576,8 +576,9 @@ static void create_about_hero(lv_obj_t *parent){
     lv_label_set_text(label, "C-thermal");
     lv_obj_set_style_text_color(label, lv_color_hex(UI_COLOR_TEXT), 0);
 
-    snprintf(buffer, sizeof(buffer), "v%u.%u",
-             (unsigned)C_THERMAL_VERSION_MAJOR, (unsigned)C_THERMAL_VERSION_MINOR);
+    snprintf(buffer, sizeof(buffer), "v%u.%u.%u",
+             (unsigned)C_THERMAL_VERSION_MAJOR, (unsigned)C_THERMAL_VERSION_MINOR,
+             (unsigned)C_THERMAL_VERSION_PATCH);
     label = lv_label_create(info);
     lv_label_set_text(label, buffer);
     lv_obj_set_style_text_color(label, lv_color_hex(UI_COLOR_TEXT_2), 0);
@@ -678,8 +679,9 @@ void create_about()
     card = create_card(root);
     create_list_item(card, i18n_get(I18N_STR_ABOUT_MODEL), "C-thermal", LIST_ITEM_MODE_PLAIN, NULL);
 
-    snprintf(buffer, sizeof(buffer), "v%u.%u",
-             (unsigned)C_THERMAL_VERSION_MAJOR, (unsigned)C_THERMAL_VERSION_MINOR);
+    snprintf(buffer, sizeof(buffer), "v%u.%u.%u",
+             (unsigned)C_THERMAL_VERSION_MAJOR, (unsigned)C_THERMAL_VERSION_MINOR,
+             (unsigned)C_THERMAL_VERSION_PATCH);
     create_list_item(card, i18n_get(I18N_STR_ABOUT_FIRMWARE), buffer, LIST_ITEM_MODE_PLAIN, NULL);
     create_list_item(card, i18n_get(I18N_STR_ABOUT_BUILD), __DATE__ " " __TIME__, LIST_ITEM_MODE_PLAIN, NULL);
 

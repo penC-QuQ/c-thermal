@@ -46,10 +46,14 @@ type DeviceInfo struct {
 	PixelFormat  uint8
 	VersionMajor uint8
 	VersionMinor uint8
+	VersionPatch uint8
 }
 
 func (d DeviceInfo) Version() string {
-	return fmt.Sprintf("%d.%d", d.VersionMajor, d.VersionMinor)
+	if d.VersionPatch == 0 {
+		return fmt.Sprintf("%d.%d", d.VersionMajor, d.VersionMinor)
+	}
+	return fmt.Sprintf("%d.%d.%d", d.VersionMajor, d.VersionMinor, d.VersionPatch)
 }
 
 func buildFrame(cmd byte, payload []byte) []byte {
@@ -101,13 +105,17 @@ func (c *Client) Ping() (DeviceInfo, error) {
 	if err != nil {
 		return DeviceInfo{}, err
 	}
-	return DeviceInfo{
+	info := DeviceInfo{
 		Width:        binary.LittleEndian.Uint16(resp[4:6]),
 		Height:       binary.LittleEndian.Uint16(resp[6:8]),
 		PixelFormat:  resp[8],
 		VersionMajor: resp[9],
 		VersionMinor: resp[10],
-	}, nil
+	}
+	if len(resp) > 12 {
+		info.VersionPatch = resp[12]
+	}
+	return info, nil
 }
 
 // RebootToBootloader 让设备重启进入 UF2 Bootloader。

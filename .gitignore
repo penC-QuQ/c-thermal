@@ -16,6 +16,9 @@ tools/screen*.png
 # USB 抓包文件（tools/cthermal.exe sniff 生成）
 tools/usb_cap_*.pcap
 
+# SWD 调试用的 OpenOCD 二进制（tools/cthermal.exe swd setup 下载，约 20MB，不入库）
+tools/bin/
+
 # 图标素材源（SVG/ICO 作图参考，不参与编译）
 /src/UI/image_resource/icon/
 

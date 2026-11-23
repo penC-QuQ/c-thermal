@@ -28,6 +28,7 @@ var subcommands = []subcommand{
 	{"photo", "解析照片尾部温度数据并导出 CSV", executePhoto},
 	{"config", "通过 USB WinUSB 读取或设置设备内部参数与 RTC 时间", executeConfig},
 	{"sniff", "USB 总线抓包与 AA55/MSC 协议解码", executeSniff},
+	{"swd", "SWD 硬件调试：断点、观察点、内存与 FreeRTOS 任务", executeSWD},
 }
 
 func findSubcommand(name string) *subcommand {

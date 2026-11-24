@@ -327,6 +327,7 @@ void task_thermal(){
         uint16_t status_reg = 0;
         uint8_t expected_fps = (uint8_t)settings_get_config(SETTINGS_CONFIG_U32_FPS);
         TickType_t wait_start, poll_ticks;
+        bool data_ready = false;
         //先间隔等待期望的异号子帧DATA_READY，避免同号锁相与死等占用I2C总线
         if(expected_fps > 7U) expected_fps = 7U;
         poll_ticks = pdMS_TO_TICKS(data_ready_poll_interval_ms[expected_fps]);
@@ -340,6 +341,7 @@ void task_thermal(){
             if(MLX90640_GET_DATA_READY(status_reg) != 0) {
                 int8_t ready_subpage = (int8_t)MLX90640_GET_FRAME(status_reg);
                 if(last_subpage < 0 || ready_subpage != last_subpage) {
+                    data_ready = true;
                     break;
                 }
                 //跨周期落回同号子帧：仅清DATA_READY，等待下一拍异号子帧
@@ -348,7 +350,13 @@ void task_thermal(){
             vTaskDelay(poll_ticks);
         }
 
-        status = MLX90640_GetFrameData(0x66, mlx90640Frame);
+        if(data_ready) {
+            status = MLX90640_GetFrameData(0x66, mlx90640Frame);
+        } else {
+            /* SD卡上电浪涌会把MLX90640拉复位，复位后DATA_READY不再置位，
+               GetFrameData内部会无限等待，这里直接按通信失败走下面的恢复流程 */
+            status = -1;
+        }
 
         //临时解决SD卡上电浪涌导致电源跌落，热成像传感器掉电复位（EEPROM参数已缓存，仅需快速恢复寄存器配置）
         if(status < 0) {

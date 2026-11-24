@@ -12,6 +12,7 @@
 #include "diskio.h"    /* Declarations of disk functions */
 
 #include <string.h>
+#include <stdbool.h>
 #include "at32_sdio.h"    /* Example: Header file of existing MMC/SDC contorl module */
 #include "log.h"
 #include "FreeRTOS.h"
@@ -20,7 +21,11 @@
 
 static SemaphoreHandle_t sdio_mutex = NULL;
 
-static void sdio_lock(void)
+/* SDIO 互斥锁等待上限：整卡重初始化可能在 task_sd 里持续数秒，
+   数据路径（尤其是 USB MSC 任务）必须能及时放弃并返回错误，不能无限等待 */
+#define SDIO_LOCK_TIMEOUT_MS 100U
+
+static bool sdio_lock(void)
 {
   if ((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING))
   {
@@ -28,11 +33,13 @@ static void sdio_lock(void)
     {
       sdio_mutex = xSemaphoreCreateMutex();
     }
-    if (sdio_mutex != NULL)
+    if (sdio_mutex == NULL)
     {
-      xSemaphoreTake(sdio_mutex, portMAX_DELAY);
+      return false;
     }
+    return xSemaphoreTake(sdio_mutex, pdMS_TO_TICKS(SDIO_LOCK_TIMEOUT_MS)) == pdTRUE;
   }
+  return true;
 }
 
 static void sdio_unlock(void)
@@ -69,12 +76,16 @@ sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt)
   long long lsector = sector;
   uint8_t n;
 
-  sdio_lock();
+  if (!sdio_lock())
+  {
+    return SD_ERROR;
+  }
 
+  /* 整卡重初始化交给 task_sd 在后台完成：这里如果同步 sd_init()，
+     卡上电慢或命令超时会让调用者（USB MSC 任务）阻塞数秒并触发看门狗 */
   if (sd_reinit_required) {
-    if (sd_init() == SD_OK) {
-      sd_reinit_required = 0;
-    }
+    sdio_unlock();
+    return SD_ERROR;
   }
 
   /* data address is in block (512 byte) units. */
@@ -119,12 +130,14 @@ sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t 
   uint8_t n;
   long long lsector = sector;
 
-  sdio_lock();
+  if (!sdio_lock())
+  {
+    return SD_ERROR;
+  }
 
   if (sd_reinit_required) {
-    if (sd_init() == SD_OK) {
-      sd_reinit_required = 0;
-    }
+    sdio_unlock();
+    return SD_ERROR;
   }
 
   /* data address is in block (512 byte) units. */
@@ -204,7 +217,10 @@ DSTATUS disk_initialize (
     return stat;
 
   case DEV_MMC :
-    sdio_lock();
+    if (!sdio_lock())
+    {
+      return (DSTATUS)STA_NOINIT;
+    }
     result = sd_init();
     sdio_unlock();
     if (result != 0) {

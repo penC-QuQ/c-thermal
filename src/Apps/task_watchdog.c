@@ -75,6 +75,7 @@ void task_watchdog() {
         for (uint32_t i = 0; i < (uint32_t)WDG_TASK_COUNT; i++) {
             if ((now - last_change[i]) >= watchdog_timeout[i]) {
                 log_error("看门狗：任务 %d 无心跳\r\n", (int)i);
+                boot_flag_mark_panic_task((uint32_t)i);
                 boot_flag_panic();
             }
         }

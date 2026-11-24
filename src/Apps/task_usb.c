@@ -94,7 +94,7 @@ void task_usb()
            USB 搬运都会白等整整 1 ms —— 512 B/1.37 ms 里有一大半是这个空转。
            内层不带 taskYIELD，理由见 MSC_SPIN_LIMIT 的注释。 */
         for(uint32_t spin = 0; spin < MSC_SPIN_LIMIT; spin++) {
-            if((spin & 0xFFU) == 0U) {
+            if((spin & 0x07U) == 0U) {
                 watchdog_task_alive(WDG_TASK_USB);
             }
             usbd_msc_polling(0);

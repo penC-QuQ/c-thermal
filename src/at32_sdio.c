@@ -976,10 +976,8 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
         {
           if(0 == timeout)
           {
-            if(sd_init() != SD_OK)
-            {
-              sd_reinit_required = 1;
-            }
+            /* 重初始化放到 task_sd 后台做，数据路径里不能阻塞数秒 */
+            sd_reinit_required = 1;
             return SD_DATA_TIMEOUT;
           }
 
@@ -1010,10 +1008,8 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
         {
           if(timeout == 0)
           {
-            if(sd_init() != SD_OK)
-            {
-              sd_reinit_required = 1;
-            }
+            /* 重初始化放到 task_sd 后台做，数据路径里不能阻塞数秒 */
+            sd_reinit_required = 1;
             return SD_DATA_TIMEOUT;
           }
 
@@ -1116,10 +1112,8 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
     {
       sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
       SDIOx->dtctrl = 0x0;
-      if(sd_init() != SD_OK)
-      {
-        sd_reinit_required = 1;
-      }
+      /* 重初始化放到 task_sd 后台做，数据路径里不能阻塞数秒 */
+      sd_reinit_required = 1;
       return SD_DATA_TIMEOUT;
     }
 
@@ -2729,7 +2723,7 @@ sd_error_status_type get_ext_csd(void)
 
   sts_reg = SDIOx->sts;
   
-  while(!(sts_reg & (SDIO_RXERRO_FLAG | SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_DTBLKCMPL_FLAG | SDIO_SBITERR_FLAG)))
+  while(!(sts_reg & (SDIO_RXERRO_FLAG | SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_DTBLKCMPL_FLAG | SDIO_SBITERR_FLAG)) && (index < 128U))
   {
     if(sdio_flag_get(SDIOx, SDIO_RXBUF_FLAG) != RESET)
     {
@@ -2842,7 +2836,7 @@ sd_error_status_type scr_find(void)
 
   sts_reg = SDIOx->sts;
 
-  while(!(((sts_reg & (SDIO_RXERRO_FLAG | SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_DTBLKCMPL_FLAG | SDIO_SBITERR_FLAG))) || time_out == 0))
+  while(!(((sts_reg & (SDIO_RXERRO_FLAG | SDIO_DTFAIL_FLAG | SDIO_DTTIMEOUT_FLAG | SDIO_DTBLKCMPL_FLAG | SDIO_SBITERR_FLAG))) || time_out == 0) && (index < 2U))
   {
     if(sdio_flag_get(SDIOx, SDIO_RXBUF_FLAG) != RESET)
     {

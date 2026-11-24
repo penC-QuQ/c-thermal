@@ -90,6 +90,7 @@ static void system_init() {
 void vApplicationStackOverflowHook( TaskHandle_t xTask,  char * pcTaskName ){
     (void)xTask;
     (void)pcTaskName;
+    boot_flag_mark_panic_task(0xF0u);
     boot_flag_panic();
 }
 

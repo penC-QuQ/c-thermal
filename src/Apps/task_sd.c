@@ -8,6 +8,7 @@
 #include "format_sdcard.h"
 #include "i18n.h"
 #include "snackbar.h"
+#include "diskio.h"
 
 extern TaskHandle_t task_sd_handle;
 extern FATFS fs;
@@ -25,6 +26,7 @@ static bool card_state_changed();
 static card_state_t get_card_state();
 static void card_inserted_handle();
 static void card_removed_handle();
+static void card_recover_handle();
 static void format_card_handle();
 static void format_result_async_cb(void *user_data);
 
@@ -80,6 +82,20 @@ void task_sd() {
             format_card_handle();
             /* 丢弃格式化期间收到的重复请求 */
             format_requested = false;
+        }
+
+        /* 读写出错后 sd 驱动只置标志，整卡重新初始化放到这里做，
+           避免 USB MSC 任务在数据路径里被 sd_init 阻塞数秒触发看门狗 */
+        if (sd_reinit_required) {
+            sd_reinit_required = 0;
+            if (get_card_state() == CARD_INSERTED) {
+                card_recover_handle();
+            } else {
+                is_mounted = false;
+                usbd_msc_notify_media_change(0);
+                status_bar_updata_sd_card_ico(false);
+            }
+            continue;
         }
 
         if (!card_state_changed())continue;
@@ -169,6 +185,27 @@ static void card_removed_handle() {
     usbd_msc_notify_media_change(0);
 
     status_bar_updata_sd_card_ico(false);
+}
+
+/* 数据路径报错后的后台恢复：只重新初始化 SDIO，保留已挂载的 FatFS 对象 */
+static void card_recover_handle() {
+    log_warning("SD卡通信异常，后台重新初始化\r\n");
+
+    if (disk_initialize(0) != 0) {
+        log_warning("SD卡重新初始化失败\r\n");
+        is_mounted = false;
+    } else {
+        log_info("SD卡重新初始化成功\r\n");
+        /* 失败过一次后重新初始化成功时恢复可访问状态，避免必须重新插卡；
+           fs_type 非 0 说明 FatFS 挂载对象仍然有效，无需再次 f_mount */
+        if ((fs.fs_type != 0) && (get_card_state() == CARD_INSERTED)) {
+            is_mounted = true;
+        }
+    }
+
+    usbd_msc_notify_media_change(0);
+
+    status_bar_updata_sd_card_ico(is_mounted);
 }
 
 static void format_result_async_cb(void *user_data) {

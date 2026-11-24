@@ -18,7 +18,13 @@ void boot_flag_panic(void) {
     boot_flag_request_uf2();
 }
 
-/* App 初始化完成，清零连续启动计数 */
+/* 记录首个触发 panic 的任务编号（写入任务编号 + 1，0 表示未知），复位后由工具读取定位 */
+void boot_flag_mark_panic_task(uint32_t task) {
+    boot_flag_bpr_write(BPR_PANIC_TASK_INDEX, task + 1u);
+}
+
+/* App 初始化完成，清零连续启动计数，并清掉上一次的 panic 任务记录 */
 void boot_flag_mark_app_ok(void) {
     boot_flag_bpr_write(BPR_ATTEMPT_INDEX, 0);
+    boot_flag_bpr_write(BPR_PANIC_TASK_INDEX, 0);
 }

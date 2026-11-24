@@ -4,16 +4,34 @@
 ;   App        0x08010000-0x080FF7FF
 ;   设置区      0x080FF800-0x080FFFFF (2KB, 不参与链接)
 ;
-; 渲染器热代码放 RAM 执行：Flash 在 288MHz 下只有 96MHz 时基（3 等待周期），
-; 取指是主要瓶颈；RAM 零等待，同一份代码快 2 倍以上。
-; ER_RAMCODE 的执行地址在 SRAM，装载地址在 Flash，
-; 由 armlink 生成拷贝表、__scatterload 在进入 main 前复制。
+;   AT32F435 在 448KB SRAM 配置下只有前 192KB Flash 是 0 等待区
+;   （0x08000000-0x0802FFFF），其余 Flash 3 等待周期。
+;   ER_ZW 把逐像素渲染热代码固定在 0 等待区内执行；
+;   ER_IROM1 紧接其后，仍然有 112KB 落在 0 等待区。
+;
+;   ER_RAMCODE 的执行地址在 SRAM，装载地址在 Flash，
+;   由 armlink 生成拷贝表、__scatterload 在进入 main 前复制。
 ; *****************************************************************
 
-LR_IROM1 0x08010000 0x000B0000  {
-  ER_IROM1 0x08010000 0x000B0000  {
+LR_ZW 0x08010000 0x00006000  {
+  ER_ZW 0x08010000 0x00006000  {
     *.o (RESET, +First)
     *(InRoot$$Sections)
+    *lv_draw_sw_blend_to_rgb565.o (+RO)
+    *lv_draw_sw_blend.o (+RO)
+    *lv_draw_sw_fill.o (+RO)
+    *lv_draw_sw_img.o (+RO)
+    *lv_draw_sw_mask.o (+RO)
+    *lv_draw_sw_letter.o (+RO)
+    *lv_draw_sw_gradient.o (+RO)
+    *lv_color_op.o (+RO)
+    *lv_color.o (+RO)
+    *lv_math.o (+RO)
+  }
+}
+
+LR_IROM1 0x08016000 0x000AA000  {
+  ER_IROM1 0x08016000 0x000AA000  {
     .ANY (+RO)
   }
   RW_IRAM1 0x20000000 0x00068000  {

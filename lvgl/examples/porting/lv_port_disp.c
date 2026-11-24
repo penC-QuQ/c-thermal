@@ -14,6 +14,7 @@
 #include "log.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "semphr.h"
 #include "event_groups.h"
 #include <stdbool.h>
 #include <string.h>
@@ -63,6 +64,9 @@ lv_display_t * disp;
 // DMA 传输完成标志，由 DMA1_Channel1_IRQHandler 置位
 volatile bool lcd_dma_done = true;
 
+/* DMA 完成信号量：ISR 给出，LVGL 任务精确阻塞唤醒，避免 vTaskDelay(1) 的 1ms 量化 */
+SemaphoreHandle_t lcd_dma_done_sem = NULL;
+
 /* 暂存交换过字节的位图：LVGL 在调用 flush_cb 前已按 LV_COLOR_16_SWAP 交换，
    直接刷屏的原生 RGB565 必须同样交换后才能交给 DMA */
 LV_ATTRIBUTE_MEM_ALIGN
@@ -83,6 +87,10 @@ void lv_port_disp_init(void)
      * -----------------------*/
     disp_init();
 
+    if(lcd_dma_done_sem == NULL) {
+        lcd_dma_done_sem = xSemaphoreCreateBinary();
+    }
+
     /*------------------------------------
      * Create a display and set a flush_cb
      * -----------------------------------*/
@@ -101,12 +109,14 @@ void lv_port_disp_init(void)
     /* Example 2
      * Two buffers for partial rendering
      * In flush_cb DMA or similar hardware should be used to update the display in the background.*/
-    /* 单缓冲 320x96：关于页 3D 画布正好 96 行，一次刷屏即可完成，
-       避免 60 行缓冲把它切成两段、多付一次 DMA 等待（每次等待按 1 tick 量化） */
+    /* 双缓冲 320x48 x2：总 RAM 与单缓冲 320x96 相同（61,440B），
+       但上一块 DMA 可与下一块的软件渲染重叠，flush 时间被隐藏 */
     LV_ATTRIBUTE_MEM_ALIGN
-    static uint8_t buf_2_1[MY_DISP_HOR_RES * 96 * BYTE_PER_PIXEL];
+    static uint8_t buf_2_1[MY_DISP_HOR_RES * 48 * BYTE_PER_PIXEL];
+    LV_ATTRIBUTE_MEM_ALIGN
+    static uint8_t buf_2_2[MY_DISP_HOR_RES * 48 * BYTE_PER_PIXEL];
 
-    lv_display_set_buffers(disp, buf_2_1, NULL, sizeof(buf_2_1), LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_buffers(disp, buf_2_1, buf_2_2, sizeof(buf_2_1), LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_wait_cb(disp, disp_flush_wait_cb);
 
     /* Example 3
@@ -163,6 +173,9 @@ static void disp_flush(lv_display_t * disp_drv, const lv_area_t * area, uint8_t 
         dma_interrupt_enable(DMA1_CHANNEL1,DMA_FDT_INT,FALSE);
         dma_flag_clear(DMA1_FDT1_FLAG);
         lcd_dma_done = false;
+        if(lcd_dma_done_sem) {
+            xSemaphoreTake(lcd_dma_done_sem, 0);
+        }
         /* dma1 channel1 配置 */
         dma_init_struct.buffer_size = (area->x2-area->x1+1)*(area->y2-area->y1+1)*2;
         dma_init_struct.direction = DMA_DIR_MEMORY_TO_MEMORY;
@@ -234,14 +247,19 @@ static void disp_flush_wait_cb(lv_display_t * disp)
 {
     (void)disp;
 
+    if(lcd_dma_done) {
+        return;
+    }
+
+    /* DMA 完成中断会给出信号量，这里被精确唤醒，不再按 tick 空转 */
+    if(lcd_dma_done_sem != NULL &&
+       xSemaphoreTake(lcd_dma_done_sem, pdMS_TO_TICKS(DISP_FLUSH_TIMEOUT_MS)) == pdTRUE) {
+        return;
+    }
+
     // DMA 中断丢失时不能永久卡住 LVGL 任务，超时后放弃本次等待
-    TickType_t start = xTaskGetTickCount();
-    while(!lcd_dma_done) {
-        if((xTaskGetTickCount() - start) >= pdMS_TO_TICKS(DISP_FLUSH_TIMEOUT_MS)) {
-            log_error("LCD DMA 传输超时\r\n");
-            break;
-        }
-        vTaskDelay(1);
+    if(!lcd_dma_done) {
+        log_error("LCD DMA 传输超时\r\n");
     }
 }
 

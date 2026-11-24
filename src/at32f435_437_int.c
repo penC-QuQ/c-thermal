@@ -30,6 +30,8 @@
 #include "rtc.h"
 #include "main.h"
 #include "boot_flag.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
 #include <stdbool.h>
 
 /** @addtogroup AT32F435_periph_examples
@@ -132,13 +134,19 @@ void DebugMon_Handler(void)
 
 void DMA1_Channel1_IRQHandler(void)
 {
-	__attribute__((unused)) static BaseType_t xHigherPriorityTaskWoken = pdFALSE;
   if(dma_interrupt_flag_get(DMA1_FDT1_FLAG) != RESET)
   {
     extern lv_display_t * disp;
     extern volatile bool lcd_dma_done;
+    extern SemaphoreHandle_t lcd_dma_done_sem;
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+
     lv_display_flush_ready(disp);
     lcd_dma_done = true;
+    if(lcd_dma_done_sem != NULL) {
+      xSemaphoreGiveFromISR(lcd_dma_done_sem, &xHigherPriorityTaskWoken);
+      portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+    }
     dma_flag_clear(DMA1_FDT1_FLAG);
   }
 }

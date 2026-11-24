@@ -171,8 +171,12 @@ func TestResolveField(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveField(emissivity) 失败: %v", err)
 	}
-	if addr != 0x20000164 {
-		t.Errorf("emissivity 地址 = 0x%08x，期望 0x20000164", addr)
+	emissivity, err := db.Lookup("emissivity")
+	if err != nil {
+		t.Fatalf("Lookup(emissivity) 失败: %v", err)
+	}
+	if addr != emissivity.Addr {
+		t.Errorf("emissivity 地址 = 0x%08x，期望 0x%08x", addr, emissivity.Addr)
 	}
 	if _, ok := underlying(typ).(*dwarf.FloatType); !ok {
 		t.Errorf("emissivity 类型 = %T，期望 float", underlying(typ))
@@ -226,7 +230,11 @@ func TestIsCodeAndSymbolize(t *testing.T) {
 	if name != "main" || off != 0x10 {
 		t.Errorf("Symbolize(main+0x10) = %q+0x%x", name, off)
 	}
-	name, off = db.Symbolize(0x2003e1a8)
+	pxCurrentTCB, err := db.Lookup("pxCurrentTCB")
+	if err != nil {
+		t.Fatalf("Lookup(pxCurrentTCB) 失败: %v", err)
+	}
+	name, off = db.Symbolize(pxCurrentTCB.Addr)
 	if name != "pxCurrentTCB" || off != 0 {
 		t.Errorf("Symbolize(pxCurrentTCB) = %q+0x%x", name, off)
 	}

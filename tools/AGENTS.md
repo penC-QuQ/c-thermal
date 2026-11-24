@@ -164,13 +164,14 @@ tools\cthermal.exe swd watch add pxCurrentTCB --rw a
 ### 关键机制与已知约束
 
 - **中断转发走 Tcl RPC，不走 GDB**：`tcl_port` 是裸 TCP，命令终止符是 `0x1a`（不是换行）。实现见 `internal/openocd`。
-- **不需要 AT32 的 flash 算法**：只用 `adapter driver cmsis-dap` + `transport select swd` + 自建 `cortex_m` target，`source [find ...]` 一概不用（MSYS2 包缺 `scripts/target/*.cfg`）。
+- **不需要 AT32 的 flash 算法**：只用 `adapter driver cmsis-dap` + `transport select swd` + 自建 `cortex_m` target，`source [find ...]` 一概不用（MSYS2 包有 800+ 个 `scripts/target/*.cfg`，但缺 `cortex_m.cfg`，所以 `source [find target/cortex_m.cfg]` 会失败）。
 - **`--live` 不 halt**：直接在运行态读内存，实测能看到 `pxCurrentTCB` 在多个任务间来回跳。
 - **必须先确认跑的是 App**：`swd` 用 `SCB->VTOR` 判断（App = `0x08010000`，Bootloader = `0x08000000`）。停在 Bootloader 或复位态时，RAM 里是 App **上次运行的残留数据**，任务表和变量会显示得「看起来正常」但完全是过期的。`swd tasks` / `swd bt` 会直接拒绝执行并提示；`swd info` 会显示当前镜像并给出警告。恢复办法：`swd serve` 里发 `{"cmd":"reset"}` 再 `{"cmd":"resume"}`，或用 `ping` 确认 App 已起来。
 - **IWDG 结论**：`watchdog.c` 在 `DHCSR.C_DEBUGEN=1` 时**整段跳过 IWDG 初始化**。实测 `IWDG_SR=0`、`IWDG_PR=0`，所以「调试器先连上再启动」的情况下 **halt 多久都不会复位**（实测 12 秒 PC 不变）。反过来，如果设备先正常跑起来、之后才接调试器，IWDG 已在计时，此时单次 halt 必须控制在 8 秒内。
 - **`swd setup` 的下载源**：GitHub 在当前网络下不可达（HTTP 502，schannel 报 `CRYPT_E_NO_REVOCATION_CHECK`），所以走清华 MSYS2 镜像的 `.tar.zst` 包，需要系统有 `zstd.exe`（本机在 `C:\msys64\ucrt64\bin\zstd.exe`）。源码顺序：`CTHERMAL_OPENOCD_URL` → 本机已装 → xpack → MSYS2。
 - **依赖 DLL 缺一不可**：MSYS2 版 `openocd.exe` 需要同目录下的 `libcapstone.dll`、`libftdi1.dll`、`libhidapi-0.dll`、`libjaylink-0.dll`、`libusb-1.0.dll`，缺任何一个都会以退出码 `0xC0000135` 静默失败。安装器会把它们拍平到同一目录。
 - **⚠️ 不要在 `openocd.exe` 连接着调试器时强杀进程**（`Stop-Process -Force` / `taskkill /F`）。CMSIS-DAP v2 走 WinUSB，强行终止会留下未释放的句柄，之后所有连接都报 `Error: CMSIS-DAP command CMD_INFO failed.`。恢复办法：**物理重新插拔 USB 线**，或用管理员 PowerShell 执行 `pnputil /restart-device "USB\VID_0D28&PID_0204&MI_05\8&676ca30&0&0005"`（本机 shell 无提权时会报「拒绝访问」）。
+- **⚠️ 不要用 `reset run`**：实测会让 CMSIS-DAP v2 探针固件卡死，之后所有 `CMD_INFO` 都失败，需要 `pnputil /remove-device` + 扫描设备重新枚举才能恢复。要复位并让程序跑起来，用 `reset` 后接 `resume`（`swd serve` 里发 `{"cmd":"reset"}` 再 `{"cmd":"resume"}`）。
 - **与 Keil 互斥**：Keil 的调试会话会独占调试器，两者不能同时开。`swd` 出错时会直接提示关闭 Keil。
 - **halt 会让 USB 掉线**：内核暂停期间 USB 复合设备停止响应，`ping`/`screen` 全部超时；`resume` 后一般自动恢复，偶发需要重新插拔。
 - **调试器**：CMSIS-DAP v2（`USB\VID_0D28&PID_0204&MI_05`），AT32F435 为 Cortex-M4 r0p1，DPIDR `0x2ba01477`，6 硬件断点 + 4 观察点。

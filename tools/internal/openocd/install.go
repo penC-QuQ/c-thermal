@@ -192,7 +192,8 @@ func Find() (string, error) {
 	return "", errors.New("未找到 openocd.exe")
 }
 
-// DefaultDir 返回仓库内的安装目录 tools/bin/openocd（应被 .gitignore 忽略）。
+// DefaultDir 返回仓库内的安装目录 tools/bin/openocd。
+// 该目录是本地二进制缓存，不入库（.gitignore 已忽略 tools/bin/）。
 func DefaultDir() (string, error) {
 	root, err := repoRoot()
 	if err != nil {
@@ -416,24 +417,41 @@ func download(url, dest string, report progressFn) error {
 	return f.Close()
 }
 
+// probeURL 用短超时探活：GitHub 在当前网络下 TLS 握手会长时间吊住，
+// 用 20 秒会把一次安装拖成分钟级；不支持 HEAD 的源改用 Range 请求只取 1 字节。
 func probeURL(url string) error {
-	// 探活要短超时：GitHub 在当前网络下 TLS 握手会长时间吊住，
-	// 用 20 秒会把一次 swd setup 拖成分钟级。
-	client := &http.Client{Timeout: 5 * time.Second}
-	req, err := http.NewRequest(http.MethodHead, url, nil)
+	client := &http.Client{Timeout: 8 * time.Second}
+	resp, err := probeOnce(client, http.MethodHead, url, "")
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "cthermal-tools")
-	resp, err := client.Do(req)
+	if resp.StatusCode == http.StatusOK {
+		resp.Body.Close()
+		return nil
+	}
+	resp.Body.Close()
+
+	resp, err = probeOnce(client, http.MethodGet, url, "bytes=0-0")
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
 		return fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return nil
+}
+
+func probeOnce(client *http.Client, method, url, rng string) (*http.Response, error) {
+	req, err := http.NewRequest(method, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "cthermal-tools")
+	if rng != "" {
+		req.Header.Set("Range", rng)
+	}
+	return client.Do(req)
 }
 
 func extractZip(path, destDir string) error {
@@ -485,7 +503,34 @@ func writeZipFile(f *zip.File, dest string) error {
 	return out.Close()
 }
 
+// extractTarLike 解包 tar/tar.gz/tar.zst。
+// .tar.zst 先由外部 zstd.exe 解压成临时 .tar 再解包：
+// Go 标准库没有 zstd 解码器，而走 stdout 管道时 tar.Reader 读到结束标记就停，
+// zstd 还会阻塞在剩余数据的写入上，cmd.Wait() 会永久挂住。
 func extractTarLike(path, kind, destDir string) error {
+	if kind == "tar.zst" {
+		zstd, err := findZstd()
+		if err != nil {
+			return err
+		}
+		tarPath := filepath.Join(os.TempDir(), fmt.Sprintf("cthermal-ocd-%d.tar", time.Now().UnixNano()))
+		defer os.Remove(tarPath)
+		out, err := os.Create(tarPath)
+		if err != nil {
+			return err
+		}
+		cmd := exec.Command(zstd, "-d", "-c", "-q", path)
+		cmd.Stdout = out
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		runErr := cmd.Run()
+		out.Close()
+		if runErr != nil {
+			return fmt.Errorf("zstd 解压失败: %w\n%s", runErr, strings.TrimSpace(stderr.String()))
+		}
+		path = tarPath
+	}
+
 	f, err := os.Open(path)
 	if err != nil {
 		return err
@@ -493,31 +538,13 @@ func extractTarLike(path, kind, destDir string) error {
 	defer f.Close()
 
 	var reader io.Reader = f
-	switch kind {
-	case "tar.gz":
+	if kind == "tar.gz" {
 		gz, err := gzip.NewReader(f)
 		if err != nil {
 			return fmt.Errorf("解压 gzip 失败: %w", err)
 		}
 		defer gz.Close()
 		reader = gz
-	case "tar.zst":
-		zstd, err := findZstd()
-		if err != nil {
-			return err
-		}
-		cmd := exec.Command(zstd, "-d", "-c", "-q", path)
-		stdout, err := cmd.StdoutPipe()
-		if err != nil {
-			return err
-		}
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		if err := cmd.Start(); err != nil {
-			return fmt.Errorf("启动 zstd 失败: %w", err)
-		}
-		defer cmd.Wait()
-		reader = stdout
 	}
 
 	tr := tar.NewReader(reader)
@@ -566,14 +593,15 @@ func writeTarEntry(r io.Reader, dest string, mode os.FileMode) error {
 }
 
 // binTarget 判断压缩包条目是否是 bin 目录下需要拍平的文件。
+// 只收 openocd.exe 和它依赖的 DLL：cstool/ftdi_eeprom 等同目录工具不带，
+// 避免把无关的大文件（cstool.exe 约 8MB）也搬进安装目录。
 func binTarget(name string) (string, bool, error) {
 	lower := strings.ToLower(strings.ReplaceAll(name, "\\", "/"))
 	if !strings.HasPrefix(lower, "bin/") && !strings.Contains(lower, "/bin/") {
 		return "", false, nil
 	}
 	base := filepath.Base(name)
-	lb := strings.ToLower(base)
-	if !strings.HasSuffix(lb, ".exe") && !strings.HasSuffix(lb, ".dll") {
+	if !keepBinary(base) {
 		return "", false, nil
 	}
 	return base, true, nil

@@ -381,10 +381,16 @@ func (s *Server) EnsureApp() error {
 			"请先让设备进入 App：cthermal swd reset（复位后由 Bootloader 跳转），"+
 			"或用 cthermal flash --backend usb 重新烧录", name, vtor)
 }
+
+// Info 从启动日志提取芯片名称、DPIDR 与断点/观察点数量。
 func (s *Server) Info() (*TargetInfo, error) {
-	if s.info != nil {
-		return s.info, nil
+	s.mu.Lock()
+	cached := s.info
+	s.mu.Unlock()
+	if cached != nil {
+		return cached, nil
 	}
+
 	logText := s.log.String()
 	if !strings.Contains(logText, "SWD DPIDR") {
 		if e := s.exitErr(); e != nil {
@@ -406,7 +412,10 @@ func (s *Server) Info() (*TargetInfo, error) {
 	if info.DPIDR == 0 {
 		return nil, errors.New("未能从 OpenOCD 日志解析 DPIDR")
 	}
+
+	s.mu.Lock()
 	s.info = info
+	s.mu.Unlock()
 	return info, nil
 }
 

@@ -8,7 +8,9 @@ import (
 	"compress/gzip"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -437,6 +439,102 @@ func TestInfoWithoutTarget(t *testing.T) {
 	}
 }
 
+func TestCurrentImage(t *testing.T) {
+	cases := []struct {
+		vtor uint32
+		want string
+	}{
+		{0x08000000, "Bootloader"},
+		{0x08010000, "App"},
+		{0x20000000, "未知(VTOR=0x20000000)"},
+	}
+	for _, c := range cases {
+		v := c.vtor
+		s, _ := newFake(t, func(cmd string) (string, error) {
+			return fmt.Sprintf("0xe000ed08: %08x \n", v), nil
+		})
+		got, vtor, err := s.CurrentImage()
+		if err != nil {
+			t.Fatalf("CurrentImage: %v", err)
+		}
+		if got != c.want || vtor != uint64(c.vtor) {
+			t.Fatalf("VTOR 0x%08x -> %q, 0x%x", c.vtor, got, vtor)
+		}
+	}
+}
+
+func TestEnsureApp(t *testing.T) {
+	v := uint32(0x08000000)
+	s, _ := newFake(t, func(cmd string) (string, error) {
+		return fmt.Sprintf("0xe000ed08: %08x \n", v), nil
+	})
+	if err := s.EnsureApp(); err == nil || !strings.Contains(err.Error(), "Bootloader") {
+		t.Fatalf("EnsureApp on bootloader = %v", err)
+	}
+
+	v = 0x08010000
+	s2, _ := newFake(t, func(cmd string) (string, error) {
+		return fmt.Sprintf("0xe000ed08: %08x \n", v), nil
+	})
+	if err := s2.EnsureApp(); err != nil {
+		t.Fatalf("EnsureApp on app: %v", err)
+	}
+}
+
+func TestSetBreakpointFPBVerify(t *testing.T) {
+	ctrl := uint32(0x00000261)
+	base := uint64(0xE0002008)
+	s, fs := newFake(t, func(cmd string) (string, error) {
+		switch {
+		case cmd == "bp 0x08046230 2":
+			return "breakpoint set at 0x08046230\n", nil
+		case cmd == "mdw 0xe0002000 1":
+			return fmt.Sprintf("0xe0002000: %08x \n", ctrl), nil
+		case strings.HasPrefix(cmd, "mdw 0xe0002008"):
+			return "0xe0002008: 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000 \n", nil
+		}
+		return "", nil
+	})
+	err := s.SetBreakpoint(0x08046230)
+	if err == nil || !strings.Contains(err.Error(), "FPB") {
+		t.Fatalf("SetBreakpoint = %v, want FPB warning", err)
+	}
+	drew := 0
+	for {
+		select {
+		case <-fs.reqs:
+			drew++
+			continue
+		default:
+		}
+		break
+	}
+	if drew < 3 {
+		t.Fatalf("只发了 %d 条命令，应包含回读验证", drew)
+	}
+	_ = base
+}
+
+func TestWaitHaltSettles(t *testing.T) {
+	n := 0
+	s, _ := newFake(t, func(cmd string) (string, error) {
+		switch {
+		case cmd == "wait_halt 5000":
+			return "", nil
+		case cmd == "mdw 0xe000edf0 1":
+			n++
+			if n < 3 {
+				return "0xe000edf0: 01010001 \n", nil
+			}
+			return "0xe000edf0: 00030003 \n", nil
+		}
+		return "", nil
+	})
+	if err := s.WaitHalt(5 * time.Second); err != nil {
+		t.Fatalf("WaitHalt: %v", err)
+	}
+}
+
 func TestConfigText(t *testing.T) {
 	text := configText(Config{Speed: 2000, ExpectedID: "0x2ba01477"}, 6666)
 	for _, want := range []string{
@@ -507,6 +605,53 @@ func TestParseUint(t *testing.T) {
 	}
 }
 
+func TestProbeURLFallbackToRange(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
+		if r.Header.Get("Range") == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusPartialContent)
+		w.Write([]byte("P"))
+	})}
+	go srv.Serve(ln)
+	defer srv.Close()
+
+	url := "http://" + ln.Addr().String() + "/a.zip"
+	if err := probeURL(url); err != nil {
+		t.Fatalf("probeURL: %v", err)
+	}
+
+	notFound := ln2(t)
+	badSrv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+	})}
+	go badSrv.Serve(notFound)
+	defer badSrv.Close()
+	if err := probeURL("http://" + notFound.Addr().String() + "/nope.zip"); err == nil {
+		t.Fatal("expected error for 404")
+	}
+}
+
+func ln2(t *testing.T) net.Listener {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { l.Close() })
+	return l
+}
+
 func TestDetectArchive(t *testing.T) {
 	dir := t.TempDir()
 	cases := map[string][]byte{
@@ -545,6 +690,8 @@ func TestBinTargetFlattening(t *testing.T) {
 		{"mingw64/bin/libcapstone.dll", "libcapstone.dll", true},
 		{"mingw64/include/libusb-1.0/libusb.h", "", false},
 		{"mingw64/share/openocd/scripts/target/at32f435.cfg", "", false},
+		{"bundle/bin/cstool.exe", "", false},
+		{"bundle/bin/ftdi_eeprom.exe", "", false},
 		{"xpack-openocd/bin/openocd.exe", "openocd.exe", true},
 	}
 	for _, c := range cases {
@@ -608,6 +755,67 @@ func TestExtractTarGzFlattens(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dest, "libusb.h")); err == nil {
 		t.Fatal("header should not be extracted")
+	}
+	if _, err := os.Stat(filepath.Join(dest, "scripts", "target", "at32.cfg")); err != nil {
+		t.Fatalf("missing script: %v", err)
+	}
+}
+
+func TestExtractTarZstFlattens(t *testing.T) {
+	zstd, err := findZstd()
+	if err != nil {
+		t.Skip("本机没有 zstd.exe")
+	}
+
+	var tarBuf bytes.Buffer
+	tw := tar.NewWriter(&tarBuf)
+	entries := map[string]string{
+		"mingw64/bin/openocd.exe":                       "MZ fake exe",
+		"mingw64/bin/libcapstone.dll":                   "fake dll",
+		"mingw64/bin/cstool.exe":                        "should be skipped",
+		"mingw64/share/openocd/scripts/target/at32.cfg": "adapter driver cmsis-dap\n",
+	}
+	for name, body := range entries {
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(body)), Typeflag: tar.TypeReg}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tw.Write([]byte(body)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	plain := filepath.Join(t.TempDir(), "pkg.tar")
+	if err := os.WriteFile(plain, tarBuf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	zst := plain + ".zst"
+	cmd := exec.Command(zstd, "-q", "-f", "-o", zst, plain)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("zstd 压缩失败: %v\n%s", err, out)
+	}
+
+	dest := t.TempDir()
+	done := make(chan error, 1)
+	go func() { done <- extractTarLike(zst, "tar.zst", dest) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("extractTarLike: %v", err)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("extractTarLike 卡住（zstd 管道死锁）")
+	}
+
+	for _, name := range []string{"openocd.exe", "libcapstone.dll"} {
+		if _, err := os.Stat(filepath.Join(dest, name)); err != nil {
+			t.Fatalf("missing %s: %v", name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dest, "cstool.exe")); err == nil {
+		t.Fatal("cstool.exe 不应被提取")
 	}
 	if _, err := os.Stat(filepath.Join(dest, "scripts", "target", "at32.cfg")); err != nil {
 		t.Fatalf("missing script: %v", err)

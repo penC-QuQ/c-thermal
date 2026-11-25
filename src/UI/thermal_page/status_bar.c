@@ -84,6 +84,8 @@ static lv_obj_t* status_row = NULL;
 static lv_obj_t* divider = NULL;
 static lv_obj_t* battery_text = NULL;
 static lv_obj_t* time_text = NULL;
+/* 电池标签固定宽度（电压与充电文案取较大者），保证状态切换时灵动岛不改变宽度 */
+static int32_t battery_text_width = 0;
 static lv_obj_t* sd_ico = NULL;
 static lv_obj_t* usb_ico = NULL;
 
@@ -200,7 +202,11 @@ void status_bar_create() {
     battery_text = lv_label_create(status_row);
     lv_obj_null_on_delete(&battery_text);
     lv_obj_add_style(battery_text, &battery_text_style, LV_STATE_DEFAULT);
+    /* 标签宽度固定后文字靠右，右边缘位置不随文案长度变化 */
+    lv_obj_set_style_text_align(battery_text, LV_TEXT_ALIGN_RIGHT, LV_STATE_DEFAULT);
+    lv_label_set_long_mode(battery_text, LV_LABEL_LONG_CLIP);
     lv_obj_align(battery_text, LV_ALIGN_RIGHT_MID, 0, 0);
+    battery_text_width = 0;
 
     if (is_sd_inserted) {
         lv_obj_remove_flag(sd_ico, LV_OBJ_FLAG_HIDDEN);
@@ -314,15 +320,30 @@ static void apply_battery_text(void) {
     if (battery_text == NULL) return;
 
     char buffer[24];
+    const char *charging_text = i18n_get(I18N_STR_CHARGING);
     const char *new_text = NULL;
+    int32_t fixed_w;
+
+    snprintf(buffer, sizeof(buffer), "%0.2fV", last_battery_voltage);
 
     if (last_battery_state == BATTERY_STATE_DISCHARGING) {
-        snprintf(buffer, sizeof(buffer), "%0.2fV", last_battery_voltage);
         new_text = buffer;
         lv_obj_set_style_text_color(battery_text, lv_color_hex(UI_COLOR_TEXT), LV_STATE_DEFAULT);
     } else if (last_battery_state == BATTERY_STATE_CHARGING) {
-        new_text = i18n_get(I18N_STR_CHARGING);
+        new_text = charging_text;
         lv_obj_set_style_text_color(battery_text, lv_color_hex(UI_COLOR_OK), LV_STATE_DEFAULT);
+    }
+
+    /* 电压与充电文案取较大宽度固定给标签：两种状态来回切换时灵动岛宽度保持不变 */
+    fixed_w = LV_MAX(lv_text_get_width(buffer, strlen(buffer), &ui_font_mono_14, 0),
+                     lv_text_get_width(charging_text, strlen(charging_text), &ui_font_mono_14, 0));
+    if (fixed_w < 1) fixed_w = 1;
+    if (fixed_w != battery_text_width) {
+        battery_text_width = fixed_w;
+        lv_obj_set_width(battery_text, fixed_w);
+        if (!width_anim_running()) {
+            update_bar_width_immediate();
+        }
     }
 
     if (new_text == NULL) return;
@@ -330,9 +351,6 @@ static void apply_battery_text(void) {
     const char *old_text = lv_label_get_text(battery_text);
     if (old_text == NULL || strcmp(old_text, new_text) != 0) {
         lv_label_set_text(battery_text, new_text);
-        if (!width_anim_running()) {
-            update_bar_width_immediate();
-        }
     }
 }
 
@@ -1122,6 +1140,7 @@ static void status_bar_delete_event_cb(lv_event_t* e) {
     sd_ico = NULL;
     usb_ico = NULL;
     battery_text = NULL;
+    battery_text_width = 0;
     if (updata_time_timer != NULL) {
         lv_timer_delete(updata_time_timer);
         updata_time_timer = NULL;

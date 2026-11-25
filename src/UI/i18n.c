@@ -11,7 +11,7 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
     [I18N_STR_MENU_SETTINGS]      = { "Settings",   "设置" },
     [I18N_STR_MENU_PHOTOS]        = { "Photos",     "相册" },
 
-    [I18N_STR_CHARGING]           = { "charging",               "充电中" },
+    [I18N_STR_CHARGING]           = { "CHG",                   "充电中" },
     [I18N_STR_NO_SD_CARD]         = { "No SD card inserted",    "未插入SD卡" },
     [I18N_STR_ERR_SAVE_IMAGE_FMT] = { "Error saving image [%d]","保存图片失败 [%d]" },
     [I18N_STR_OUT_OF_MEMORY]      = { "Out of memory",          "内存不足" },

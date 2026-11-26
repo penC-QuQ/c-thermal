@@ -18,8 +18,8 @@
 /* 灵动岛通知面板的几何与节奏：消息行在分割线下方，面板底部留 6px */
 #define STATUS_BAR_NOTIFY_EDGE_PAD         14
 #define STATUS_BAR_NOTIFY_BOTTOM_PAD       6
-#define STATUS_BAR_NOTIFY_SPINNER_SIZE     12
-#define STATUS_BAR_NOTIFY_SPINNER_GAP      6
+#define STATUS_BAR_NOTIFY_SPINNER_SIZE     14
+#define STATUS_BAR_NOTIFY_SPINNER_GAP      5
 #define STATUS_BAR_NOTIFY_ROW_SHIFT        6
 #define STATUS_BAR_NOTIFY_FADE_DURATION    170U
 #define STATUS_BAR_NOTIFY_FADE_DELAY       170U
@@ -31,6 +31,32 @@
 #define STATUS_BAR_NOTIFY_MAX_DURATION     8000U
 #define STATUS_BAR_NOTIFY_EXPAND_EXTRA     350U
 #define STATUS_BAR_NOTIFY_PENDING_SIZE     128
+#define STATUS_BAR_NOTIFY_THUMB_W          32
+#define STATUS_BAR_NOTIFY_THUMB_H          24
+/* 缩略图相框：1px 边框 + 2px 内边距，内区正好 32x24 */
+#define STATUS_BAR_NOTIFY_THUMB_FRAME_W    (STATUS_BAR_NOTIFY_THUMB_W + 6)
+#define STATUS_BAR_NOTIFY_THUMB_FRAME_H    (STATUS_BAR_NOTIFY_THUMB_H + 6)
+#define STATUS_BAR_NOTIFY_STATUS_SLOT      16
+/* 卡片有 1px 边框，内容区实际可用宽度比 168-2*14 少 2px */
+#define STATUS_BAR_NOTIFY_CONTENT_W        (STATUS_BAR_EXPANDED_WIDTH - STATUS_BAR_NOTIFY_EDGE_PAD * 2 - 2)
+#define STATUS_BAR_NOTIFY_PHOTO_TEXT_W     (STATUS_BAR_NOTIFY_CONTENT_W - \
+                                            STATUS_BAR_NOTIFY_THUMB_FRAME_W - STATUS_BAR_NOTIFY_STATUS_SLOT - \
+                                            STATUS_BAR_NOTIFY_SPINNER_GAP * 2)
+
+/* 保存扫描条：轨道贴内容区左右边距，彗星靠水平渐变做出拖尾 */
+#define STATUS_BAR_NOTIFY_SCAN_W           STATUS_BAR_NOTIFY_CONTENT_W
+#define STATUS_BAR_NOTIFY_SCAN_H           3
+#define STATUS_BAR_NOTIFY_SCAN_GAP         3
+#define STATUS_BAR_NOTIFY_SCAN_COMET_W     72
+#define STATUS_BAR_NOTIFY_SCAN_DURATION    1050U
+#define STATUS_BAR_NOTIFY_SCAN_DELAY       200U
+#define STATUS_BAR_NOTIFY_SCAN_FILL_MS     260U
+#define STATUS_BAR_NOTIFY_SCAN_FADE_MS     120U
+#define STATUS_BAR_NOTIFY_DONE_TEXT_FADE   90U
+#define STATUS_BAR_NOTIFY_DONE_SWAP_MS     130U
+#define STATUS_BAR_NOTIFY_DONE_TEXT_IN     150U
+/* 写卡很快时也至少让扫描条完整跑一段，避免"闪一下就完成" */
+#define STATUS_BAR_NOTIFY_PHOTO_MIN_MS     700U
 
 LV_FONT_DECLARE(ui_font_mono_14);
 
@@ -65,17 +91,36 @@ static void start_text_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32
                                 const struct bezier * bz);
 static void start_y_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
                          const struct bezier * bz);
-static void status_bar_notify_show_internal(const char *text, uint32_t duration_ms, bool loading);
-static int32_t notify_apply_content(const char *text, bool loading);
+static void status_bar_notify_show_internal(const char *text, uint32_t duration_ms, bool loading, bool allow_short,
+                                            bool show_thumb);
+static int32_t notify_apply_content(const char *text, bool loading, bool show_thumb);
+static void notify_set_thumb(const RGB888_t *rgb);
+static void notify_thumb_frame_ensure(void);
+static lv_obj_t *notify_status_slot_ensure(void);
+static void notify_spinner_create(lv_obj_t *parent);
+static void notify_check_ensure(void);
+static void notify_scan_create(int32_t y);
+static void notify_scan_start(void);
+static void notify_scan_stop(void);
+static void notify_scan_complete(bool animate);
+static void notify_photo_visuals_destroy(void);
+static void notify_photo_finish(const char *text, uint32_t duration_ms);
 static void notify_start_expand_anim(int32_t target_height);
 static void notify_start_collapse(void);
 static void notify_destroy_row(void);
 static void notify_stop_timers(void);
 static void notify_stop_hide_timer(void);
 static void notify_stop_teardown_timer(void);
+static void notify_stop_finish_timer(void);
 static void notify_hide_timer_cb(lv_timer_t * t);
 static void notify_teardown_timer_cb(lv_timer_t * t);
 static void notify_retry_timer_cb(lv_timer_t * t);
+static void notify_finish_timer_cb(lv_timer_t * t);
+static void notify_done_delay_timer_cb(lv_timer_t * t);
+static void anim_scan_x_cb(void * var, int32_t v);
+static void anim_scan_fill_cb(void * var, int32_t v);
+static void start_obj_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                               const struct bezier * bz);
 
 static lv_style_t bar_style;
 static lv_style_t battery_text_style;
@@ -103,14 +148,33 @@ static int32_t usb_x_offset = 0;
 static lv_obj_t * notify_row = NULL;
 static lv_obj_t * notify_label = NULL;
 static lv_obj_t * notify_spinner = NULL;
+static lv_obj_t * notify_thumb_frame = NULL;
+static lv_obj_t * notify_thumb = NULL;
+static lv_obj_t * notify_status_slot = NULL;
+static lv_obj_t * notify_check = NULL;
+static uint8_t notify_thumb_buf[STATUS_BAR_NOTIFY_THUMB_W * STATUS_BAR_NOTIFY_THUMB_H * 3];
+static lv_image_dsc_t notify_thumb_dsc;
+static bool notify_thumb_valid = false;
+/* 当前通知是否是拍照通知；loading 为真时扫描条循环，完成后变绿色填充 */
+static bool notify_photo_active = false;
+static bool notify_photo_loading = false;
+static lv_obj_t * notify_scan_track = NULL;
+static lv_obj_t * notify_scan_comet = NULL;
+static lv_obj_t * notify_scan_fill = NULL;
 static lv_timer_t * notify_hide_timer = NULL;
 static lv_timer_t * notify_teardown_timer = NULL;
 static lv_timer_t * notify_retry_timer = NULL;
+static lv_timer_t * notify_finish_timer = NULL;
 static bool is_notify_open = false;
 static bool notify_is_loading = false;
 static char notify_pending_text[STATUS_BAR_NOTIFY_PENDING_SIZE];
 static uint32_t notify_pending_duration = 0;
 static bool notify_pending_loading = false;
+static bool notify_pending_short = false;
+static bool notify_pending_thumb = false;
+static char notify_finish_text[STATUS_BAR_NOTIFY_PENDING_SIZE];
+static uint32_t notify_finish_duration = 0;
+static uint32_t notify_photo_loading_tick = 0;
 
 static const struct bezier notify_fade_bezier = STATUS_BAR_BEZIER_F(0.00f, 0.00f, 0.20f, 1.00f);
 
@@ -667,31 +731,281 @@ static void notify_stop_teardown_timer(void) {
     }
 }
 
+static void notify_stop_finish_timer(void) {
+    if (notify_finish_timer != NULL) {
+        lv_timer_delete(notify_finish_timer);
+        notify_finish_timer = NULL;
+    }
+}
+
 static void notify_stop_timers(void) {
     notify_stop_hide_timer();
     notify_stop_teardown_timer();
+    notify_stop_finish_timer();
     if (notify_retry_timer != NULL) {
         lv_timer_delete(notify_retry_timer);
         notify_retry_timer = NULL;
     }
 }
 
-/* 通知行是 bar 的子对象，删行时 label/spinner 一起释放 */
+/* 删除拍照通知的相框/状态槽/扫描条；缩略图有效标志保留给排队中的完成通知 */
+static void notify_photo_visuals_destroy(void) {
+    notify_stop_finish_timer();
+
+    if (notify_scan_track != NULL) {
+        lv_obj_delete(notify_scan_track);
+    }
+    notify_scan_track = NULL;
+    notify_scan_comet = NULL;
+    notify_scan_fill = NULL;
+
+    if (notify_thumb_frame != NULL) {
+        lv_obj_delete(notify_thumb_frame);
+    }
+    notify_thumb_frame = NULL;
+    notify_thumb = NULL;
+
+    if (notify_status_slot != NULL) {
+        if (notify_spinner != NULL && lv_obj_get_parent(notify_spinner) == notify_status_slot) {
+            notify_spinner = NULL;
+        }
+        if (notify_check != NULL) {
+            notify_check = NULL;
+        }
+        lv_obj_delete(notify_status_slot);
+        notify_status_slot = NULL;
+    }
+
+    notify_photo_active = false;
+    notify_photo_loading = false;
+}
+
+/* 通知行是 bar 的子对象，删行时 label/spinner/缩略图一起释放 */
 static void notify_destroy_row(void) {
+    notify_photo_visuals_destroy();
+
     notify_label = NULL;
     notify_spinner = NULL;
+    notify_thumb = NULL;
+    /* 菜单接管时只销毁行，不能丢缩略图有效标志，否则排队中的保存完成通知会丢图 */
     if (notify_row != NULL) {
         lv_obj_delete(notify_row);
         notify_row = NULL;
     }
 }
 
+/* 缓存本次拍摄的缩略图：静态缓冲保证换图后立即重绘，不额外分配 */
+static void notify_set_thumb(const RGB888_t *rgb) {
+    if (rgb == NULL) {
+        notify_thumb_valid = false;
+        return;
+    }
+
+    memcpy(notify_thumb_buf, rgb, sizeof(notify_thumb_buf));
+    notify_thumb_dsc = (lv_image_dsc_t){
+        .header.cf = LV_COLOR_FORMAT_RGB888,
+        .header.magic = LV_IMAGE_HEADER_MAGIC,
+        .header.w = STATUS_BAR_NOTIFY_THUMB_W,
+        .header.h = STATUS_BAR_NOTIFY_THUMB_H,
+        .data_size = sizeof(notify_thumb_buf),
+        .data = notify_thumb_buf,
+    };
+    notify_thumb_valid = true;
+}
+
+/* 缩略图相框：圆角深色底 + 1px 描边，让 32x24 原生缩略图看起来像一张小照片 */
+static void notify_thumb_frame_ensure(void) {
+    if (notify_row == NULL) return;
+
+    if (notify_thumb_frame == NULL) {
+        notify_thumb_frame = lv_obj_create(notify_row);
+        lv_obj_null_on_delete(&notify_thumb_frame);
+        lv_obj_remove_style_all(notify_thumb_frame);
+        lv_obj_remove_flag(notify_thumb_frame, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(notify_thumb_frame, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(notify_thumb_frame, STATUS_BAR_NOTIFY_THUMB_FRAME_W, STATUS_BAR_NOTIFY_THUMB_FRAME_H);
+        lv_obj_set_style_radius(notify_thumb_frame, 5, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_color(notify_thumb_frame, lv_color_hex(UI_COLOR_SURFACE_2), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_opa(notify_thumb_frame, LV_OPA_COVER, LV_STATE_DEFAULT);
+        lv_obj_set_style_border_width(notify_thumb_frame, 1, LV_STATE_DEFAULT);
+        lv_obj_set_style_border_color(notify_thumb_frame, lv_color_hex(UI_COLOR_DIVIDER), LV_STATE_DEFAULT);
+        lv_obj_set_style_border_opa(notify_thumb_frame, LV_OPA_COVER, LV_STATE_DEFAULT);
+        lv_obj_set_style_pad_all(notify_thumb_frame, 2, LV_STATE_DEFAULT);
+    }
+
+    if (notify_thumb == NULL) {
+        notify_thumb = lv_image_create(notify_thumb_frame);
+        lv_obj_null_on_delete(&notify_thumb);
+        lv_obj_remove_flag(notify_thumb, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_pad_all(notify_thumb, 0, LV_STATE_DEFAULT);
+        lv_obj_set_size(notify_thumb, STATUS_BAR_NOTIFY_THUMB_W, STATUS_BAR_NOTIFY_THUMB_H);
+        lv_obj_align(notify_thumb, LV_ALIGN_CENTER, 0, 0);
+    }
+    lv_image_set_src(notify_thumb, &notify_thumb_dsc);
+    lv_obj_invalidate(notify_thumb);
+}
+
+/* 完成 ✓ 专用固定尺寸状态槽；loading 时留空，切换完成态时不重排整行 */
+static lv_obj_t *notify_status_slot_ensure(void) {
+    if (notify_status_slot == NULL && notify_row != NULL) {
+        notify_status_slot = lv_obj_create(notify_row);
+        lv_obj_null_on_delete(&notify_status_slot);
+        lv_obj_remove_style_all(notify_status_slot);
+        lv_obj_remove_flag(notify_status_slot, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(notify_status_slot, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(notify_status_slot, STATUS_BAR_NOTIFY_STATUS_SLOT, STATUS_BAR_NOTIFY_STATUS_SLOT);
+    }
+    return notify_status_slot;
+}
+
+static void notify_spinner_create(lv_obj_t *parent) {
+    if (parent == NULL) return;
+
+    notify_spinner = lv_spinner_create(parent);
+    lv_obj_null_on_delete(&notify_spinner);
+    lv_obj_remove_flag(notify_spinner, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(notify_spinner, STATUS_BAR_NOTIFY_SPINNER_SIZE, STATUS_BAR_NOTIFY_SPINNER_SIZE);
+    lv_obj_set_style_pad_all(notify_spinner, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_opa(notify_spinner, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+    lv_obj_set_style_arc_width(notify_spinner, 0, LV_PART_MAIN);
+    lv_obj_set_style_arc_opa(notify_spinner, LV_OPA_TRANSP, LV_PART_MAIN);
+    lv_obj_set_style_arc_width(notify_spinner, 2, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_color(notify_spinner, lv_color_hex(UI_COLOR_ACCENT), LV_PART_INDICATOR);
+    if (parent == notify_status_slot) {
+        lv_obj_center(notify_spinner);
+    }
+}
+
+static void notify_check_ensure(void) {
+    if (notify_status_slot == NULL) return;
+
+    if (notify_check == NULL) {
+        notify_check = lv_label_create(notify_status_slot);
+        lv_obj_null_on_delete(&notify_check);
+        lv_obj_set_style_text_font(notify_check, LV_FONT_DEFAULT, LV_STATE_DEFAULT);
+        lv_obj_set_style_text_color(notify_check, lv_color_hex(UI_COLOR_OK), LV_STATE_DEFAULT);
+        lv_label_set_text(notify_check, LV_SYMBOL_OK);
+        lv_obj_center(notify_check);
+    }
+}
+
+/* 扫描轨道挂在 bar 上，彗星和完成填充都是轨道的子对象，由轨道统一裁剪 */
+static void notify_scan_create(int32_t y) {
+    if (bar == NULL) return;
+
+    if (notify_scan_track == NULL) {
+        notify_scan_track = lv_obj_create(bar);
+        lv_obj_null_on_delete(&notify_scan_track);
+        lv_obj_remove_style_all(notify_scan_track);
+        lv_obj_remove_flag(notify_scan_track, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(notify_scan_track, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(notify_scan_track, STATUS_BAR_NOTIFY_SCAN_W, STATUS_BAR_NOTIFY_SCAN_H);
+        lv_obj_set_style_radius(notify_scan_track, 2, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_color(notify_scan_track, lv_color_hex(UI_COLOR_DIVIDER), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_opa(notify_scan_track, LV_OPA_COVER, LV_STATE_DEFAULT);
+    }
+    lv_obj_align(notify_scan_track, LV_ALIGN_TOP_MID, 0, y);
+
+    if (notify_scan_fill == NULL) {
+        notify_scan_fill = lv_obj_create(notify_scan_track);
+        lv_obj_null_on_delete(&notify_scan_fill);
+        lv_obj_remove_style_all(notify_scan_fill);
+        lv_obj_remove_flag(notify_scan_fill, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(notify_scan_fill, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_pos(notify_scan_fill, 0, 0);
+        lv_obj_set_size(notify_scan_fill, 0, STATUS_BAR_NOTIFY_SCAN_H);
+        lv_obj_set_style_radius(notify_scan_fill, 2, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_color(notify_scan_fill, lv_color_hex(UI_COLOR_OK), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_opa(notify_scan_fill, LV_OPA_COVER, LV_STATE_DEFAULT);
+    }
+
+    if (notify_scan_comet == NULL) {
+        notify_scan_comet = lv_obj_create(notify_scan_track);
+        lv_obj_null_on_delete(&notify_scan_comet);
+        lv_obj_remove_style_all(notify_scan_comet);
+        lv_obj_remove_flag(notify_scan_comet, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_remove_flag(notify_scan_comet, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(notify_scan_comet, STATUS_BAR_NOTIFY_SCAN_COMET_W, STATUS_BAR_NOTIFY_SCAN_H);
+        /* 左端 transparent、右端 accent：扫描头在右，拖尾在左 */
+        lv_obj_set_style_radius(notify_scan_comet, 0, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_color(notify_scan_comet, lv_color_hex(UI_COLOR_ACCENT), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_opa(notify_scan_comet, LV_OPA_COVER, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_main_opa(notify_scan_comet, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_grad_color(notify_scan_comet, lv_color_hex(UI_COLOR_ACCENT), LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_grad_opa(notify_scan_comet, LV_OPA_COVER, LV_STATE_DEFAULT);
+        lv_obj_set_style_bg_grad_dir(notify_scan_comet, LV_GRAD_DIR_HOR, LV_STATE_DEFAULT);
+        lv_obj_set_x(notify_scan_comet, -(int32_t)STATUS_BAR_NOTIFY_SCAN_COMET_W);
+    }
+}
+
+static void notify_scan_start(void) {
+    lv_anim_t scan_anim;
+
+    if (notify_scan_comet == NULL || notify_scan_fill == NULL) return;
+
+    notify_scan_stop();
+    lv_obj_set_width(notify_scan_fill, 0);
+    lv_obj_set_x(notify_scan_comet, -(int32_t)STATUS_BAR_NOTIFY_SCAN_COMET_W);
+    lv_anim_delete(notify_scan_comet, anim_icon_opa_cb);
+    lv_obj_set_style_opa(notify_scan_comet, LV_OPA_COVER, LV_STATE_DEFAULT);
+
+    lv_anim_init(&scan_anim);
+    lv_anim_set_var(&scan_anim, notify_scan_comet);
+    lv_anim_set_values(&scan_anim, -(int32_t)STATUS_BAR_NOTIFY_SCAN_COMET_W,
+                       (int32_t)STATUS_BAR_NOTIFY_SCAN_W);
+    lv_anim_set_duration(&scan_anim, STATUS_BAR_NOTIFY_SCAN_DURATION);
+    lv_anim_set_delay(&scan_anim, STATUS_BAR_NOTIFY_SCAN_DELAY);
+    lv_anim_set_repeat_count(&scan_anim, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_set_path_cb(&scan_anim, lv_anim_path_linear);
+    lv_anim_set_exec_cb(&scan_anim, anim_scan_x_cb);
+    lv_anim_start(&scan_anim);
+}
+
+static void notify_scan_stop(void) {
+    if (notify_scan_comet != NULL) {
+        lv_anim_delete(notify_scan_comet, anim_scan_x_cb);
+    }
+}
+
+/* 保存完成：彗星淡出，绿色填充条扫满轨道 */
+static void notify_scan_complete(bool animate) {
+    lv_anim_t fill_anim;
+    int32_t from_w;
+
+    notify_scan_stop();
+    if (notify_scan_fill == NULL) return;
+
+    lv_anim_delete(notify_scan_fill, anim_scan_fill_cb);
+    if (!animate) {
+        lv_obj_set_width(notify_scan_fill, STATUS_BAR_NOTIFY_SCAN_W);
+        return;
+    }
+
+    from_w = lv_obj_get_width(notify_scan_fill);
+    if (from_w < 0) from_w = 0;
+
+    lv_anim_init(&fill_anim);
+    lv_anim_set_var(&fill_anim, notify_scan_fill);
+    lv_anim_set_values(&fill_anim, from_w, (int32_t)STATUS_BAR_NOTIFY_SCAN_W);
+    lv_anim_set_duration(&fill_anim, STATUS_BAR_NOTIFY_SCAN_FILL_MS);
+    lv_anim_set_path_cb(&fill_anim, lv_anim_path_ease_out);
+    lv_anim_set_exec_cb(&fill_anim, anim_scan_fill_cb);
+    lv_anim_start(&fill_anim);
+
+    if (notify_scan_comet != NULL) {
+        start_obj_opa_anim(notify_scan_comet,
+                           (int32_t)lv_obj_get_style_opa(notify_scan_comet, LV_STATE_DEFAULT),
+                           LV_OPA_TRANSP, STATUS_BAR_NOTIFY_SCAN_FADE_MS, 0, &notify_fade_bezier);
+    }
+}
+
 /* 建/更新消息行：按文本实测宽度决定单行还是换行，返回内容行高 */
-static int32_t notify_apply_content(const char *text, bool loading) {
+static int32_t notify_apply_content(const char *text, bool loading, bool show_thumb) {
     lv_point_t size;
     int32_t avail_w;
     int32_t label_w;
     int32_t row_h;
+    bool has_thumb;
 
     if (bar == NULL || text == NULL) return 0;
 
@@ -710,21 +1024,42 @@ static int32_t notify_apply_content(const char *text, bool loading) {
         lv_obj_set_style_pad_column(notify_row, STATUS_BAR_NOTIFY_SPINNER_GAP, LV_STATE_DEFAULT);
     }
 
-    if (loading && notify_spinner == NULL) {
-        notify_spinner = lv_spinner_create(notify_row);
-        lv_obj_null_on_delete(&notify_spinner);
-        lv_obj_remove_flag(notify_spinner, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_size(notify_spinner, STATUS_BAR_NOTIFY_SPINNER_SIZE, STATUS_BAR_NOTIFY_SPINNER_SIZE);
-        lv_obj_set_style_pad_all(notify_spinner, 0, LV_STATE_DEFAULT);
-        lv_obj_set_style_bg_opa(notify_spinner, LV_OPA_TRANSP, LV_STATE_DEFAULT);
-        lv_obj_set_style_arc_width(notify_spinner, 0, LV_PART_MAIN);
-        lv_obj_set_style_arc_opa(notify_spinner, LV_OPA_TRANSP, LV_PART_MAIN);
-        lv_obj_set_style_arc_width(notify_spinner, 2, LV_PART_INDICATOR);
-        lv_obj_set_style_arc_color(notify_spinner, lv_color_hex(UI_COLOR_ACCENT), LV_PART_INDICATOR);
-        lv_obj_move_to_index(notify_spinner, 0);
-    } else if (!loading && notify_spinner != NULL) {
-        lv_obj_delete(notify_spinner);
-        notify_spinner = NULL;
+    has_thumb = show_thumb && notify_thumb_valid;
+
+    if (has_thumb) {
+        notify_photo_active = true;
+        notify_photo_loading = loading;
+        if (loading) {
+            notify_photo_loading_tick = lv_tick_get();
+        }
+
+        notify_thumb_frame_ensure();
+        notify_status_slot_ensure();
+
+        if (notify_spinner != NULL) {
+            lv_obj_delete(notify_spinner);
+            notify_spinner = NULL;
+        }
+        if (notify_check != NULL) {
+            lv_obj_delete(notify_check);
+            notify_check = NULL;
+        }
+
+        /* 保存中的动效交给底部扫描条，状态槽留空等完成时放 ✓ */
+        if (!loading) {
+            notify_check_ensure();
+        }
+    } else {
+        notify_photo_visuals_destroy();
+
+        if (loading) {
+            if (notify_spinner == NULL) {
+                notify_spinner_create(notify_row);
+            }
+        } else if (notify_spinner != NULL) {
+            lv_obj_delete(notify_spinner);
+            notify_spinner = NULL;
+        }
     }
 
     if (notify_label == NULL) {
@@ -739,22 +1074,113 @@ static int32_t notify_apply_content(const char *text, bool loading) {
     }
     lv_label_set_text(notify_label, text);
 
-    avail_w = STATUS_BAR_EXPANDED_WIDTH - STATUS_BAR_NOTIFY_EDGE_PAD * 2;
-    if (loading) {
-        avail_w -= STATUS_BAR_NOTIFY_SPINNER_SIZE + STATUS_BAR_NOTIFY_SPINNER_GAP;
+    if (has_thumb) {
+        /* 固定顺序：相框、文字、状态槽；扫描条与它们共用同一条内容轴 */
+        lv_obj_move_to_index(notify_thumb_frame, 0);
+        lv_obj_move_to_index(notify_label, 1);
+        lv_obj_move_to_index(notify_status_slot, 2);
+    } else if (loading && notify_spinner != NULL) {
+        lv_obj_move_to_index(notify_spinner, 0);
     }
 
-    lv_text_get_size(&size, text, LV_FONT_DEFAULT, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    label_w = (size.x <= avail_w) ? size.x : avail_w;
+    avail_w = STATUS_BAR_NOTIFY_CONTENT_W;
+    if (has_thumb) {
+        label_w = STATUS_BAR_NOTIFY_PHOTO_TEXT_W;
+    } else {
+        if (loading) {
+            avail_w -= STATUS_BAR_NOTIFY_SPINNER_SIZE + STATUS_BAR_NOTIFY_SPINNER_GAP;
+        }
+        lv_text_get_size(&size, text, LV_FONT_DEFAULT, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        label_w = (size.x <= avail_w) ? size.x : avail_w;
+    }
     if (label_w < 1) label_w = 1;
     lv_obj_set_width(notify_label, label_w);
 
     lv_text_get_size(&size, text, LV_FONT_DEFAULT, 0, 0, label_w, LV_TEXT_FLAG_NONE);
     row_h = LV_MAX(size.y, STATUS_BAR_MENU_ITEM_HEIGHT);
+    if (has_thumb) {
+        row_h = LV_MAX(row_h, STATUS_BAR_NOTIFY_THUMB_FRAME_H);
+    }
     lv_obj_set_height(notify_row, row_h);
     lv_obj_align(notify_row, LV_ALIGN_TOP_MID, 0, STATUS_BAR_MENU_TOP);
 
+    if (has_thumb) {
+        notify_scan_create(STATUS_BAR_MENU_TOP + row_h + STATUS_BAR_NOTIFY_SCAN_GAP);
+        if (loading) {
+            notify_scan_start();
+        } else {
+            notify_scan_complete(false);
+        }
+    }
+
     return row_h;
+}
+
+/* 保存完成：扫描条转绿色填充，文字淡出换文案，状态槽出现 ✓，最后启动自动收起 */
+static void notify_photo_finish(const char *text, uint32_t duration_ms) {
+    int32_t text_opa;
+
+    if (bar == NULL || notify_row == NULL || notify_label == NULL || !notify_photo_active) {
+        status_bar_notify_show_internal(text, duration_ms, false, true, notify_thumb_valid);
+        return;
+    }
+
+    strncpy(notify_finish_text, text, sizeof(notify_finish_text) - 1);
+    notify_finish_text[sizeof(notify_finish_text) - 1] = '\0';
+    notify_finish_duration = duration_ms;
+
+    notify_photo_loading = false;
+    notify_is_loading = false;
+    notify_stop_finish_timer();
+
+    notify_scan_complete(true);
+
+    text_opa = (int32_t)lv_obj_get_style_text_opa(notify_label, LV_STATE_DEFAULT);
+    start_text_opa_anim(notify_label, text_opa, LV_OPA_TRANSP,
+                        STATUS_BAR_NOTIFY_DONE_TEXT_FADE, 0, &notify_fade_bezier);
+
+    notify_finish_timer = lv_timer_create(notify_finish_timer_cb, STATUS_BAR_NOTIFY_DONE_SWAP_MS, NULL);
+    lv_timer_set_repeat_count(notify_finish_timer, 1);
+}
+
+static void notify_finish_timer_cb(lv_timer_t * t) {
+    uint32_t duration;
+
+    lv_timer_delete(t);
+    notify_finish_timer = NULL;
+
+    if (notify_row == NULL || notify_label == NULL || !notify_photo_active) return;
+
+    lv_label_set_text(notify_label, notify_finish_text);
+    start_text_opa_anim(notify_label, LV_OPA_TRANSP, LV_OPA_COVER,
+                        STATUS_BAR_NOTIFY_DONE_TEXT_IN, 0, &notify_fade_bezier);
+
+    if (notify_spinner != NULL) {
+        lv_obj_delete(notify_spinner);
+        notify_spinner = NULL;
+    }
+
+    notify_check_ensure();
+    if (notify_check != NULL) {
+        lv_obj_set_style_text_opa(notify_check, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+        start_text_opa_anim(notify_check, LV_OPA_TRANSP, LV_OPA_COVER,
+                            STATUS_BAR_NOTIFY_DONE_TEXT_IN, 0, &notify_fade_bezier);
+    }
+
+    duration = (notify_finish_duration == 0U) ? STATUS_BAR_NOTIFY_DEFAULT_DURATION : notify_finish_duration;
+    duration = LV_MIN(duration, STATUS_BAR_NOTIFY_MAX_DURATION);
+    notify_stop_hide_timer();
+    notify_hide_timer = lv_timer_create(notify_hide_timer_cb, duration + STATUS_BAR_NOTIFY_EXPAND_EXTRA, NULL);
+    lv_timer_set_repeat_count(notify_hide_timer, 1);
+}
+
+static void notify_done_delay_timer_cb(lv_timer_t * t) {
+    lv_timer_delete(t);
+    notify_finish_timer = NULL;
+
+    if (bar == NULL || notify_row == NULL || !notify_photo_active || !notify_photo_loading) return;
+
+    notify_photo_finish(notify_finish_text, notify_finish_duration);
 }
 
 /* 灵动岛展开：宽度/高度/分割线与菜单同一套曲线，消息行随后淡入并归位 */
@@ -763,6 +1189,9 @@ static void notify_start_expand_anim(int32_t target_height) {
     int32_t translate_y;
 
     if (bar == NULL) return;
+
+    /* 展开态用不透明底：文字淡入淡出只重绘局部时，90% 半透明底会被重复混合成暗块 */
+    lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_STATE_DEFAULT);
 
     text_opa = (notify_label != NULL) ? (int32_t)lv_obj_get_style_text_opa(notify_label, LV_STATE_DEFAULT)
                                       : LV_OPA_TRANSP;
@@ -791,6 +1220,7 @@ static void notify_start_collapse(void) {
     if (bar == NULL || !is_notify_open) return;
 
     notify_stop_hide_timer();
+    notify_stop_finish_timer();
 
     text_opa = (notify_label != NULL) ? (int32_t)lv_obj_get_style_text_opa(notify_label, LV_STATE_DEFAULT)
                                       : LV_OPA_TRANSP;
@@ -825,6 +1255,10 @@ static void notify_teardown_timer_cb(lv_timer_t * t) {
     notify_is_loading = false;
     notify_stop_timers();
     notify_destroy_row();
+    notify_thumb_valid = false;
+    if (bar != NULL) {
+        lv_obj_set_style_bg_opa(bar, LV_OPA_90, LV_STATE_DEFAULT);
+    }
     update_bar_width_immediate();
     status_bar_set_visible(lv_screen_active() == get_thermal_layer());
 }
@@ -841,10 +1275,12 @@ static void notify_retry_timer_cb(lv_timer_t * t) {
 
     lv_timer_delete(t);
     notify_retry_timer = NULL;
-    status_bar_notify_show_internal(notify_pending_text, notify_pending_duration, notify_pending_loading);
+    status_bar_notify_show_internal(notify_pending_text, notify_pending_duration, notify_pending_loading,
+                                    notify_pending_short, notify_pending_thumb);
 }
 
-static void status_bar_notify_show_internal(const char *text, uint32_t duration_ms, bool loading) {
+static void status_bar_notify_show_internal(const char *text, uint32_t duration_ms, bool loading, bool allow_short,
+                                            bool show_thumb) {
     uint32_t duration;
     int32_t target_height;
     int32_t row_h;
@@ -857,6 +1293,8 @@ static void status_bar_notify_show_internal(const char *text, uint32_t duration_
         notify_pending_text[sizeof(notify_pending_text) - 1] = '\0';
         notify_pending_duration = duration_ms;
         notify_pending_loading = loading;
+        notify_pending_short = allow_short;
+        notify_pending_thumb = show_thumb;
         if (notify_retry_timer == NULL) {
             notify_retry_timer = lv_timer_create(notify_retry_timer_cb, STATUS_BAR_NOTIFY_RETRY_INTERVAL, NULL);
         }
@@ -870,27 +1308,94 @@ static void status_bar_notify_show_internal(const char *text, uint32_t duration_
 
     notify_stop_hide_timer();
     notify_stop_teardown_timer();
+    notify_stop_finish_timer();
 
     /* 单例：已有通知行时复用，只更新文本/spinner/高度 */
-    row_h = notify_apply_content(text, loading);
+    row_h = notify_apply_content(text, loading, show_thumb);
     if (notify_row == NULL) return;
     target_height = STATUS_BAR_MENU_TOP + row_h + STATUS_BAR_NOTIFY_BOTTOM_PAD;
+    if (notify_photo_active) {
+        target_height += STATUS_BAR_NOTIFY_SCAN_GAP + STATUS_BAR_NOTIFY_SCAN_H;
+    }
     notify_start_expand_anim(target_height);
 
     if (loading) return;
 
     duration = (duration_ms == 0U) ? STATUS_BAR_NOTIFY_DEFAULT_DURATION : duration_ms;
-    duration = LV_CLAMP(STATUS_BAR_NOTIFY_MIN_DURATION, duration, STATUS_BAR_NOTIFY_MAX_DURATION);
+    if (allow_short) {
+        /* 短提示允许低于最短停留时间，用于紧跟在 loading 之后的简短结果 */
+        duration = LV_MIN(duration, STATUS_BAR_NOTIFY_MAX_DURATION);
+    } else {
+        duration = LV_CLAMP(STATUS_BAR_NOTIFY_MIN_DURATION, duration, STATUS_BAR_NOTIFY_MAX_DURATION);
+    }
     notify_hide_timer = lv_timer_create(notify_hide_timer_cb, duration + STATUS_BAR_NOTIFY_EXPAND_EXTRA, NULL);
     lv_timer_set_repeat_count(notify_hide_timer, 1);
 }
 
 void status_bar_notify_show(const char *text, uint32_t duration_ms) {
-    status_bar_notify_show_internal(text, duration_ms, false);
+    status_bar_notify_show_internal(text, duration_ms, false, false, false);
+}
+
+void status_bar_notify_show_short(const char *text, uint32_t duration_ms) {
+    status_bar_notify_show_internal(text, duration_ms, false, true, false);
 }
 
 void status_bar_notify_show_loading(const char *text) {
-    status_bar_notify_show_internal(text, 0, true);
+    status_bar_notify_show_internal(text, 0, true, false, false);
+}
+
+void status_bar_notify_show_photo_loading(const char *text, const RGB888_t *thumb) {
+    notify_set_thumb(thumb);
+    status_bar_notify_show_internal(text, 0, true, false, notify_thumb_valid);
+}
+
+void status_bar_notify_show_photo_done(const char *text, uint32_t duration_ms) {
+    uint32_t elapsed;
+
+    if (bar == NULL || text == NULL) return;
+
+    /* 菜单占用、或 loading 卡片已经不在时，退化成静态完成卡片 */
+    if (is_menu_open || !is_notify_open || !notify_photo_active || !notify_photo_loading) {
+        status_bar_notify_show_internal(text, duration_ms, false, true, notify_thumb_valid);
+        return;
+    }
+
+    /* 写卡很快时先等扫描条跑够最短展示时间，再进入完成动画 */
+    elapsed = lv_tick_elaps(notify_photo_loading_tick);
+    if (elapsed < STATUS_BAR_NOTIFY_PHOTO_MIN_MS) {
+        strncpy(notify_finish_text, text, sizeof(notify_finish_text) - 1);
+        notify_finish_text[sizeof(notify_finish_text) - 1] = '\0';
+        notify_finish_duration = duration_ms;
+
+        notify_stop_finish_timer();
+        notify_finish_timer = lv_timer_create(notify_done_delay_timer_cb,
+                                              STATUS_BAR_NOTIFY_PHOTO_MIN_MS - elapsed, NULL);
+        lv_timer_set_repeat_count(notify_finish_timer, 1);
+        return;
+    }
+
+    notify_photo_finish(text, duration_ms);
+}
+
+void status_bar_notify_hide_loading(void) {
+    if (bar == NULL) return;
+
+    /* 菜单展开时丢弃排队中的 loading 请求，避免菜单收起后又冒出来 */
+    if (notify_pending_loading) {
+        notify_pending_loading = false;
+        notify_pending_thumb = false;
+        notify_thumb_valid = false;
+        if (notify_retry_timer != NULL) {
+            lv_timer_delete(notify_retry_timer);
+            notify_retry_timer = NULL;
+        }
+    }
+
+    /* 只收起 loading，普通消息按自己的时长自动收起 */
+    if (!is_notify_open || !notify_is_loading) return;
+
+    notify_is_loading = false;
+    notify_start_collapse();
 }
 
 /* 状态栏展开成菜单面板：宽度先"吸气"变宽，高度随后下展并回弹 */
@@ -907,6 +1412,8 @@ void status_bar_menu_expand(void) {
     }
 
     is_menu_open = true;
+
+    lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_STATE_DEFAULT);
 
     start_width_anim(STATUS_BAR_EXPANDED_WIDTH,
                      anim_config.menu_open_width_duration_ms,
@@ -945,6 +1452,10 @@ static void anim_bar_width_completed_cb(lv_anim_t * a) {
     update_bar_width_immediate();
     /* 宽度和 USB 图标位移是同步动画，这里兜底对齐一次，避免被打断后残留偏移 */
     usb_icon_set_x(usb_icon_offset());
+    /* 菜单收起动画结束时恢复胶囊的半透明底 */
+    if (bar != NULL && !is_menu_open && !is_notify_open) {
+        lv_obj_set_style_bg_opa(bar, LV_OPA_90, LV_STATE_DEFAULT);
+    }
 }
 
 static void anim_bar_height_cb(void * var, int32_t v) {
@@ -1004,6 +1515,34 @@ static void anim_notify_text_opa_cb(void * var, int32_t v) {
 
 static void anim_row_y_cb(void * var, int32_t v) {
     lv_obj_set_style_translate_y((lv_obj_t *)var, v, LV_STATE_DEFAULT);
+}
+
+static void anim_scan_x_cb(void * var, int32_t v) {
+    lv_obj_set_x((lv_obj_t *)var, v);
+}
+
+static void anim_scan_fill_cb(void * var, int32_t v) {
+    if (v < 0) v = 0;
+    lv_obj_set_width((lv_obj_t *)var, v);
+}
+
+static void start_obj_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
+                               const struct bezier * bz) {
+    lv_anim_t a;
+
+    if (obj == NULL) return;
+
+    lv_anim_delete(obj, anim_icon_opa_cb);
+
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, obj);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, duration);
+    lv_anim_set_delay(&a, delay);
+    anim_path_bezier3_create(&a, bz->x1, bz->y1, bz->x2, bz->y2);
+    lv_anim_set_path_cb(&a, anim_path_bezier3_cb);
+    lv_anim_set_exec_cb(&a, anim_icon_opa_cb);
+    lv_anim_start(&a);
 }
 
 static void start_text_opa_anim(lv_obj_t * obj, int32_t from, int32_t to, uint32_t duration, uint32_t delay,
@@ -1131,6 +1670,16 @@ static void status_bar_delete_event_cb(lv_event_t* e) {
     notify_row = NULL;
     notify_label = NULL;
     notify_spinner = NULL;
+    notify_thumb_frame = NULL;
+    notify_thumb = NULL;
+    notify_status_slot = NULL;
+    notify_check = NULL;
+    notify_scan_track = NULL;
+    notify_scan_comet = NULL;
+    notify_scan_fill = NULL;
+    notify_thumb_valid = false;
+    notify_photo_active = false;
+    notify_photo_loading = false;
     is_notify_open = false;
     notify_is_loading = false;
     is_menu_open = false;

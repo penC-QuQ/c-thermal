@@ -4,6 +4,7 @@
 #include "lvgl.h"
 #include "battery.h"
 #include "bezier3.h"
+#include "colour.h"
 
 /* 贝塞尔控制点归一化宏：将 0.0~1.0 转换为 LVGL 使用的 0~1024 定点值（y1/y2 可超出范围实现回弹） */
 #define STATUS_BAR_BEZIER_F(x1, y1, x2, y2) \
@@ -113,7 +114,16 @@ void status_bar_set_visible(bool visible);
 
 /* 灵动岛通知：从状态栏展开显示一条消息，duration_ms 为 0 时用默认时长 */
 void status_bar_notify_show(const char *text, uint32_t duration_ms);
+/* 短提示：不做 1500ms 最短停留钳制，用于紧跟在 loading 之后的简短结果 */
+void status_bar_notify_show_short(const char *text, uint32_t duration_ms);
 /* 灵动岛通知（常驻）：左侧带旋转 spinner，直到被下一条消息替换 */
 void status_bar_notify_show_loading(const char *text);
+/* 收起常驻 loading 通知（普通消息不受影响） */
+void status_bar_notify_hide_loading(void);
+
+/* 拍照保存：左侧带本次拍摄的 32x24 原生缩略图，底部扫描条循环 */
+void status_bar_notify_show_photo_loading(const char *text, const RGB888_t *thumb);
+/* 拍照保存完成：保留缩略图，扫描条转绿色填充，状态槽出现 ✓ */
+void status_bar_notify_show_photo_done(const char *text, uint32_t duration_ms);
 
 #endif

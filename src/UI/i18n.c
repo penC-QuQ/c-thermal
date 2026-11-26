@@ -14,6 +14,8 @@ static const char * const i18n_table[I18N_STR_COUNT][2] = {
     [I18N_STR_CHARGING]           = { "CHG",                   "充电中" },
     [I18N_STR_NO_SD_CARD]         = { "No SD card inserted",    "未插入SD卡" },
     [I18N_STR_ERR_SAVE_IMAGE_FMT] = { "Error saving image [%d]","保存图片失败 [%d]" },
+    [I18N_STR_SAVING_PHOTO]       = { "Saving...",              "正在保存…" },
+    [I18N_STR_PHOTO_SAVED]        = { "Saved",                  "保存完成" },
     [I18N_STR_OUT_OF_MEMORY]      = { "Out of memory",          "内存不足" },
     [I18N_STR_MLX90640_ERR_MSG]   = { "MLX90640, error",        "MLX90640 传感器异常" },
 

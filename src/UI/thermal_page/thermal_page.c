@@ -580,6 +580,12 @@ void updata_task_thermal_UI(temp_pos_t temp_pos, temp_t temp)
 
     task_thermal_commit_frame();
 
+    /* 存卡期间跳过全屏重绘：保证灵动岛缩略图/展开动画不被热图刷新拖慢 */
+    if (task_sd_photo_is_busy()) {
+        lv_unlock();
+        return;
+    }
+
     //温度文本与温度条按 5 Hz 刷新，指针位置保持逐帧更新
     refresh_text = (uint32_t)(now - ui_text_tick) >= THERMAL_UI_TEXT_INTERVAL_MS;
     if (refresh_text) {
@@ -703,7 +709,8 @@ static void take_photos() {
 
     if (!task_sd_photo_enqueue(photo_rgb, photo_temps, &tail, &capture_time)) return;
 
-    show_photo_result_window(photo_rgb, 0);
+    snackbar_show_photo_loading(i18n_get(I18N_STR_SAVING_PHOTO), photo_rgb);
+    // show_photo_result_window(photo_rgb, 0);
 }
 
 

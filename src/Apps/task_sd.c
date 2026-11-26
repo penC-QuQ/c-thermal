@@ -41,6 +41,8 @@ static flag_status card_detect_last = SET;
 static photo_job_t photo_job;
 static uint8_t photo_bmp_rgb[768 * 3];
 static volatile photo_job_state_t photo_job_state = PHOTO_JOB_IDLE;
+static volatile TickType_t photo_enqueue_tick = 0;
+static volatile uint32_t photo_last_write_ms = 0;
 
 static bool card_state_changed();
 static card_state_t get_card_state();
@@ -52,6 +54,8 @@ static void format_result_async_cb(void *user_data);
 static void format_dialog_async_cb(void *user_data);
 static void photo_job_process(void);
 static void photo_error_async_cb(void *user_data);
+static void photo_save_done_async_cb(void *user_data);
+static void photo_save_hide_loading_async_cb(void *user_data);
 
 void sd_card_detect_init() {
     gpio_init_type gpio_initstruct = {0};
@@ -116,6 +120,8 @@ bool task_sd_photo_enqueue(const RGB888_t *rgb, const int16_t *temps, const imag
     }
     photo_job.capture_time = *capture_time;
 
+    photo_enqueue_tick = xTaskGetTickCount();
+
     taskENTER_CRITICAL();
     photo_job_state = PHOTO_JOB_READY;
     taskEXIT_CRITICAL();
@@ -161,6 +167,22 @@ static void photo_error_async_cb(void *user_data)
     snackbar_show(buffer, 500);
 }
 
+static void photo_save_done_async_cb(void *user_data)
+{
+    (void)user_data;
+    uint32_t total_ms = (uint32_t)(xTaskGetTickCount() - photo_enqueue_tick) * portTICK_PERIOD_MS;
+
+    log_info("保存图片完成，写卡%lums，总计%lums\r\n",
+             (unsigned long)photo_last_write_ms, (unsigned long)total_ms);
+    snackbar_show_photo_done(i18n_get(I18N_STR_PHOTO_SAVED), 700);
+}
+
+static void photo_save_hide_loading_async_cb(void *user_data)
+{
+    (void)user_data;
+    snackbar_hide_loading();
+}
+
 static void photo_job_process(void)
 {
     char path[50];
@@ -181,14 +203,21 @@ static void photo_job_process(void)
         photo_bmp_rgb[i * 3U + 1U] = photo_job.rgb[i].g;
         photo_bmp_rgb[i * 3U + 2U] = photo_job.rgb[i].b;
     }
+    TickType_t save_start = xTaskGetTickCount();
     fr = image_save(path, photo_bmp_rgb,
                     photo_job.has_tail ? &photo_job.tail : NULL,
                     photo_job.has_tail ? photo_job.temps : NULL);
+    photo_last_write_ms = (uint32_t)(xTaskGetTickCount() - save_start) * portTICK_PERIOD_MS;
 
-    if (fr != FR_OK) {
+    if (fr == FR_OK) {
+        lv_lock();
+        lv_async_call(photo_save_done_async_cb, NULL);
+        lv_unlock();
+    } else {
         log_warning("保存图片错误[%d]\r\n", fr);
         lv_lock();
         if (fr == FR_NO_FILESYSTEM) {
+            lv_async_call(photo_save_hide_loading_async_cb, NULL);
             lv_async_call(format_dialog_async_cb, NULL);
         } else {
             lv_async_call(photo_error_async_cb, (void *)(intptr_t)fr);

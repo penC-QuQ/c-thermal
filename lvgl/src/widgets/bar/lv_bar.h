@@ -65,6 +65,9 @@ lv_obj_t * lv_bar_create(lv_obj_t * parent);
  */
 void lv_bar_set_value(lv_obj_t * obj, int32_t value, lv_anim_enable_t anim);
 
+/* 只设置指示器显示位置，不改变逻辑值（用于外部逐帧驱动动画） */
+void lv_bar_set_display_value(lv_obj_t * obj, float value);
+
 /**
  * Set a new start value on the bar
  * @param obj             pointer to a bar object

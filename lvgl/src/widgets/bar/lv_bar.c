@@ -107,6 +107,49 @@ void lv_bar_set_value(lv_obj_t * obj, int32_t value, lv_anim_enable_t anim)
     lv_bar_set_value_with_anim(obj, value, &bar->cur_value, &bar->cur_value_anim, anim);
 }
 
+/* 不改变逻辑值，只把指示器画到指定的浮点位置 */
+void lv_bar_set_display_value(lv_obj_t * obj, float value)
+{
+    LV_ASSERT_OBJ(obj, MY_CLASS);
+    lv_bar_t * bar = (lv_bar_t *)obj;
+
+    if(value < (float)bar->min_value) value = (float)bar->min_value;
+    if(value > (float)bar->max_value) value = (float)bar->max_value;
+
+    /* 显示位置由调用方驱动，停掉控件自身的补间 */
+    lv_anim_delete(&bar->cur_value_anim, NULL);
+    lv_anim_delete(&bar->start_value_anim, NULL);
+    bar->start_value_anim.anim_state = LV_BAR_ANIM_STATE_INV;
+    bar->start_value_anim.anim_start = bar->start_value;
+    bar->start_value_anim.anim_end = bar->start_value;
+
+    int32_t target = bar->cur_value;
+    int32_t start;
+    float weight;
+
+    start = (int32_t)value;
+    if(value == (float)start) {
+        weight = 0.0f;
+    }
+    else if(target > start) {
+        weight = (value - (float)start) / (float)(target - start);
+    }
+    else {
+        start++;
+        weight = (value - (float)start) / (float)(target - start);
+    }
+
+    int32_t state = (int32_t)(weight * (float)LV_BAR_ANIM_STATE_END + 0.5f);
+    if(state < 0) state = 0;
+    else if(state > LV_BAR_ANIM_STATE_END) state = LV_BAR_ANIM_STATE_END;
+
+    bar->cur_value_anim.anim_start = start;
+    bar->cur_value_anim.anim_end = target;
+    bar->cur_value_anim.anim_state = state;
+
+    lv_obj_invalidate(obj);
+}
+
 void lv_bar_set_start_value(lv_obj_t * obj, int32_t value, lv_anim_enable_t anim)
 {
     LV_ASSERT_OBJ(obj, MY_CLASS);

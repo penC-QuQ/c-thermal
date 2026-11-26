@@ -93,6 +93,7 @@ void lcd_clear(uint16_t color);
 uint16_t lcd_read_id(void);
 
 void lcd_backlight_set_brightness(uint16_t brightness);
+void lcd_backlight_set_brightness_silent(uint16_t brightness);
 uint16_t lcd_backlight_get_brightness(void);
 
 /**

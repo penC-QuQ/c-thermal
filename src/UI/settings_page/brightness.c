@@ -7,10 +7,16 @@
 #include "log.h"
 #include <stdio.h>
 #include <stdbool.h>
+#include <math.h>
 
-#define BRIGHTNESS_STEP_PWM     50U
-#define BRIGHTNESS_SLIDER_MIN   2
-#define BRIGHTNESS_SLIDER_MAX   20
+#define BRIGHTNESS_STEP_PWM         50U
+#define BRIGHTNESS_SLIDER_MIN       2
+#define BRIGHTNESS_SLIDER_MAX       20
+#define BRIGHTNESS_SPRING_PERIOD_MS LV_DEF_REFR_PERIOD
+#define BRIGHTNESS_SPRING_OMEGA     32.0f
+#define BRIGHTNESS_SPRING_MAX_SPEED 3.75f
+#define BRIGHTNESS_SPRING_MAX_ACCEL 25.0f
+#define BRIGHTNESS_SPRING_MAX_BRAKE 62.5f
 
 #ifndef LV_ATTRIBUTE_MEM_ALIGN
 #define LV_ATTRIBUTE_MEM_ALIGN
@@ -86,6 +92,8 @@ static void cancel_event_cb(lv_event_t *e);
 static void confirm_event_cb(lv_event_t *e);
 static void root_delete_event_cb(lv_event_t *e);
 static void anim_y_cb(void *var, int32_t v);
+static void brightness_spring_timer_cb(lv_timer_t *t);
+static void brightness_spring_stop(void);
 
 static lv_obj_t *root = NULL;
 static lv_obj_t *slider_brightness = NULL;
@@ -93,6 +101,12 @@ static lv_obj_t *label_value = NULL;
 static lv_group_t *group = NULL;
 static lv_group_t *last_group = NULL;
 static uint16_t original_brightness = 500;
+static lv_timer_t *spring_timer = NULL;
+static uint32_t spring_last_tick;
+static float spring_pos;
+static float spring_vel;
+static float spring_last_drawn = -1.0f;
+static uint16_t spring_last_percent = 0xFFFFU;
 
 static lv_style_t style_root;
 static lv_style_t style_container;
@@ -193,6 +207,12 @@ void show_setting_brightness_window(lv_obj_t *parent) {
         init_step = BRIGHTNESS_SLIDER_MAX;
     }
 
+    spring_pos = (float)(init_step - BRIGHTNESS_SLIDER_MIN)
+                 / (float)(BRIGHTNESS_SLIDER_MAX - BRIGHTNESS_SLIDER_MIN);
+    spring_vel = 0.0f;
+    spring_last_drawn = spring_pos;
+    spring_last_percent = (uint16_t)(init_step * 5);
+
     lv_obj_t *icon_low = lv_image_create(slider_row);
     lv_image_set_src(icon_low, &icon_sun_low);
     lv_obj_set_style_image_recolor(icon_low, lv_color_hex(UI_COLOR_TEXT_3), LV_STATE_DEFAULT);
@@ -227,6 +247,7 @@ void show_setting_brightness_window(lv_obj_t *parent) {
     lv_obj_set_style_outline_opa(slider_brightness, LV_OPA_COVER, LV_STATE_EDITED);
     lv_slider_set_range(slider_brightness, BRIGHTNESS_SLIDER_MIN, BRIGHTNESS_SLIDER_MAX);
     lv_slider_set_value(slider_brightness, init_step, LV_ANIM_OFF);
+    lv_bar_set_display_value(slider_brightness, (float)init_step);
     lv_obj_add_event_cb(slider_brightness, slider_value_changed_event_cb, LV_EVENT_VALUE_CHANGED, NULL);
 
     lv_obj_t *icon_high = lv_image_create(slider_row);
@@ -234,7 +255,10 @@ void show_setting_brightness_window(lv_obj_t *parent) {
     lv_obj_set_style_image_recolor(icon_high, lv_color_hex(UI_COLOR_ACCENT), LV_STATE_DEFAULT);
     lv_obj_set_style_image_recolor_opa(icon_high, LV_OPA_COVER, LV_STATE_DEFAULT);
 
-    update_value_label((uint16_t)(init_step * 5));
+    update_value_label(spring_last_percent);
+
+    spring_last_tick = lv_tick_get();
+    spring_timer = lv_timer_create(brightness_spring_timer_cb, BRIGHTNESS_SPRING_PERIOD_MS, NULL);
 
     lv_obj_t *ticks_row = lv_obj_create(slider_card);
     lv_obj_remove_style_all(ticks_row);
@@ -342,16 +366,96 @@ static void update_value_label(uint16_t percent) {
     lv_label_set_text(label_value, buf);
 }
 
+static float brightness_display_step(void) {
+    return (float)BRIGHTNESS_SLIDER_MIN
+           + spring_pos * (float)(BRIGHTNESS_SLIDER_MAX - BRIGHTNESS_SLIDER_MIN);
+}
+
 static void slider_value_changed_event_cb(lv_event_t *e) {
     (void)e;
-    int32_t step = lv_slider_get_value(slider_brightness);
-    uint16_t pwm = (uint16_t)(step * BRIGHTNESS_STEP_PWM);
-    update_value_label((uint16_t)(step * 5));
-    lcd_backlight_set_brightness(pwm);
+    /* 逻辑值立即变为目标，显示继续从弹簧当前位置推进，避免闪到目标 */
+    lv_bar_set_display_value(slider_brightness, brightness_display_step());
+}
+
+/* 与温度指针相同的临界阻尼弹簧，单位归一化到滑块量程 */
+static void brightness_spring_step(uint32_t dt_ms) {
+    float dt = (float)dt_ms / 1000.0f;
+    int32_t target_step = lv_slider_get_value(slider_brightness);
+    float target = (float)(target_step - BRIGHTNESS_SLIDER_MIN)
+                   / (float)(BRIGHTNESS_SLIDER_MAX - BRIGHTNESS_SLIDER_MIN);
+    float a = BRIGHTNESS_SPRING_OMEGA * BRIGHTNESS_SPRING_OMEGA * (target - spring_pos)
+              - 2.0f * BRIGHTNESS_SPRING_OMEGA * spring_vel;
+    float a_cap = ((a * spring_vel) >= 0.0f)
+                  ? BRIGHTNESS_SPRING_MAX_ACCEL : BRIGHTNESS_SPRING_MAX_BRAKE;
+
+    if (a > a_cap) a = a_cap;
+    else if (a < -a_cap) a = -a_cap;
+
+    spring_vel += a * dt;
+    if (spring_vel > BRIGHTNESS_SPRING_MAX_SPEED) {
+        spring_vel = BRIGHTNESS_SPRING_MAX_SPEED;
+    } else if (spring_vel < -BRIGHTNESS_SPRING_MAX_SPEED) {
+        spring_vel = -BRIGHTNESS_SPRING_MAX_SPEED;
+    }
+
+    spring_pos += spring_vel * dt;
+    if (spring_pos < 0.0f) {
+        spring_pos = 0.0f;
+        spring_vel = 0.0f;
+    } else if (spring_pos > 1.0f) {
+        spring_pos = 1.0f;
+        spring_vel = 0.0f;
+    }
+
+    if (fabsf(target - spring_pos) < 0.0016f && fabsf(spring_vel) < 0.06f) {
+        spring_pos = target;
+        spring_vel = 0.0f;
+    }
+}
+
+static void brightness_spring_timer_cb(lv_timer_t *t) {
+    uint32_t now = lv_tick_get();
+    uint32_t dt = now - spring_last_tick;
+    uint32_t steps;
+    float step;
+    uint16_t pwm;
+    uint16_t percent;
+
+    (void)t;
+    if (dt < BRIGHTNESS_SPRING_PERIOD_MS) return;
+    spring_last_tick = now - (dt % BRIGHTNESS_SPRING_PERIOD_MS);
+
+    steps = dt / BRIGHTNESS_SPRING_PERIOD_MS;
+    if (steps > 4U) steps = 4U;
+    while (steps-- > 0U) {
+        brightness_spring_step(BRIGHTNESS_SPRING_PERIOD_MS);
+    }
+
+    if (spring_pos == spring_last_drawn) return;
+    spring_last_drawn = spring_pos;
+
+    step = brightness_display_step();
+    pwm = (uint16_t)(step * (float)BRIGHTNESS_STEP_PWM + 0.5f);
+    lv_bar_set_display_value(slider_brightness, step);
+    lcd_backlight_set_brightness_silent(pwm);
+
+    percent = (uint16_t)(step * 5.0f + 0.5f);
+    if (percent != spring_last_percent) {
+        spring_last_percent = percent;
+        update_value_label(percent);
+    }
+}
+
+static void brightness_spring_stop(void) {
+    if (spring_timer != NULL) {
+        lv_timer_delete(spring_timer);
+        spring_timer = NULL;
+    }
 }
 
 static void root_delete_event_cb(lv_event_t *e) {
     (void)e;
+    brightness_spring_stop();
     if (group != NULL) {
         lv_group_delete(group);
         group = NULL;
@@ -363,6 +467,7 @@ static void root_delete_event_cb(lv_event_t *e) {
 
 static void cancel_event_cb(lv_event_t *e) {
     (void)e;
+    brightness_spring_stop();
     lcd_backlight_set_brightness(original_brightness);
 
     extern lv_indev_t *indev;
@@ -375,6 +480,7 @@ static void confirm_event_cb(lv_event_t *e) {
     int32_t step = lv_slider_get_value(slider_brightness);
     uint16_t pwm = (uint16_t)(step * BRIGHTNESS_STEP_PWM);
 
+    brightness_spring_stop();
     settings_set_config(SETTINGS_CONFIG_U32_BRIGHTNESS, (settings_u32_t)pwm);
     lcd_backlight_set_brightness(pwm);
 

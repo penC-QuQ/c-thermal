@@ -4,6 +4,7 @@
 #include "stdint.h"
 #include <stdbool.h>
 #include "lvgl.h"
+#include "colour.h"
 
 extern float mlx90640To[768];
 
@@ -28,7 +29,7 @@ void task_thermal_suspend();
 void task_thermal_resume();
 bool task_thermal_is_suspended(void);
 uint8_t task_thermal_amplification_img_data_is_busy();
-bool task_thermal_snapshot_read(thermal_snapshot_t *info, int16_t *dst, uint16_t count);
+bool task_thermal_snapshot_read(thermal_snapshot_t *info, int16_t *dst, RGB888_t *rgb_dst, uint16_t count);
 void task_thermal_draw_layer(lv_layer_t *layer, const lv_area_t *scr);
 void task_thermal_commit_frame();
 

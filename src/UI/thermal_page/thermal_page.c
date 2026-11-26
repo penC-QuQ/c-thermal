@@ -12,6 +12,7 @@
 #include "photo_result_window.h"
 #include "format_sdcard.h"
 #include "status_bar.h"
+#include "task_sd.h"
 #include "histogram_ui.h"
 #include "i18n.h"
 
@@ -50,6 +51,7 @@ static uint32_t curve_collapse_tick = 0;
 static int32_t bubble_w[3] = {0, 0, 0};
 static uint8_t bubble_text_len[3] = {0, 0, 0};
 static int16_t photo_temps[768];
+static RGB888_t photo_rgb[768];
 
 extern float emissivity;
 
@@ -486,13 +488,19 @@ static void pointer_anim_timer_cb(lv_timer_t *t)
 {
     uint32_t now = lv_tick_get();
     uint32_t dt = now - pointer_anim_tick;
+    uint32_t steps;
 
     (void)t;
-    if (dt == 0U) return;
-    pointer_anim_tick = now;
+    if (dt < POINTER_ANIM_PERIOD_MS) return;
+    pointer_anim_tick = now - (dt % POINTER_ANIM_PERIOD_MS);
 
-    pointer_motion_step(&motion_max, dt);
-    pointer_motion_step(&motion_min, dt);
+    // 弹窗动画会把刷新拖到 50ms 以上，弹簧必须按固定小步长积分，否则会过冲抽搐
+    steps = dt / POINTER_ANIM_PERIOD_MS;
+    if (steps > 4U) steps = 4U;
+    while (steps-- > 0U) {
+        pointer_motion_step(&motion_max, POINTER_ANIM_PERIOD_MS);
+        pointer_motion_step(&motion_min, POINTER_ANIM_PERIOD_MS);
+    }
 }
 
 static void thermal_layer_delete_cb(lv_event_t *e)
@@ -661,105 +669,41 @@ static void screen_power_key_event_cb(lv_event_t * e) {
 }
 
 
-void generate_unique_filename(char *path_buffer, uint32_t size) {
-    rtc_time_t time;
-    FRESULT fr;
-    FILINFO fno;
-    uint16_t cnt = 1;
-
-    time = rtc_get_time();
-
-    snprintf(path_buffer,  size,  "IMG_20%02d_%02d_%02d_%02d%02d%02d.bmp",  time.year, time.month, time.day, time.hour, time.min, time.sec);
-
-    while(1) {
-        fr = f_stat(path_buffer, &fno);
-        if(fr == FR_NO_FILE) return;
-
-        if(fr != FR_OK) {
-            log_error("generate_unique_filename [%d]\r\n", fr);
-            return;
-        }
-
-        snprintf(path_buffer,  size,  "IMG_20%02d_%02d_%02d_%02d%02d%02d_%d.bmp",  time.year, time.month, time.day, time.hour, time.min, time.sec, cnt);
-        
-        cnt++;
-    }
-}
-
-
 static void take_photos() {
-    char path[50];
-    FRESULT fr;
-    extern uint8_t img_rgb_24bit[2304];
-    RGB888_t* origin = (RGB888_t*)img_rgb_24bit;
-    struct {
-        unsigned char r;
-        unsigned char g;
-        unsigned char b;
-    } img_rgb[32*24];
     thermal_snapshot_t info;
-    thermal_snapshot_t check;
     image_tail_t tail;
-    bool valid = false;
-    uint8_t attempt;
+    rtc_time_t capture_time;
+    uint32_t style;
+    long emis;
+    bool valid;
 
-    //取快照与换色必须在同一帧内完成，seq 变了就重来一次
-    for (attempt = 0;  attempt < 2;  attempt++) {
-        valid = task_thermal_snapshot_read(&info,  photo_temps,  768);
+    if (task_sd_photo_is_busy()) return;
 
-        //将BGR顺序换成RGB
-        for (uint16_t i=0;  i<(32*24);  i++) {
-            img_rgb[i].r = origin[i].r;
-            img_rgb[i].g = origin[i].g;
-            img_rgb[i].b = origin[i].b;
-        }
+    valid = task_thermal_snapshot_read(&info, photo_temps, photo_rgb, 768);
+    if (!valid) return;
 
-        task_thermal_snapshot_read(&check,  NULL,  0);
-        if (!valid || check.seq == info.seq) break;
-    }
+    capture_time = rtc_get_time();
 
-    generate_unique_filename(path, sizeof(path));
+    style = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
+    emis = lroundf(emissivity * 1000.0f);
 
-    if (valid) {
-        uint32_t style = (uint32_t)settings_get_config(SETTINGS_CONFIG_U32_GRADIENT_STYLE);
-        long emis = lroundf(emissivity * 1000.0f);
+    if (style > (uint32_t)GRADIENT_STYLE_BLACK_HOT) style = (uint32_t)GRADIENT_STYLE_BLACK_HOT;
+    if (emis < 0) emis = 0;
+    if (emis > 65535) emis = 65535;
 
-        if (style > (uint32_t)GRADIENT_STYLE_BLACK_HOT) style = (uint32_t)GRADIENT_STYLE_BLACK_HOT;
-        if (emis < 0) emis = 0;
-        if (emis > 65535) emis = 65535;
+    tail.seq = info.seq;
+    tail.ta_raw = info.ta_raw;
+    tail.ta_used = info.ta_used;
+    tail.scale_min = info.scale_min;
+    tail.scale_max = info.scale_max;
+    tail.palette = (uint16_t)style;
+    tail.flags = (uint16_t)info.flags;
+    tail.emissivity_x1000 = (uint16_t)emis;
+    tail.reserved = 0;
 
-        tail.seq = info.seq;
-        tail.ta_raw = info.ta_raw;
-        tail.ta_used = info.ta_used;
-        tail.scale_min = info.scale_min;
-        tail.scale_max = info.scale_max;
-        tail.palette = (uint16_t)style;
-        tail.flags = (uint16_t)(info.flags | ((attempt == 2) ? IMAGE_TAIL_FLAG_FRAME_SKEW : 0U));
-        tail.emissivity_x1000 = (uint16_t)emis;
-        tail.reserved = 0;
+    if (!task_sd_photo_enqueue(photo_rgb, photo_temps, &tail, &capture_time)) return;
 
-        fr = image_save(path,  (void*)img_rgb,  &tail,  photo_temps);
-    } else {
-        fr = image_save(path,  (void*)img_rgb,  NULL,  NULL);
-    }
-
-    if (fr == FR_NO_FILESYSTEM) {
-        log_info("SD卡没有有效的FAT文件系统\r\n");
-        show_format_SDcard_dialog();
-        return;
-    } else if (fr == FR_NOT_ENABLED) {
-        log_info("未插入SD卡\r\n");
-        snackbar_show(i18n_get(I18N_STR_NO_SD_CARD), 500);
-        return;
-    } else if (fr != FR_OK) {
-        log_info("保存图片错误[%d]\r\n",  fr);
-        char buffer[48];
-        snprintf(buffer, sizeof(buffer), i18n_get(I18N_STR_ERR_SAVE_IMAGE_FMT), fr);
-        snackbar_show(buffer,  500);
-        return;
-    }
-
-    show_photo_result_window(origin,  0);
+    show_photo_result_window(photo_rgb, 0);
 }
 
 

@@ -260,9 +260,9 @@ void usb_protocol_poll(void)
         if (thermal_data_tx_busy) {
             status = USB_THERMAL_STATUS_BUSY;
         } else if (task_thermal_is_suspended()) {
-            task_thermal_snapshot_read(&info, NULL, 0);
+            task_thermal_snapshot_read(&info, NULL, NULL, 0);
             status = USB_THERMAL_STATUS_NO_FRAME;
-        } else if (!task_thermal_snapshot_read(&info, thermal_tx_buf, USB_THERMAL_DATA_LEN)) {
+        } else if (!task_thermal_snapshot_read(&info, thermal_tx_buf, NULL, USB_THERMAL_DATA_LEN)) {
             status = USB_THERMAL_STATUS_NO_FRAME;
         }
 

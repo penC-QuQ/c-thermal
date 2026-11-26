@@ -9,6 +9,8 @@
 #include "i18n.h"
 #include "snackbar.h"
 #include "diskio.h"
+#include <stdio.h>
+#include <string.h>
 
 extern TaskHandle_t task_sd_handle;
 extern FATFS fs;
@@ -18,9 +20,27 @@ typedef enum {
     CARD_INSERTED = 2   // 卡已插入
 } card_state_t;
 
+typedef enum {
+    PHOTO_JOB_IDLE = 0,
+    PHOTO_JOB_FILLING,
+    PHOTO_JOB_READY,
+    PHOTO_JOB_WRITING
+} photo_job_state_t;
+
+typedef struct {
+    RGB888_t rgb[768];
+    int16_t temps[768];
+    image_tail_t tail;
+    rtc_time_t capture_time;
+    bool has_tail;
+} photo_job_t;
+
 static volatile bool is_mounted = false;
 static volatile bool format_requested = false;
 static flag_status card_detect_last = SET;
+static photo_job_t photo_job;
+static uint8_t photo_bmp_rgb[768 * 3];
+static volatile photo_job_state_t photo_job_state = PHOTO_JOB_IDLE;
 
 static bool card_state_changed();
 static card_state_t get_card_state();
@@ -29,6 +49,9 @@ static void card_removed_handle();
 static void card_recover_handle();
 static void format_card_handle();
 static void format_result_async_cb(void *user_data);
+static void format_dialog_async_cb(void *user_data);
+static void photo_job_process(void);
+static void photo_error_async_cb(void *user_data);
 
 void sd_card_detect_init() {
     gpio_init_type gpio_initstruct = {0};
@@ -66,6 +89,118 @@ void task_sd_request_format(void) {
     format_requested = true;
 }
 
+bool task_sd_photo_is_busy(void)
+{
+    return photo_job_state != PHOTO_JOB_IDLE;
+}
+
+bool task_sd_photo_enqueue(const RGB888_t *rgb, const int16_t *temps, const image_tail_t *tail, const rtc_time_t *capture_time)
+{
+    if (rgb == NULL || temps == NULL || capture_time == NULL) return false;
+
+    taskENTER_CRITICAL();
+    if (photo_job_state != PHOTO_JOB_IDLE) {
+        taskEXIT_CRITICAL();
+        return false;
+    }
+    photo_job_state = PHOTO_JOB_FILLING;
+    taskEXIT_CRITICAL();
+
+    memcpy(photo_job.rgb, rgb, sizeof(photo_job.rgb));
+    memcpy(photo_job.temps, temps, sizeof(photo_job.temps));
+    photo_job.has_tail = (tail != NULL);
+    if (tail != NULL) {
+        photo_job.tail = *tail;
+    } else {
+        memset(&photo_job.tail, 0, sizeof(photo_job.tail));
+    }
+    photo_job.capture_time = *capture_time;
+
+    taskENTER_CRITICAL();
+    photo_job_state = PHOTO_JOB_READY;
+    taskEXIT_CRITICAL();
+
+    if (task_sd_handle != NULL) {
+        xTaskNotifyGive(task_sd_handle);
+    }
+    return true;
+}
+
+static void generate_photo_filename(char *path_buffer, uint32_t size, const rtc_time_t *time)
+{
+    FRESULT fr;
+    FILINFO fno;
+    uint16_t cnt = 1;
+
+    snprintf(path_buffer, size, "IMG_20%02d_%02d_%02d_%02d%02d%02d.bmp",
+             time->year, time->month, time->day, time->hour, time->min, time->sec);
+
+    while (1) {
+        fr = f_stat(path_buffer, &fno);
+        if (fr == FR_NO_FILE) return;
+        if (fr != FR_OK) {
+            log_error("generate_photo_filename [%d]\r\n", fr);
+            return;
+        }
+        snprintf(path_buffer, size, "IMG_20%02d_%02d_%02d_%02d%02d%02d_%d.bmp",
+                 time->year, time->month, time->day, time->hour, time->min, time->sec, cnt);
+        cnt++;
+    }
+}
+
+static void photo_error_async_cb(void *user_data)
+{
+    int32_t fr = (int32_t)(intptr_t)user_data;
+    char buffer[48];
+
+    if (fr == FR_NOT_ENABLED) {
+        snackbar_show(i18n_get(I18N_STR_NO_SD_CARD), 500);
+        return;
+    }
+    snprintf(buffer, sizeof(buffer), i18n_get(I18N_STR_ERR_SAVE_IMAGE_FMT), (int)fr);
+    snackbar_show(buffer, 500);
+}
+
+static void photo_job_process(void)
+{
+    char path[50];
+    int32_t fr;
+
+    taskENTER_CRITICAL();
+    if (photo_job_state != PHOTO_JOB_READY) {
+        taskEXIT_CRITICAL();
+        return;
+    }
+    photo_job_state = PHOTO_JOB_WRITING;
+    taskEXIT_CRITICAL();
+
+    generate_photo_filename(path, sizeof(path), &photo_job.capture_time);
+    /* STB 写 BMP 时会把输入通道反序，先按 RGB 排好，落盘后才是正确的 BGR */
+    for (uint16_t i = 0; i < 768U; i++) {
+        photo_bmp_rgb[i * 3U + 0U] = photo_job.rgb[i].r;
+        photo_bmp_rgb[i * 3U + 1U] = photo_job.rgb[i].g;
+        photo_bmp_rgb[i * 3U + 2U] = photo_job.rgb[i].b;
+    }
+    fr = image_save(path, photo_bmp_rgb,
+                    photo_job.has_tail ? &photo_job.tail : NULL,
+                    photo_job.has_tail ? photo_job.temps : NULL);
+
+    if (fr != FR_OK) {
+        log_warning("保存图片错误[%d]\r\n", fr);
+        lv_lock();
+        if (fr == FR_NO_FILESYSTEM) {
+            lv_async_call(format_dialog_async_cb, NULL);
+        } else {
+            lv_async_call(photo_error_async_cb, (void *)(intptr_t)fr);
+        }
+        lv_unlock();
+    }
+
+    taskENTER_CRITICAL();
+    photo_job_state = PHOTO_JOB_IDLE;
+    taskEXIT_CRITICAL();
+}
+
 void task_sd() {
     card_state_t state = 0;
 
@@ -74,7 +209,7 @@ void task_sd() {
 
     while(1) {
 
-        vTaskDelay(200/portTICK_PERIOD_MS);
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(200));
 
 
         if (format_requested) {
@@ -98,14 +233,16 @@ void task_sd() {
             continue;
         }
 
-        if (!card_state_changed())continue;
-
-        state = get_card_state();
-        if(state == CARD_INSERTED) {
-            card_inserted_handle();
-        }else if(state == CARD_REMOVED) {
-            card_removed_handle();
+        if (card_state_changed()) {
+            state = get_card_state();
+            if(state == CARD_INSERTED) {
+                card_inserted_handle();
+            }else if(state == CARD_REMOVED) {
+                card_removed_handle();
+            }
         }
+
+        photo_job_process();
     }
 }
 

@@ -18,10 +18,12 @@
 #include <string.h>
 #include <math.h>
 
+static __attribute__((noinline)) bool thermal_bits_invalid(uint32_t bits);
+
 static inline bool is_finite_f32(float v) {
     uint32_t bits;
     memcpy(&bits, &v, sizeof(bits));
-    return (bits & 0x7F800000U) != 0x7F800000U;
+    return !thermal_bits_invalid(bits);
 }
 
 // 坏点与偶发 sqrtf 负值产生的非有限像素，优先用邻域有限均值插值修复
@@ -80,6 +82,7 @@ static volatile bool thermal_suspended = false;
 
 /* 0x07 原始温度快照：写非活动缓冲，提交时切 active，USB 侧只读活动缓冲 */
 static int16_t thermal_snapshot_buf[2][768];
+static RGB888_t thermal_snapshot_rgb_buf[2][768];
 static volatile uint8_t thermal_snapshot_active = 0;
 static volatile bool thermal_snapshot_valid = false;
 static volatile bool thermal_snapshot_stale = true;
@@ -97,8 +100,8 @@ static int16_t thermal_celsius_to_s16(float celsius)
     return (int16_t)value;
 }
 
-// 发布完整成对帧的原始温度，按 UVC/BMP 相同的 31-col 规则做 X 翻转
-static void thermal_snapshot_publish(const float *temps, float ta_raw, float ta_used, const temp_t *t, float scale_min, float scale_max)
+// 发布完整成对帧的原始温度与伪彩图，按 UVC/BMP 相同的 31-col 规则做 X 翻转
+static void thermal_snapshot_publish(const float *temps, const RGB888_t *rgb, float ta_raw, float ta_used, const temp_t *t, float scale_min, float scale_max)
 {
     uint8_t staging = (uint8_t)(thermal_snapshot_active ^ 1U);
     int16_t *dst = thermal_snapshot_buf[staging];
@@ -110,6 +113,7 @@ static void thermal_snapshot_publish(const float *temps, float ta_raw, float ta_
             dst[row * 32U + col] = thermal_celsius_to_s16(temps[row * 32U + (31U - col)]);
         }
     }
+    memcpy(thermal_snapshot_rgb_buf[staging], rgb, sizeof(thermal_snapshot_rgb_buf[staging]));
 
     info.seq = thermal_snapshot_seq + 1U;
     info.ta_raw = thermal_celsius_to_s16(ta_raw);
@@ -134,7 +138,7 @@ static void thermal_snapshot_publish(const float *temps, float ta_raw, float ta_
     taskEXIT_CRITICAL();
 }
 
-bool task_thermal_snapshot_read(thermal_snapshot_t *info, int16_t *dst, uint16_t count)
+bool task_thermal_snapshot_read(thermal_snapshot_t *info, int16_t *dst, RGB888_t *rgb_dst, uint16_t count)
 {
     TickType_t now = xTaskGetTickCount();
     bool valid;
@@ -148,9 +152,14 @@ bool task_thermal_snapshot_read(thermal_snapshot_t *info, int16_t *dst, uint16_t
             info->flags |= THERMAL_SNAPSHOT_FLAG_STALE;
         }
     }
-    if (valid && dst != NULL && count > 0U) {
-        if (count > 768U) count = 768U;
-        memcpy(dst, thermal_snapshot_buf[thermal_snapshot_active], (size_t)count * sizeof(int16_t));
+    if (valid) {
+        if (dst != NULL && count > 0U) {
+            if (count > 768U) count = 768U;
+            memcpy(dst, thermal_snapshot_buf[thermal_snapshot_active], (size_t)count * sizeof(int16_t));
+        }
+        if (rgb_dst != NULL) {
+            memcpy(rgb_dst, thermal_snapshot_rgb_buf[thermal_snapshot_active], sizeof(thermal_snapshot_rgb_buf[0]));
+        }
     }
     taskEXIT_CRITICAL();
 
@@ -224,8 +233,15 @@ static float thermal_ema_alpha(uint32_t dt_ms, float tau_ms)
 // 环境温度先低通，避免整幅像素被 Ta 噪声整体抬降
 static float thermal_filter_ta(float ta, uint32_t dt_ms)
 {
-    float alpha = thermal_ema_alpha(dt_ms, THERMAL_TA_TAU_MS);
+    float alpha;
 
+    if (!is_finite_f32(ta)) {
+        if (!is_finite_f32(thermal_ta_smooth)) thermal_ta_smooth = 0.0f;
+        return thermal_ta_smooth;
+    }
+    if (!is_finite_f32(thermal_ta_smooth)) thermal_ta_smooth = ta;
+
+    alpha = thermal_ema_alpha(dt_ms, THERMAL_TA_TAU_MS);
     thermal_ta_smooth += alpha * (ta - thermal_ta_smooth);
     return thermal_ta_smooth;
 }
@@ -401,6 +417,7 @@ void task_thermal(){
         float ta_raw = MLX90640_GetTa(mlx90640Frame, &mlx90640);
         float ta_smooth = thermal_filter_ta(ta_raw, dt_ms);
         tr = ta_smooth - 8.0f;
+        if (!is_finite_f32(tr)) tr = 20.0f;
 
         MLX90640_CalculateTo(mlx90640Frame, &mlx90640, emissivity, tr, mlx90640To);
         int meas_mode = (mlx90640Frame[832] & MLX90640_CTRL_MEAS_MODE_MASK) >> MLX90640_CTRL_MEAS_MODE_SHIFT;
@@ -419,7 +436,6 @@ void task_thermal(){
     
         temp_t temp_raw = temperature_get(mlx90640To,  768);
         temp_pos = thermal_filter_frame(mlx90640To, now, dt_ms, &temp);
-        thermal_snapshot_publish(mlx90640To,  ta_raw,  tr,  &temp,  temp_raw.min,  temp_raw.max);
 
         //转换为16位灰度图像（同时进行坐标反转处理）
         float delta = temp_raw.max - temp_raw.min;
@@ -432,6 +448,7 @@ void task_thermal(){
         }
 
         Map_Gradient_Ramp(img_16bit, img_rgb_24bit);
+        thermal_snapshot_publish(mlx90640To,  img_rgb_24bit,  ta_raw,  tr,  &temp,  temp_raw.min,  temp_raw.max);
 
         for(uint16_t i=0;  i<768;  i+=2){
            img_uvc_yuyv[i/2] = RGB_To_YUYV_Q((img_rgb_24bit)[i],(img_rgb_24bit)[i+1]);

@@ -7,16 +7,19 @@
 #include "lvgl.h"
 #include "main.h"
 #include "settings.h"
+#include "watchdog.h"
+#include "shutdown_animation.h"
 
 
 #define get_power_key_status() gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)
+
+#define SHUTDOWN_ANIM_TIMEOUT_MS        2000
 
 static void Power_Pin_Init();
 static void Power_Key_Init();
 
 static void Power_Key_Long_Press();
 static void Power_Key_Click();
-
 
 static int8_t power_pin_last_state = 0;
 
@@ -85,6 +88,25 @@ void Power_Peripheral_Disable(){
  */
 void Power_Showdown(){
     settings_flush();
+
+    if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
+        log_info("开始 CRT 关机动画\r\n");
+
+        lv_lock();
+        shutdown_animation_start();
+        lv_unlock();
+
+        TickType_t start = xTaskGetTickCount();
+        while (!shutdown_animation_is_done() &&
+               (xTaskGetTickCount() - start) < pdMS_TO_TICKS(SHUTDOWN_ANIM_TIMEOUT_MS)) {
+            watchdog_task_alive(WDG_TASK_INDEV);
+            vTaskDelay(pdMS_TO_TICKS(10));
+        }
+
+        log_info("关机动画%s，进入待机\r\n", shutdown_animation_is_done() ? "完成" : "超时");
+        lcd_backlight_set_brightness_silent(0);
+    }
+
     pwc_standby_mode_enter();
 }
 

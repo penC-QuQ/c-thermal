@@ -2332,6 +2332,11 @@
               <FilePath>..\src\UI\snackbar.c</FilePath>
             </File>
             <File>
+              <FileName>shutdown_animation.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\src\UI\shutdown_animation.c</FilePath>
+            </File>
+            <File>
               <FileName>temperature_scale.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\src\UI\temperature_scale.c</FilePath>

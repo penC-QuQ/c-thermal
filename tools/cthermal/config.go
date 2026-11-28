@@ -25,6 +25,7 @@ type configOptions struct {
 	backlight     *uint16
 	emissivity    *float32
 	language      *protocol.Language
+	scale         *protocol.ScaleAlgorithm
 	reset         bool
 }
 
@@ -100,6 +101,14 @@ func configFlagDefs(opts *configOptions) []*flagDef {
 			opts.language = &v
 			return nil
 		}},
+		{name: "scale", takesValue: true, meta: "nearest|bilinear", help: "热成像缩放插值 nearest/bilinear 或 0/1", set: func(value string) error {
+			v, err := protocol.ParseScaleAlgorithm(value)
+			if err != nil {
+				return err
+			}
+			opts.scale = &v
+			return nil
+		}},
 		{name: "reset", help: "恢复出厂默认设置", set: boolFlag(&opts.reset)},
 	}
 }
@@ -159,6 +168,10 @@ func (o configOptions) buildPatch() (protocol.SettingsPatch, bool) {
 	}
 	if o.language != nil {
 		patch.Language = o.language
+		changed = true
+	}
+	if o.scale != nil {
+		patch.ScaleAlgorithm = o.scale
 		changed = true
 	}
 	if o.reset {
@@ -235,6 +248,9 @@ func printSettings(out io.Writer, settings protocol.Settings) {
 	fmt.Fprintf(out, "  背光亮度 (Backlit) : %d / 1000\n", settings.Backlight)
 	fmt.Fprintf(out, "  辐射率 (Emissivity): %.2f\n", settings.Emissivity)
 	fmt.Fprintf(out, "  系统语言 (Language): %s\n", languageLabel(settings.Language))
+	if settings.HasScaleAlgorithm {
+		fmt.Fprintf(out, "  插值方式 (Scale)   : %s\n", scaleLabel(settings.ScaleAlgorithm))
+	}
 }
 
 func onOffLabel(value bool) string {
@@ -267,5 +283,16 @@ func languageLabel(language protocol.Language) string {
 		return "简体中文 (zh)"
 	default:
 		return fmt.Sprintf("%d", byte(language))
+	}
+}
+
+func scaleLabel(scale protocol.ScaleAlgorithm) string {
+	switch scale {
+	case protocol.ScaleNearestNeighbor:
+		return "最近邻 (nearest)"
+	case protocol.ScaleBilinearFast:
+		return "双线性 (bilinear)"
+	default:
+		return fmt.Sprintf("%d", byte(scale))
 	}
 }

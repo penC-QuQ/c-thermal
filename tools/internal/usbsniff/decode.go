@@ -45,6 +45,7 @@ var (
 		9:  "emissivity",
 		10: "reset",
 		11: "language",
+		12: "scale_algorithm",
 	}
 	KeyNames = map[byte]string{
 		1: "left",
@@ -151,18 +152,20 @@ type RTC struct {
 }
 
 type Settings struct {
-	ShowMax       uint32  `json:"show_max"`
-	ShowMin       uint32  `json:"show_min"`
-	ShowCenter    uint32  `json:"show_center"`
-	ShowHistogram uint32  `json:"show_histogram"`
-	Style         uint32  `json:"style"`
-	StyleName     string  `json:"style_name"`
-	FPSIndex      uint32  `json:"fps_index"`
-	RTC           RTC     `json:"rtc"`
-	Backlight     uint16  `json:"backlight"`
-	Emissivity    float64 `json:"emissivity"`
-	Language      *uint32 `json:"language,omitempty"`
-	LanguageName  string  `json:"language_name,omitempty"`
+	ShowMax        uint32  `json:"show_max"`
+	ShowMin        uint32  `json:"show_min"`
+	ShowCenter     uint32  `json:"show_center"`
+	ShowHistogram  uint32  `json:"show_histogram"`
+	Style          uint32  `json:"style"`
+	StyleName      string  `json:"style_name"`
+	FPSIndex       uint32  `json:"fps_index"`
+	RTC            RTC     `json:"rtc"`
+	Backlight      uint16  `json:"backlight"`
+	Emissivity     float64 `json:"emissivity"`
+	Language       *uint32 `json:"language,omitempty"`
+	LanguageName   string  `json:"language_name,omitempty"`
+	ScaleAlgorithm *uint32 `json:"scale_algorithm,omitempty"`
+	ScaleName      string  `json:"scale_name,omitempty"`
 }
 
 type ResponseInfo struct {
@@ -357,6 +360,11 @@ func DecodeResponse(data []byte) ResponseInfo {
 				settings.Language = u32ptr(language)
 				settings.LanguageName = langName(language)
 			}
+			if len(data) >= 48 {
+				scale := u32(data, 44)
+				settings.ScaleAlgorithm = u32ptr(scale)
+				settings.ScaleName = scaleName(scale)
+			}
 			info.Settings = settings
 		}
 	case 0x05:
@@ -420,11 +428,15 @@ func SummarizeResponse(info ResponseInfo) string {
 		if info.Settings != nil {
 			s := info.Settings
 			rtc := s.RTC
-			return fmt.Sprintf(
-				"status=%s fps_idx=%d style=%s bl=%d lang=%s rtc=%d-%02d-%02d %02d:%02d:%02d%s",
+			summary := fmt.Sprintf(
+				"status=%s fps_idx=%d style=%s bl=%d lang=%s rtc=%d-%02d-%02d %02d:%02d:%02d",
 				status, s.FPSIndex, s.StyleName, s.Backlight, s.LanguageName,
-				rtc.Year, rtc.Month, rtc.Day, rtc.Hour, rtc.Minute, rtc.Second, flag,
+				rtc.Year, rtc.Month, rtc.Day, rtc.Hour, rtc.Minute, rtc.Second,
 			)
+			if s.ScaleAlgorithm != nil {
+				summary += " scale=" + s.ScaleName
+			}
+			return summary + flag
 		}
 	case "SCREEN_CHUNK":
 		if info.Length != nil {
@@ -783,6 +795,17 @@ func langName(lang uint32) string {
 		return name
 	}
 	return strconv.FormatUint(uint64(lang), 10)
+}
+
+func scaleName(scale uint32) string {
+	switch scale {
+	case 0:
+		return "nearest"
+	case 1:
+		return "bilinear"
+	default:
+		return strconv.FormatUint(uint64(scale), 10)
+	}
 }
 
 func statusText(status *uint8) string {

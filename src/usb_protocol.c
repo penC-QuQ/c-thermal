@@ -4,6 +4,7 @@
 #include "encoder.h"
 #include "power.h"
 #include "settings.h"
+#include "scale.h"
 #include "rtc.h"
 #include "xmc_lcd.h"
 #include "lvgl.h"
@@ -342,7 +343,7 @@ void usb_protocol_poll(void)
         usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 8);
     }
     else if (cmd == USB_CMD_SETTINGS_GET) {
-        memset(ctrl_tx_buffer, 0, 40);
+        memset(ctrl_tx_buffer, 0, 48);
         ctrl_tx_buffer[0] = 0xAA;
         ctrl_tx_buffer[1] = 0x55;
         ctrl_tx_buffer[2] = USB_CMD_SETTINGS_GET;
@@ -378,7 +379,10 @@ void usb_protocol_poll(void)
         val = settings_get_config(SETTINGS_CONFIG_U32_LANGUAGE);
         memcpy(&ctrl_tx_buffer[40], &val, 4);
 
-        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 44);
+        val = settings_get_config(SETTINGS_CONFIG_U32_SCALE_ALGORITHM);
+        memcpy(&ctrl_tx_buffer[44], &val, 4);
+
+        usbd_ep_start_write(0, 0x85, ctrl_tx_buffer, 48);
     }
     else if (cmd == USB_CMD_SETTINGS_SET) {
         uint8_t status = 0;
@@ -466,6 +470,15 @@ void usb_protocol_poll(void)
                     status = 1;
                 } else {
                     settings_set_config(SETTINGS_CONFIG_U32_LANGUAGE, value);
+                    lv_lock();
+                    lv_obj_send_event(lv_screen_active(), LV_EVENT_REFRESH, NULL);
+                    lv_unlock();
+                }
+            } else if (param_id == 12) {
+                if (value > SCALE_ALGORITHM_BILINEAR_FAST) {
+                    status = 1;
+                } else {
+                    settings_set_config(SETTINGS_CONFIG_U32_SCALE_ALGORITHM, value);
                     lv_lock();
                     lv_obj_send_event(lv_screen_active(), LV_EVENT_REFRESH, NULL);
                     lv_unlock();

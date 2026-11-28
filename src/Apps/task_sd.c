@@ -210,6 +210,7 @@ static void photo_job_process(void)
     photo_last_write_ms = (uint32_t)(xTaskGetTickCount() - save_start) * portTICK_PERIOD_MS;
 
     if (fr == FR_OK) {
+        usbd_msc_notify_media_change(0);
         lv_lock();
         lv_async_call(photo_save_done_async_cb, NULL);
         lv_unlock();

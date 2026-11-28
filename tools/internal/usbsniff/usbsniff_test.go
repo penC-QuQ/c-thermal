@@ -239,6 +239,19 @@ func TestDecodeResponse(t *testing.T) {
 		}
 	})
 
+	t.Run("settings_48", func(t *testing.T) {
+		data := append(append([]byte(nil), settings...), 0, 0, 0, 0)
+		setU32(data, 44, 1)
+		info := DecodeResponse(data)
+		if info.Settings == nil || info.Settings.ScaleAlgorithm == nil || info.Settings.ScaleName != "bilinear" {
+			t.Fatalf("插值方式未解析: %+v", info.Settings)
+		}
+		want := "status=0 fps_idx=2 style=black_hot bl=80 lang=zh rtc=2026-11-20 12:34:56 scale=bilinear"
+		if got := SummarizeResponse(info); got != want {
+			t.Fatalf("summary = %q，期望 %q", got, want)
+		}
+	})
+
 	t.Run("settings_40", func(t *testing.T) {
 		info := DecodeResponse(settings[:40])
 		if info.Settings == nil {

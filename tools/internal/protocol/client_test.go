@@ -142,6 +142,18 @@ func pingResponse() []byte {
 
 func settingsResponse(language uint32) []byte {
 	resp := make([]byte, 44)
+	resp = appendSettingsBody(resp, language)
+	return resp
+}
+
+func settingsResponse48(language uint32, scale uint32) []byte {
+	resp := make([]byte, 48)
+	resp = appendSettingsBody(resp, language)
+	binary.LittleEndian.PutUint32(resp[44:48], scale)
+	return resp
+}
+
+func appendSettingsBody(resp []byte, language uint32) []byte {
 	resp[0] = FrameMagic0
 	resp[1] = FrameMagic1
 	resp[2] = CmdSettingsGet
@@ -394,6 +406,17 @@ func TestGetSettings(t *testing.T) {
 		}
 	})
 
+	t.Run("48 字节含插值方式", func(t *testing.T) {
+		m := &mockTransport{readFn: scriptedReads(t, readStep{ep: EpCtrlIn, data: settingsResponse48(uint32(LanguageZH), uint32(ScaleBilinearFast))})}
+		settings, err := NewClient(m).GetSettings()
+		if err != nil {
+			t.Fatalf("GetSettings 返回错误: %v", err)
+		}
+		if !settings.HasScaleAlgorithm || settings.ScaleAlgorithm != ScaleBilinearFast {
+			t.Fatalf("插值方式解析错误: %+v", settings)
+		}
+	})
+
 	t.Run("40 字节缺省语言", func(t *testing.T) {
 		resp := settingsResponse(uint32(LanguageEN))[:40]
 		m := &mockTransport{readFn: scriptedReads(t, readStep{ep: EpCtrlIn, data: resp})}
@@ -450,18 +473,19 @@ func TestUpdateSettingsAllFields(t *testing.T) {
 	m := &mockTransport{readFn: alwaysACK(CmdSettingsSet)}
 	c := NewClient(m)
 	patch := SettingsPatch{
-		ShowMax:       ptr(true),
-		ShowMin:       ptr(false),
-		ShowCenter:    ptr(true),
-		ShowHistogram: ptr(false),
-		Style:         ptr(StyleRainbow),
-		FPS:           ptr(FPS16),
-		Date:          ptr("2025-12-31"),
-		Time:          ptr("23:59"),
-		Backlight:     ptr(uint16(750)),
-		Emissivity:    ptr(float32(0.5)),
-		Reset:         ptr(true),
-		Language:      ptr(LanguageZH),
+		ShowMax:        ptr(true),
+		ShowMin:        ptr(false),
+		ShowCenter:     ptr(true),
+		ShowHistogram:  ptr(false),
+		Style:          ptr(StyleRainbow),
+		FPS:            ptr(FPS16),
+		Date:           ptr("2025-12-31"),
+		Time:           ptr("23:59"),
+		Backlight:      ptr(uint16(750)),
+		Emissivity:     ptr(float32(0.5)),
+		Reset:          ptr(true),
+		Language:       ptr(LanguageZH),
+		ScaleAlgorithm: ptr(ScaleNearestNeighbor),
 	}
 	if err := c.UpdateSettings(patch); err != nil {
 		t.Fatalf("UpdateSettings 返回错误: %v", err)
@@ -480,6 +504,7 @@ func TestUpdateSettingsAllFields(t *testing.T) {
 		{id: ParamEmissivity, value: math.Float32bits(0.5)},
 		{id: ParamReset, value: 1},
 		{id: ParamLanguage, value: uint32(LanguageZH)},
+		{id: ParamScaleAlgorithm, value: uint32(ScaleNearestNeighbor)},
 	}
 	if len(m.writes) != len(want) {
 		t.Fatalf("SETTINGS_SET 数量错误: 期望 %d, 实际 %d", len(want), len(m.writes))

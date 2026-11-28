@@ -115,6 +115,7 @@ func TestConfigPatchFromArgs(t *testing.T) {
 		"--backlight", "500",
 		"--emissivity", "0.95",
 		"--language", "zh",
+		"--scale", "nearest",
 		"--reset",
 	})
 	if err != nil {
@@ -157,6 +158,9 @@ func TestConfigPatchFromArgs(t *testing.T) {
 	}
 	if patch.Language == nil || *patch.Language != protocol.LanguageZH {
 		t.Error("Language 应为 zh")
+	}
+	if patch.ScaleAlgorithm == nil || *patch.ScaleAlgorithm != protocol.ScaleNearestNeighbor {
+		t.Error("ScaleAlgorithm 应为 nearest")
 	}
 	if patch.Reset == nil || !*patch.Reset {
 		t.Error("Reset 应为 true")
@@ -201,6 +205,7 @@ func TestConfigInvalidValues(t *testing.T) {
 		{"--emissivity", "0.01"},
 		{"--language", "fr"},
 		{"--style", "unknown"},
+		{"--scale", "cubic"},
 	}
 	for _, args := range cases {
 		opts := configOptions{}

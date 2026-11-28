@@ -53,6 +53,7 @@ const (
 	ParamEmissivity
 	ParamReset
 	ParamLanguage
+	ParamScaleAlgorithm
 )
 
 type Key byte
@@ -184,5 +185,35 @@ func ParseLanguage(name string) (Language, error) {
 		return LanguageZH, nil
 	default:
 		return 0, fmt.Errorf("未知语言: %q（支持 en/zh）", name)
+	}
+}
+
+type ScaleAlgorithm byte
+
+const (
+	ScaleNearestNeighbor ScaleAlgorithm = 0
+	ScaleBilinearFast    ScaleAlgorithm = 1
+)
+
+func (s ScaleAlgorithm) String() string {
+	switch s {
+	case ScaleNearestNeighbor:
+		return "nearest"
+	case ScaleBilinearFast:
+		return "bilinear"
+	default:
+		return fmt.Sprintf("ScaleAlgorithm(%d)", byte(s))
+	}
+}
+
+// ParseScaleAlgorithm 解析缩放插值方式名称或编号。
+func ParseScaleAlgorithm(name string) (ScaleAlgorithm, error) {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "nearest", "nearest_neighbor", "neighbor", "0":
+		return ScaleNearestNeighbor, nil
+	case "bilinear", "bilinear_fast", "linear", "1":
+		return ScaleBilinearFast, nil
+	default:
+		return 0, fmt.Errorf("未知插值方式: %q（支持 nearest/bilinear）", name)
 	}
 }

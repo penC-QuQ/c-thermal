@@ -2,13 +2,14 @@
 
 <p align="center">
     <a href="https://www.arterytek.com/"><img src="https://img.shields.io/badge/MCU-AT32F435RGT7-0052cc?style=flat-square" alt="AT32F435RGT7"></a>
-    <a href="src/version.h"><img src="https://img.shields.io/badge/Firmware-v1.1.7-brightgreen?style=flat-square" alt="Firmware v1.1.7"></a>
     <a href="https://github.com/lvgl/lvgl"><img src="https://img.shields.io/badge/LVGL-v9.2.2-green?style=flat-square" alt="LVGL v9.2.2"></a>
     <a href="https://github.com/FreeRTOS/FreeRTOS-Kernel"><img src="https://img.shields.io/badge/FreeRTOS-v11.2.0-blue?style=flat-square" alt="FreeRTOS v11.2.0"></a>
     <a href="https://github.com/cherry-embedded/CherryUSB"><img src="https://img.shields.io/badge/CherryUSB-v1.6.0-3066a1?style=flat-square" alt="CherryUSB v1.6.0"></a>
     <a href="http://elm-chan.org/fsw/ff/"><img src="https://img.shields.io/badge/FatFS-R0.16-orange?style=flat-square" alt="FatFS R0.16"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/Software-GPL--3.0-blue?style=flat-square" alt="Software License GPL-3.0"></a>
     <a href="LICENSE-HARDWARE"><img src="https://img.shields.io/badge/Hardware%20%26%20Docs-CC%20BY--NC--SA%204.0-lightgrey?style=flat-square" alt="Hardware & Docs CC BY-NC-SA 4.0"></a>
+    <a href="https://oshwhub.com/penc/re-cheng-xiang-yi"><img src="https://img.shields.io/badge/PCB-OSHWHub-1890ff?style=flat-square" alt="OSHWHub PCB"></a>
+    <a href="https://www.bilibili.com/video/BV1fn13z4EP2/"><img src="https://img.shields.io/badge/Bilibili-%E6%BC%94%E7%A4%BA%E8%A7%86%E9%A2%91-fb7299?style=flat-square&logo=bilibili&logoColor=white" alt="Bilibili 演示视频"></a>
 </p>
 
 <p align="center"><strong>基于 AT32F435 与 MLX90640 的手持式红外热成像相机</strong></p>
@@ -19,6 +20,10 @@
     <a href="bootloader/README.md">UF2 固件升级说明</a>
     &nbsp;·&nbsp;
     <a href="https://github.com/penC-QuQ/c-thermal-studio">桌面端软件（C-thermal Studio）</a>
+    &nbsp;·&nbsp;
+    <a href="https://oshwhub.com/penc/re-cheng-xiang-yi">PCB 开源工程（立创开源平台）</a>
+    &nbsp;·&nbsp;
+    <a href="https://www.bilibili.com/video/BV1fn13z4EP2/">演示视频（Bilibili）</a>
 </p>
 
 <p align="center">
@@ -39,6 +44,17 @@
   - **WinUSB**：`AA55` 控制/数据通道，支持按键模拟、参数与 RTC 读写、分块截屏、原始温度帧读取（`0x07`）与一键重启进 UF2（`0x06`）。
 - **UF2 Bootloader 与看门狗**：64 KB 独立 USB UF2 Bootloader（`C-THERMAL` 盘拖拽升级，64 KB 块擦除 + 内容比对跳过）；8 秒 IWDG + 关键任务心跳监控，异常或连续看门狗复位自动进 UF2 防变砖。
 
+## 演示视频
+
+<p align="center">
+    <a href="https://www.bilibili.com/video/BV1fn13z4EP2/">
+        <img src="images/video_cover.jpg" alt="【开源】做了一台红外热成像仪 | C-thermal（点击观看 Bilibili 演示视频）" width="760">
+    </a>
+</p>
+<p align="center">
+    <a href="https://www.bilibili.com/video/BV1fn13z4EP2/">▶ 点击前往 Bilibili 观看演示视频：《【开源】做了一台红外热成像仪 | C-thermal》</a>
+</p>
+
 ## 硬件平台
 
 | 模块 | 规格 |
@@ -49,7 +65,7 @@
 | 输入 | 三向拨轮编码器（长按连发/加速）+ 电源/快门键 + 「烧录」按钮（BOOT0） |
 | 存储与电源 | MicroSD（SDIO）、锂电电压 ADC / 充电检测、片内 ERTC |
 
-> 引脚与资料见 [引脚.xlsx](引脚.xlsx)、[PCB/](PCB/)、[数据手册/](数据手册/)。
+> 引脚与资料见 [引脚.xlsx](引脚.xlsx)、[PCB/](PCB/)、[数据手册/](数据手册/)，原理图与 PCB 在线工程见 [立创开源硬件平台（OSHWHub）](https://oshwhub.com/penc/re-cheng-xiang-yi)。
 
 ## 按键操作
 

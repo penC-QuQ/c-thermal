@@ -574,6 +574,10 @@ void usbd_init()
     usbd_add_endpoint(busid, &video_in_ep);
 
     usbd_add_interface(busid, usbd_msc_init_intf(busid, &intf2, MSC_OUT_EP, MSC_IN_EP));
+    /* 相机把 SD 卷作为只读相册暴露：设备端 FatFS 与主机同时写同一 FAT 卷
+       会造成目录项首簇被主机旧缓存覆盖（实测 chkdsk 报 first allocation unit invalid），
+       只读可让 Windows 完全不写该卷，照片仍可浏览/复制 */
+    usbd_msc_set_readonly(busid, true);
 
     intf3.vendor_handler = usbd_session_vendor_handler;
     usbd_add_interface(busid, &intf3);

@@ -53,6 +53,7 @@ static void format_card_handle();
 static void format_result_async_cb(void *user_data);
 static void format_dialog_async_cb(void *user_data);
 static void photo_job_process(void);
+static bool generate_photo_filename(char *path_buffer, uint32_t size, const rtc_time_t *time);
 static void photo_error_async_cb(void *user_data);
 static void photo_save_done_async_cb(void *user_data);
 static void photo_save_hide_loading_async_cb(void *user_data);
@@ -78,6 +79,7 @@ void sd_card_detect_init() {
 
 
 void task_sd_premount(void) {
+    diskio_init();
     sd_card_detect_init();
     if (get_card_state() == CARD_INSERTED) {
         if (f_mount(&fs, "", 1) == FR_OK) {
@@ -132,7 +134,7 @@ bool task_sd_photo_enqueue(const RGB888_t *rgb, const int16_t *temps, const imag
     return true;
 }
 
-static void generate_photo_filename(char *path_buffer, uint32_t size, const rtc_time_t *time)
+static bool generate_photo_filename(char *path_buffer, uint32_t size, const rtc_time_t *time)
 {
     FRESULT fr;
     FILINFO fno;
@@ -143,10 +145,11 @@ static void generate_photo_filename(char *path_buffer, uint32_t size, const rtc_
 
     while (1) {
         fr = f_stat(path_buffer, &fno);
-        if (fr == FR_NO_FILE) return;
+        if (fr == FR_NO_FILE) return true;
         if (fr != FR_OK) {
+            /* 不能把 f_stat 失败当成“文件名可用”，否则会覆盖同秒的已有照片 */
             log_error("generate_photo_filename [%d]\r\n", fr);
-            return;
+            return false;
         }
         snprintf(path_buffer, size, "IMG_20%02d_%02d_%02d_%02d%02d%02d_%d.bmp",
                  time->year, time->month, time->day, time->hour, time->min, time->sec, cnt);
@@ -196,7 +199,20 @@ static void photo_job_process(void)
     photo_job_state = PHOTO_JOB_WRITING;
     taskEXIT_CRITICAL();
 
-    generate_photo_filename(path, sizeof(path), &photo_job.capture_time);
+    diskio_fs_lock();
+    if (!generate_photo_filename(path, sizeof(path), &photo_job.capture_time)) {
+        taskENTER_CRITICAL();
+        photo_job_state = PHOTO_JOB_IDLE;
+        taskEXIT_CRITICAL();
+        diskio_fs_unlock();
+
+        log_warning("保存图片失败：无法分配文件名\r\n");
+        lv_lock();
+        lv_async_call(photo_save_hide_loading_async_cb, NULL);
+        lv_async_call(photo_error_async_cb, (void *)(intptr_t)FR_DISK_ERR);
+        lv_unlock();
+        return;
+    }
     /* STB 写 BMP 时会把输入通道反序，先按 RGB 排好，落盘后才是正确的 BGR */
     for (uint16_t i = 0; i < 768U; i++) {
         photo_bmp_rgb[i * 3U + 0U] = photo_job.rgb[i].r;
@@ -209,6 +225,12 @@ static void photo_job_process(void)
                     photo_job.has_tail ? photo_job.temps : NULL);
     photo_last_write_ms = (uint32_t)(xTaskGetTickCount() - save_start) * portTICK_PERIOD_MS;
 
+    taskENTER_CRITICAL();
+    photo_job_state = PHOTO_JOB_IDLE;
+    taskEXIT_CRITICAL();
+    diskio_fs_unlock();
+
+    /* LVGL 锁必须在 FS 锁之外获取：LVGL 任务可能正持 lv_lock 等 FS 锁 */
     if (fr == FR_OK) {
         usbd_msc_notify_media_change(0);
         lv_lock();
@@ -225,10 +247,6 @@ static void photo_job_process(void)
         }
         lv_unlock();
     }
-
-    taskENTER_CRITICAL();
-    photo_job_state = PHOTO_JOB_IDLE;
-    taskEXIT_CRITICAL();
 }
 
 void task_sd() {
@@ -250,17 +268,24 @@ void task_sd() {
         }
 
         /* 读写出错后 sd 驱动只置标志，整卡重新初始化放到这里做，
-           避免 USB MSC 任务在数据路径里被 sd_init 阻塞数秒触发看门狗 */
+           避免 USB MSC 任务在数据路径里被 sd_init 阻塞数秒触发看门狗。
+           失败后标志会重新置位，这里用 1 s 间隔退避，避免死卡把 CPU 占满 */
         if (sd_reinit_required) {
-            sd_reinit_required = 0;
-            if (get_card_state() == CARD_INSERTED) {
-                card_recover_handle();
-            } else {
-                is_mounted = false;
-                usbd_msc_notify_media_change(0);
-                status_bar_updata_sd_card_ico(false);
+            static TickType_t last_recover_tick = 0;
+            TickType_t now = xTaskGetTickCount();
+
+            if ((now - last_recover_tick) >= pdMS_TO_TICKS(1000)) {
+                last_recover_tick = now;
+                sd_reinit_required = 0;
+                if (get_card_state() == CARD_INSERTED) {
+                    card_recover_handle();
+                } else {
+                    is_mounted = false;
+                    usbd_msc_notify_media_change(0);
+                    status_bar_updata_sd_card_ico(false);
+                }
+                continue;
             }
-            continue;
         }
 
         if (card_state_changed()) {
@@ -314,30 +339,38 @@ static void format_dialog_async_cb(void *user_data) {
 
 static void card_inserted_handle() {
     FRESULT fr;
+    bool show_format = false;
 
     log_info("SD卡插入\r\n");
 
+    diskio_fs_lock();
     fr = f_mount(&fs,  "",  1);
     if (fr == FR_OK) {
-        log_info("sd卡挂载成功\r\n");
-
         is_mounted = true;
+    } else if (fr == FR_NO_FILESYSTEM) {
+        is_mounted = false;
+        show_format = true;
+    } else {
+        is_mounted = false;
+    }
+    diskio_fs_unlock();
 
+    if (fr == FR_OK) {
+        log_info("sd卡挂载成功\r\n");
         /* 通过 MSC 介质变更通知刷新容量与 UNIT ATTENTION，避免整机 USB 重枚举断流 */
         usbd_msc_notify_media_change(0);
-
         status_bar_updata_sd_card_ico(true);
     } else if (fr == FR_NO_FILESYSTEM) {
         log_info("SD卡没有有效的FAT文件系统\r\n");
-        is_mounted = false;
         usbd_msc_notify_media_change(0);
         status_bar_updata_sd_card_ico(false);
-        lv_lock();
-        lv_async_call(format_dialog_async_cb, NULL);
-        lv_unlock();
+        if (show_format) {
+            lv_lock();
+            lv_async_call(format_dialog_async_cb, NULL);
+            lv_unlock();
+        }
     } else {
         log_warning("sd卡挂载失败[%d]\r\n", fr);
-        is_mounted = false;
         usbd_msc_notify_media_change(0);
         status_bar_updata_sd_card_ico(false);
     }
@@ -345,9 +378,11 @@ static void card_inserted_handle() {
 
 static void card_removed_handle() {
     log_info("SD卡拔出\r\n");
-    f_unmount("");
 
+    diskio_fs_lock();
+    f_unmount("");
     is_mounted = false;
+    diskio_fs_unlock();
 
     usbd_msc_notify_media_change(0);
 
@@ -358,17 +393,28 @@ static void card_removed_handle() {
 static void card_recover_handle() {
     log_warning("SD卡通信异常，后台重新初始化\r\n");
 
+    diskio_fs_lock();
+    /* 恢复期间先让 MSC/相册看到“未就绪”，不要一边 sd_init 一边放命令进来 */
+    is_mounted = false;
+
     if (disk_initialize(0) != 0) {
         log_warning("SD卡重新初始化失败\r\n");
-        is_mounted = false;
+        /* 卡还在但初始化失败：交给 task_sd 循环 1 s 后重试 */
+        if (get_card_state() == CARD_INSERTED) {
+            sd_reinit_required = 1;
+        }
     } else {
         log_info("SD卡重新初始化成功\r\n");
-        /* 失败过一次后重新初始化成功时恢复可访问状态，避免必须重新插卡；
-           fs_type 非 0 说明 FatFS 挂载对象仍然有效，无需再次 f_mount */
+        /* fs_type 为 0 说明 FatFS 卷已在别处被置为无效，必须重新挂载，
+           否则会出现 is_mounted=true 但卷不可用 */
+        if ((fs.fs_type == 0) && (get_card_state() == CARD_INSERTED)) {
+            (void)f_mount(&fs, "", 1);
+        }
         if ((fs.fs_type != 0) && (get_card_state() == CARD_INSERTED)) {
             is_mounted = true;
         }
     }
+    diskio_fs_unlock();
 
     usbd_msc_notify_media_change(0);
 
@@ -390,6 +436,7 @@ static void format_card_handle() {
 
     log_info("开始格式化SD卡\r\n");
 
+    diskio_fs_lock();
     if (is_mounted) {
         fr = f_unmount("");
         if (fr != FR_OK) {
@@ -413,6 +460,7 @@ static void format_card_handle() {
     }
 
     is_mounted = success;
+    diskio_fs_unlock();
 
     usbd_msc_notify_media_change(0);
 

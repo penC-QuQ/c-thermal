@@ -27,6 +27,7 @@
 #include "at32f435_437_board.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include <string.h>
 
 static void sd_delay_ms(uint16_t ms)
 {
@@ -96,6 +97,12 @@ sd_error_status_type sd_init(void)
   stop_flag = 0;
   transfer_error = SD_OK;
   transfer_end = 0;
+
+  /* 换卡/重初始化时必须丢弃上一张卡的识别结果，否则标准容量卡会被当成高容量卡，
+     地址从字节偏移变成 LBA，读写全部落到错误扇区 */
+  card_type = SDIO_STD_CAPACITY_SD_CARD_V1_1;
+  rca = 0;
+  memset(&sd_card_info, 0, sizeof(sd_card_info));
 
   /* gpioc and gpiod periph clock enable */
   crm_periph_clock_enable(CRM_GPIOA_PERIPH_CLOCK, TRUE);
@@ -892,13 +899,38 @@ sd_error_status_type sd_deselect_select(uint32_t addr)
   * @retval sd_error_status_type: sd card error code.
   */
 
-/* 数据阶段的软件等待上限。
-   正常一块 512 B 在 24 MHz / 4 bit 下只要几十微秒，这里留十几毫秒已经极宽松。
-   原来用的是 SDIO_DATATIMEOUT(0xFFFFFFFF)：卡一旦不响应，就会在持着 sdio_mutex
-   的状态下空转几十秒；主机 SCSI 7.3 s 超时后整笔 64 KB 读直接失败，用户看到的就是
-   「G: 盘卡住几分钟」。收成有界之后，同样的故障变成「十几毫秒 + 一次 sd_init 恢复」，
-   再由上层重试，主机基本看不到失败。 */
-#define SD_DATA_SW_TIMEOUT 1000000u
+/* 数据阶段的软件等待上限：按 1e6 ≈ 300~500 ms 实测折算，200k 约 60~100 ms。
+   卡不发起数据相位时不再原地空转半秒，交给本地复位 + 上层重试。 */
+#define SD_DATA_SW_TIMEOUT 200000u
+
+static void sd_data_transfer_recover(sdio_command_struct_type *cmd)
+{
+  uint32_t drain = 0;
+
+  sdio_dma_enable(SDIOx, FALSE);
+  dma_channel_enable(DMA2_CHANNEL4, FALSE);
+  sdio_data_state_machine_enable(SDIOx, FALSE);
+  SDIOx->dtctrl = 0x0;
+  SDIOx->dtcnt = 0x0;
+  sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+
+  /* 卡可能已经开始送数据，先把残留 FIFO 排空，避免污染下一次传输 */
+  while((sdio_flag_get(SDIOx, SDIO_RXBUF_FLAG) != RESET) && (drain < 1024U))
+  {
+    (void)sdio_data_read(SDIOx);
+    drain++;
+  }
+
+  cmd->argument = 0;
+  cmd->cmd_index = SD_CMD_STOP_TRANSMISSION;
+  cmd->rsp_type = SDIO_RESPONSE_SHORT;
+  cmd->wait_type = SDIO_WAIT_FOR_NO;
+  sdio_command_config(SDIOx, cmd);
+  sdio_command_state_machine_enable(SDIOx, TRUE);
+  (void)command_rsp1_error(SD_CMD_STOP_TRANSMISSION);
+  sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+}
+
 sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_init_t, \
                                             sdio_data_struct_type* sdio_data_init_t, uint32_t *buf)
 {
@@ -933,6 +965,8 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
       sd_dma_config(buf, length, DMA_DIR_PERIPHERAL_TO_MEMORY);
       SDIOx->inten |= SDIO_INTR_STS_READ_MASK;
       sdio_dma_enable(SDIOx, TRUE);
+      /* DMA 通道必须在 SDIO 的 DMA 请求使能之后再开，否则通道可能被提前消耗 */
+      dma_channel_enable(DMA2_CHANNEL4, TRUE);
     }
   }
 
@@ -976,8 +1010,7 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
         {
           if(0 == timeout)
           {
-            /* 重初始化放到 task_sd 后台做，数据路径里不能阻塞数秒 */
-            sd_reinit_required = 1;
+            sd_data_transfer_recover(sdio_cmd_init_t);
             return SD_DATA_TIMEOUT;
           }
 
@@ -1008,8 +1041,7 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
         {
           if(timeout == 0)
           {
-            /* 重初始化放到 task_sd 后台做，数据路径里不能阻塞数秒 */
-            sd_reinit_required = 1;
+            sd_data_transfer_recover(sdio_cmd_init_t);
             return SD_DATA_TIMEOUT;
           }
 
@@ -1080,6 +1112,7 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
       sd_dma_config(buf, length, DMA_DIR_MEMORY_TO_PERIPHERAL);
       SDIOx->inten |= SDIO_INTR_STS_WRITE_MASK;
       sdio_dma_enable(SDIOx, TRUE);
+      dma_channel_enable(DMA2_CHANNEL4, TRUE);
     }
 
     while(!(SDIOx->sts & SDIOx->inten) && timeout)
@@ -1091,7 +1124,6 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
         break;
       }
     }
-
     SDIOx->inten &= ~(SDIO_INTR_STS_READ_MASK | SDIO_INTR_STS_WRITE_MASK);
 
     if((timeout > 0) &&
@@ -1110,10 +1142,7 @@ sd_error_status_type sdio_command_data_send(sdio_command_struct_type *sdio_cmd_i
 
     if(timeout == 0)
     {
-      sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
-      SDIOx->dtctrl = 0x0;
-      /* 重初始化放到 task_sd 后台做，数据路径里不能阻塞数秒 */
-      sd_reinit_required = 1;
+      sd_data_transfer_recover(sdio_cmd_init_t);
       return SD_DATA_TIMEOUT;
     }
 
@@ -1353,6 +1382,8 @@ sd_error_status_type sd_block_read(uint8_t *buf, long long addr, uint16_t blk_si
   }
 
   SDIOx->dtctrl = 0x0;
+  /* 清掉上一条命令可能残留的 CMDFAIL/CMDRSPCMPL，否则 CMD16 会误判 */
+  sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
 
   if((card_type == SDIO_HIGH_CAPACITY_SD_CARD) || (card_type == SDIO_HIGH_CAPACITY_MMC_CARD))
   {
@@ -1532,6 +1563,7 @@ sd_error_status_type sd_block_write(const uint8_t *buf, long long addr, uint16_t
   }
 
   SDIOx->dtctrl = 0x0;
+  sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
 
   /* clear dcsm configuration */
   sdio_data_init_struct.block_size = (sdio_block_size_type)0;
@@ -1630,9 +1662,19 @@ sd_error_status_type sd_block_write(const uint8_t *buf, long long addr, uint16_t
 
   status = check_card_programming(&card_state);
 
-  while((status == SD_OK) && ((card_state == SD_CARD_PROGRAMMING) || (card_state == SD_CARD_RECEIVING)))
+  /* 卡一直停在 programming/receiving 时必须能退出，否则会永久持有 sdio_mutex，
+     拍照/相册/MSC 三条通路一起卡死 */
   {
-    status = check_card_programming(&card_state);
+    TickType_t wait_start = xTaskGetTickCount();
+
+    while((status == SD_OK) && ((card_state == SD_CARD_PROGRAMMING) || (card_state == SD_CARD_RECEIVING)))
+    {
+      if((xTaskGetTickCount() - wait_start) >= pdMS_TO_TICKS(2000))
+      {
+        return SD_DATA_TIMEOUT;
+      }
+      status = check_card_programming(&card_state);
+    }
   }
 
   return status;
@@ -1659,6 +1701,7 @@ sd_error_status_type sd_mult_blocks_write(const uint8_t *buf, long long addr, ui
   }
 
   SDIOx->dtctrl = 0x0;
+  sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
 
   /* clear dcsm configuration */
   sdio_data_init_struct.block_size = (sdio_block_size_type)0;
@@ -2040,17 +2083,20 @@ sd_error_status_type command_error(void)
 {
   sd_error_status_type status = SD_OK;
   uint32_t timeout = SDIO_CMD0TIMEOUT;
+  uint32_t found = 0;
 
-  while(timeout--)
+  while(timeout-- > 0)
   {
     if(sdio_flag_get(SDIOx, SDIO_CMDCMPL_FLAG) != RESET)
     {
+      found = 1;
       break;
     }
   }
 
-  if(timeout == 0)
+  if(!found)
   {
+    sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
     return SD_CMD_RSP_TIMEOUT;
   }
 
@@ -2068,30 +2114,26 @@ sd_error_status_type command_rsp7_error(void)
   sd_error_status_type status = SD_OK;
   uint32_t sts_reg = 0;
   uint32_t timeout = SDIO_CMD0TIMEOUT;
+  uint32_t found = 0;
 
-  while(timeout--)
+  while(timeout-- > 0)
   {
     sts_reg = SDIOx->sts;
 
     if(sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG))
     {
+      found = 1;
       break;
     }
   }
 
-  if((timeout == 0) || (sts_reg & SDIO_CMDTIMEOUT_FLAG))
+  if(!found || (sts_reg & SDIO_CMDTIMEOUT_FLAG))
   {
-    status = SD_CMD_RSP_TIMEOUT;
-    sdio_flag_clear(SDIOx, SDIO_CMDTIMEOUT_FLAG);
-    return status;
+    sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+    return SD_CMD_RSP_TIMEOUT;
   }
 
-  if(sts_reg & SDIO_CMDRSPCMPL_FLAG)
-  {
-    status = SD_OK;
-    sdio_flag_clear(SDIOx, SDIO_CMDRSPCMPL_FLAG);
-  }
-
+  sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
   return status;
 }
 
@@ -2175,6 +2217,7 @@ sd_error_status_type command_rsp3_error(void)
     return SD_CMD_RSP_TIMEOUT;
   }
 
+  /* R3 响应没有 CRC，控制器可能置 CMDFAIL；这里保持原行为，只按超时判失败 */
   sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
 
   return SD_OK;
@@ -2188,31 +2231,25 @@ sd_error_status_type command_rsp3_error(void)
 sd_error_status_type command_rsp2_error(void)
 {
   sd_error_status_type status = SD_OK;
-  uint32_t sts_reg;
+  uint32_t sts_reg = 0;
   uint32_t timeout = SDIO_CMD0TIMEOUT;
+  uint32_t found = 0;
 
-  while(timeout--)
+  while(timeout-- > 0)
   {
     sts_reg = SDIOx->sts;
 
     if(sts_reg & (SDIO_CMDFAIL_FLAG | SDIO_CMDTIMEOUT_FLAG | SDIO_CMDRSPCMPL_FLAG))
     {
+      found = 1;
       break;
     }
   }
 
-  if((timeout == 0) || sdio_flag_get(SDIOx, SDIO_CMDTIMEOUT_FLAG) != RESET)
+  if(!found || (sts_reg & SDIO_CMDTIMEOUT_FLAG))
   {
-    status = SD_CMD_RSP_TIMEOUT;
-    sdio_flag_clear(SDIOx, SDIO_CMDTIMEOUT_FLAG);
-
-    return status;
-  }
-
-  if(sdio_flag_get(SDIOx, SDIO_CMDFAIL_FLAG) != RESET)
-  {
-    status = SD_CMD_FAIL;
-    sdio_flag_clear(SDIOx, SDIO_CMDFAIL_FLAG);
+    sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
+    return SD_CMD_RSP_TIMEOUT;
   }
 
   sdio_flag_clear(SDIOx, SDIO_STATIC_FLAGS);
@@ -2987,7 +3024,6 @@ void sd_dma_config(uint32_t *mbuf, uint32_t buf_size, dma_dir_type dir)
 
   dmamux_init(DMA2MUX_CHANNEL4, DMAMUX_SDIOx);
   dmamux_enable(DMA2, TRUE);
-  dma_channel_enable(DMA2_CHANNEL4, TRUE);
 }
 
 /**

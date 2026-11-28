@@ -19,11 +19,77 @@
 #include "semphr.h"
 #include "task.h"
 
+extern TaskHandle_t task_sd_handle;
+
 static SemaphoreHandle_t sdio_mutex = NULL;
+
+/* FatFS 卷级 API 锁：f_mount/f_unmount/f_mkfs 不属于可重入 API，
+   删除卷互斥量时若有在途相册读取会留下悬空信号量。所有 f_* 调用都从这一层进出。 */
+static SemaphoreHandle_t fs_api_mutex = NULL;
 
 /* SDIO 互斥锁等待上限：整卡重初始化可能在 task_sd 里持续数秒，
    数据路径（尤其是 USB MSC 任务）必须能及时放弃并返回错误，不能无限等待 */
 #define SDIO_LOCK_TIMEOUT_MS 100U
+
+/* 数据阶段连续失败多少次才升级为整卡重初始化。
+   偶发数据超时（卡迟迟不发起数据相位）在本地复位数据通路后重试就能恢复，
+   若每次都置 sd_reinit_required，紧接着的重试会全部被 diskio 拒绝，
+   一笔 64 KB 读直接失败并在主机侧 BOT STALL，卷就会显示 0 字节。 */
+#define SD_DATA_FAIL_LIMIT 5U
+
+static uint8_t sd_data_fail_count = 0;
+
+static void sd_data_result_note(sd_error_status_type sta)
+{
+  if (sta == SD_OK)
+  {
+    sd_data_fail_count = 0;
+    return;
+  }
+  /* SD_ERROR 来自锁超时或 sd_reinit_required 门禁，不代表介质本身出错 */
+  if (sta == SD_ERROR)
+  {
+    return;
+  }
+  if (sd_data_fail_count < 255U)
+  {
+    sd_data_fail_count++;
+  }
+  if (sd_data_fail_count >= SD_DATA_FAIL_LIMIT)
+  {
+    sd_data_fail_count = 0;
+    sd_reinit_required = 1;
+  }
+}
+
+/* 调度器启动前创建 SDIO 互斥量，避免两个任务同时懒创建出两把锁 */
+void diskio_init(void)
+{
+  if (sdio_mutex == NULL)
+  {
+    sdio_mutex = xSemaphoreCreateMutex();
+  }
+  if (fs_api_mutex == NULL)
+  {
+    fs_api_mutex = xSemaphoreCreateRecursiveMutex();
+  }
+}
+
+void diskio_fs_lock(void)
+{
+  if (fs_api_mutex != NULL)
+  {
+    (void)xSemaphoreTakeRecursive(fs_api_mutex, portMAX_DELAY);
+  }
+}
+
+void diskio_fs_unlock(void)
+{
+  if (fs_api_mutex != NULL)
+  {
+    (void)xSemaphoreGiveRecursive(fs_api_mutex);
+  }
+}
 
 static bool sdio_lock(void)
 {
@@ -103,16 +169,16 @@ sd_error_status_type sd_read_disk(uint8_t *buf, uint32_t sector, uint8_t cnt)
   }
   else
   {
-    if(cnt == 1)
+    /* 多块路径（CMD18）失败后会把整卡留在传输中状态，工程里已实测过；
+       所有调用者（含 FatFS 相册/拍照）统一拆成单块，可靠性优先 */
+    for(n = 0; n < cnt; n++)
     {
-      sta = sd_block_read(buf, lsector, 512);
-    }
-    else
-    {
-      sta = sd_mult_blocks_read(buf, lsector, 512, cnt);
+      sta = sd_block_read(buf + 512 * n, lsector + 512 * n, 512);
+      if(sta != SD_OK) break;
     }
   }
 
+  sd_data_result_note(sta);
   sdio_unlock();
   return sta;
 }
@@ -155,16 +221,15 @@ sd_error_status_type sd_write_disk(const uint8_t *buf, uint32_t sector, uint8_t 
   }
   else
   {
-    if(cnt == 1)
+    /* 同读路径：多块写失败后卡可能停在 programming 状态，统一拆单块 */
+    for(n = 0; n < cnt; n++)
     {
-      sta = sd_block_write(buf, lsector, 512);
-    }
-    else
-    {
-      sta = sd_mult_blocks_write(buf, lsector, 512, cnt);
+      sta = sd_block_write(buf + 512 * n, lsector + 512 * n, 512);
+      if(sta != SD_OK) break;
     }
   }
 
+  sd_data_result_note(sta);
   sdio_unlock();
   return sta;
 }
@@ -217,6 +282,14 @@ DSTATUS disk_initialize (
     return stat;
 
   case DEV_MMC :
+    /* 整卡初始化只在 task_sd（或调度器启动前的 premount）执行：
+       FatFS 的 mount_volume 会在任意任务里因 STA_NOINIT 调 disk_initialize，
+       相册线程一旦同步跑 sd_init 会把 UI 冻住数秒 */
+    if ((xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) &&
+        (xTaskGetCurrentTaskHandle() != task_sd_handle))
+    {
+      return (DSTATUS)STA_NOINIT;
+    }
     if (!sdio_lock())
     {
       return (DSTATUS)STA_NOINIT;
@@ -225,8 +298,10 @@ DSTATUS disk_initialize (
     sdio_unlock();
     if (result != 0) {
       log_error("disk_initialize [%d]\r\n",  result);
-      stat = (DSTATUS)STA_NODISK;
+      /* FatFS 只把 STA_NOINIT 当失败；只报 STA_NODISK 会让 mount/f_mkfs 继续在坏卡上写 */
+      stat = (DSTATUS)(STA_NOINIT | STA_NODISK);
     } else {
+      sd_data_fail_count = 0;
       stat = (DSTATUS)0;
     }
     return stat;
@@ -304,6 +379,7 @@ DRESULT disk_write (
 {
   DRESULT res;
   int result;
+  uint8_t retry;
 
   switch (pdrv) {
   case DEV_RAM :
@@ -312,11 +388,19 @@ DRESULT disk_write (
     return res;
 
   case DEV_MMC :
-    result = sd_write_disk(buff, sector, count);
+    retry = 3;
+    while (1) {
+      result = sd_write_disk(buff, sector, count);
+      if (result == SD_OK) break;
+
+      if ((result != SD_DATA_TIMEOUT) && (result != SD_DATA_FAIL)) break;
+      if (--retry == 0) break;
+      log_warning("disk_write retry [%d]\r\n",  result);
+    }
     if (result != SD_OK) {
       log_error("disk_write [%d]\r\n",  result);
     }
-    res = (DRESULT)result;
+    res = (result == SD_OK) ? RES_OK : RES_ERROR;
     return res;
 
   case DEV_USB :
@@ -363,7 +447,8 @@ DRESULT disk_ioctl (
         result = RES_OK;
         break;
       case GET_BLOCK_SIZE:
-        *(DWORD*)buff = sd_card_info.card_blk_size;
+        /* FatFS 要求的是“擦除块有多少个扇区”，不是字节数 */
+        *(DWORD*)buff = (sd_card_info.card_blk_size >= 512) ? (sd_card_info.card_blk_size / 512) : 1;
         result = RES_OK;
         break;
       default:

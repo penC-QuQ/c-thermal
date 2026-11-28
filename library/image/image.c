@@ -1,5 +1,6 @@
 #include "image.h"
 #include "ff.h"
+#include "diskio.h"
 #include "log.h"
 #include <stdbool.h>
 #include <string.h>
@@ -23,6 +24,7 @@ static uint8_t tail_payload[IMAGE_TAIL_PAYLOAD_SIZE];
 static uint8_t tail_trailer[IMAGE_TAIL_SIZE];
 
 static void stbi_write_cb(void *context, void *data, int size);
+static FRESULT stbi_last_error = FR_OK;
 
 static void put_u16(uint8_t *p, uint16_t v) {
     p[0] = (uint8_t)v;
@@ -101,7 +103,7 @@ static int32_t image_write_tail(FIL *file, const image_tail_t *tail, const int16
     return IMAGE_STATUS_OK;
 }
 
-int32_t image_save(char* path,  void* data,  const image_tail_t* tail,  const int16_t* temps) {
+static int32_t image_save_unlocked(char* path, void* data, const image_tail_t* tail, const int16_t* temps) {
     FRESULT fr;
     int32_t ret;
     FIL file;
@@ -112,9 +114,11 @@ int32_t image_save(char* path,  void* data,  const image_tail_t* tail,  const in
         return fr;
     } 
 
-    if (!stbi_write_bmp_to_func(stbi_write_cb,  &file,  32,  24,  3,  data)) {
+    stbi_last_error = FR_OK;
+    if (!stbi_write_bmp_to_func(stbi_write_cb,  &file,  32,  24,  3,  data) || stbi_last_error != FR_OK) {
         log_error("图像BMP写入失败\r\n");
         f_close(&file);
+        f_unlink(path);
         return -1;
     }
 
@@ -122,6 +126,7 @@ int32_t image_save(char* path,  void* data,  const image_tail_t* tail,  const in
         ret = image_write_tail(&file,  tail,  temps);
         if (ret != IMAGE_STATUS_OK) {
             f_close(&file);
+            f_unlink(path);
             return ret;
         }
     }
@@ -129,10 +134,21 @@ int32_t image_save(char* path,  void* data,  const image_tail_t* tail,  const in
     fr = f_close(&file);
     if (fr != FR_OK) {
         log_warning("图像关闭失败,[%d]\r\n",  fr);
+        f_unlink(path);
         return fr;
     } 
 
     return IMAGE_STATUS_OK;
+}
+
+int32_t image_save(char* path, void* data, const image_tail_t* tail, const int16_t* temps) {
+    int32_t ret;
+
+    diskio_fs_lock();
+    ret = image_save_unlocked(path, data, tail, temps);
+    diskio_fs_unlock();
+
+    return ret;
 }
 
 static void stbi_write_cb(void *context, void *data, int size) {
@@ -143,7 +159,14 @@ static void stbi_write_cb(void *context, void *data, int size) {
     fr = f_write(file,  data,  size,  &bw);
     if (fr != FR_OK) {
         log_warning("图像写入失败，[%d]\r\n",  fr);
-    } 
+        stbi_last_error = fr;
+        return;
+    }
+    /* f_write 磁盘满时可能返回 FR_OK 但短写，必须记下来，否则会把截断的 BMP 当成功 */
+    if (bw != (UINT)size) {
+        log_warning("图像写入不完整，[%u/%d]\r\n",  (unsigned)bw, size);
+        stbi_last_error = FR_DISK_ERR;
+    }
 }
 
 static uint16_t scan_image_total() {
@@ -168,8 +191,10 @@ static uint16_t scan_image_total() {
 
 
 void image_init() {
+    diskio_fs_lock();
     total = 0;
     current = scan_image_total();
+    diskio_fs_unlock();
 }
 
 char* image_get_next() {
@@ -179,6 +204,8 @@ char* image_get_next() {
     uint16_t count = 0;
     
     if(current == 0) return NULL;
+
+    diskio_fs_lock();
     current--;
 
     /* 刚扫完总数的最后一张就是相册首屏，直接用缓存，省掉第二次全盘扫描 */
@@ -186,13 +213,18 @@ char* image_get_next() {
         has_cached_last = false;
         snprintf(path, sizeof(path), "S:%s", last_fname);
         log_info("图片%d：%s\r\n",current , path);
+        diskio_fs_unlock();
         return path;
     }
     has_cached_last = false;
 
     fr = f_findfirst(&dir, &fno, "/", "*.bmp");
 
-    if(fr != FR_OK) return NULL;
+    if(fr != FR_OK) {
+        current++;
+        diskio_fs_unlock();
+        return NULL;
+    }
 
     while(fr == FR_OK && fno.fname[0]) {
         if(count == current) {
@@ -203,8 +235,15 @@ char* image_get_next() {
     }
     f_closedir(&dir);
 
+    if(fno.fname[0] == '\0') {
+        current++;
+        diskio_fs_unlock();
+        return NULL;
+    }
+
     snprintf(path, sizeof(path), "S:%s", fno.fname);
     log_info("图片%d：%s\r\n",current , path);
+    diskio_fs_unlock();
     return path;
 }
 
@@ -215,11 +254,17 @@ char* image_get_last() {
     uint16_t count = 0;
     
     if(total == 0 || current >= total-1) return NULL;
+
+    diskio_fs_lock();
     current++;
 
     fr = f_findfirst(&dir, &fno, "/", "*.bmp");
 
-    if(fr != FR_OK) return NULL;
+    if(fr != FR_OK) {
+        current--;
+        diskio_fs_unlock();
+        return NULL;
+    }
 
     while(fr == FR_OK && fno.fname[0]) {
         if(count == current) {
@@ -230,8 +275,15 @@ char* image_get_last() {
     }
     f_closedir(&dir);
 
+    if(fno.fname[0] == '\0') {
+        current--;
+        diskio_fs_unlock();
+        return NULL;
+    }
+
     snprintf(path, sizeof(path), "S:%s", fno.fname);
     log_info("图片%d：%s\r\n",current , path);
+    diskio_fs_unlock();
     return path;
 }
 
@@ -252,7 +304,7 @@ static uint32_t bmp_read_u32(const uint8_t *p) {
 }
 
 // 把 24bpp 无压缩 BMP 解码成 RGB565，成功返回 0，失败返回负值
-int32_t image_load_rgb565(const char *path, uint16_t *dst, uint16_t dst_w, uint16_t dst_h) {
+static int32_t image_load_rgb565_unlocked(const char *path, uint16_t *dst, uint16_t dst_w, uint16_t dst_h) {
     FIL file;
     FRESULT fr;
     UINT br;
@@ -331,4 +383,14 @@ int32_t image_load_rgb565(const char *path, uint16_t *dst, uint16_t dst_w, uint1
     }
 
     return 0;
+}
+
+int32_t image_load_rgb565(const char *path, uint16_t *dst, uint16_t dst_w, uint16_t dst_h) {
+    int32_t ret;
+
+    diskio_fs_lock();
+    ret = image_load_rgb565_unlocked(path, dst, dst_w, dst_h);
+    diskio_fs_unlock();
+
+    return ret;
 }

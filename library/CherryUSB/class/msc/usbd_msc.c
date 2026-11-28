@@ -37,6 +37,7 @@ USB_NOCACHE_RAM_SECTION struct usbd_msc_priv {
     USB_MEM_ALIGNX bool readonly;
     bool popup;
     bool csw_pending;
+    bool cbw_read_armed;
     bool prev_ready;
     bool unit_attention;
     uint8_t sKey; /* Sense key */
@@ -72,8 +73,24 @@ static void usdb_msc_set_max_lun(uint8_t busid)
 static void usbd_msc_reset(uint8_t busid)
 {
     g_usbd_msc[busid].stage = MSC_READ_CBW;
-    g_usbd_msc[busid].readonly = false;
     g_usbd_msc[busid].csw_pending = false;
+    /* BOT Reset 不清这些字段的话，轮询会拿着上一笔命令的 sector/长度继续搬数据 */
+    g_usbd_msc[busid].cbw_read_armed = false;
+    g_usbd_msc[busid].nbytes = 0;
+    g_usbd_msc[busid].nsectors = 0;
+    g_usbd_msc[busid].start_sector = 0;
+#if defined(CONFIG_USBDEV_MSC_POLLING)
+    g_usbd_msc[busid].event = 0;
+#endif
+}
+
+/* BOT Reset Recovery 之后主机只做 CLEAR_HALT 就直接发新 CBW：
+   这里必须重新挂上 OUT 端点读，否则设备永远收不到下一条命令（表现为盘符还在但必须拔插） */
+static void usbd_msc_start_cbw_read(uint8_t busid)
+{
+    g_usbd_msc[busid].cbw_read_armed = true;
+    usbd_ep_start_read(busid, mass_ep_data[busid][MSD_OUT_EP_IDX].ep_addr,
+                       (uint8_t *)&g_usbd_msc[busid].cbw, USB_SIZEOF_MSC_CBW);
 }
 
 static int msc_storage_class_interface_request_handler(uint8_t busid, struct usb_setup_packet *setup, uint8_t **data, uint32_t *len)
@@ -135,12 +152,17 @@ void msc_storage_notify_handler(uint8_t busid, uint8_t event, void *arg)
             break;
         case USBD_EVENT_CONFIGURED:
             USB_LOG_DBG("Start reading cbw\r\n");
-            usbd_ep_start_read(busid, mass_ep_data[busid][MSD_OUT_EP_IDX].ep_addr, (uint8_t *)&g_usbd_msc[busid].cbw, USB_SIZEOF_MSC_CBW);
+            usbd_msc_start_cbw_read(busid);
             break;
         case USBD_EVENT_CLEAR_HALT:
             if ((uint8_t)(uintptr_t)arg == mass_ep_data[busid][MSD_IN_EP_IDX].ep_addr && g_usbd_msc[busid].csw_pending) {
                 g_usbd_msc[busid].csw_pending = false;
                 usbd_msc_send_csw(busid, CSW_STATUS_CMD_FAILED);
+            }
+            /* 复位恢复时主机会清 OUT/IN 两个 halt；只要状态机回到等 CBW 且没有挂读，就补挂一次 */
+            if (!g_usbd_msc[busid].cbw_read_armed && (g_usbd_msc[busid].stage == MSC_READ_CBW) &&
+                usb_device_is_configured(busid)) {
+                usbd_msc_start_cbw_read(busid);
             }
             break;
 
@@ -773,6 +795,10 @@ static bool SCSI_CBWDecode(uint8_t busid, uint32_t nbytes)
     if ((g_usbd_msc[busid].cbw.dSignature != MSC_CBW_Signature) || (g_usbd_msc[busid].cbw.bCBLength < 1) || (g_usbd_msc[busid].cbw.bCBLength > 16)) {
         SCSI_SetSenseData(busid, SCSI_KCQIR_INVALIDCOMMAND);
         return false;
+    } else if (g_usbd_msc[busid].cbw.bLUN > g_usbd_msc[busid].max_lun) {
+        /* scsi_blk_nbr/scsi_blk_size 只有 max_lun+1 个元素，越界 LUN 会把 block_buffer 当成容量写坏 */
+        SCSI_SetSenseData(busid, SCSI_KCQIR_INVALIDLUN);
+        return false;
     } else {
         USB_LOG_DBG("Decode CB:0x%02x\r\n", g_usbd_msc[busid].cbw.CB[0]);
         switch (g_usbd_msc[busid].cbw.CB[0]) {
@@ -846,6 +872,7 @@ void mass_storage_bulk_out(uint8_t busid, uint8_t ep, uint32_t nbytes)
 
     switch (g_usbd_msc[busid].stage) {
         case MSC_READ_CBW:
+            g_usbd_msc[busid].cbw_read_armed = false;
             if (SCSI_CBWDecode(busid, nbytes) == false) {
                 USB_LOG_ERR("Command: 0x%02x decode err\r\n", g_usbd_msc[busid].cbw.CB[0]);
                 usbd_msc_bot_abort(busid);
@@ -911,7 +938,7 @@ void mass_storage_bulk_in(uint8_t busid, uint8_t ep, uint32_t nbytes)
         case MSC_WAIT_CSW:
             g_usbd_msc[busid].stage = MSC_READ_CBW;
             USB_LOG_DBG("Start reading cbw\r\n");
-            usbd_ep_start_read(busid, mass_ep_data[busid][MSD_OUT_EP_IDX].ep_addr, (uint8_t *)&g_usbd_msc[busid].cbw, USB_SIZEOF_MSC_CBW);
+            usbd_msc_start_cbw_read(busid);
             break;
 
         default:

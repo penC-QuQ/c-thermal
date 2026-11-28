@@ -19,6 +19,7 @@ typedef enum {
 #define IMAGE_TAIL_FLAG_STALE      0x01U
 #define IMAGE_TAIL_FLAG_XFLIP      0x02U
 #define IMAGE_TAIL_FLAG_FRAME_SKEW 0x04U
+#define IMAGE_TAIL_TEMP_INVALID    (-32768)
 
 typedef struct {
     uint32_t seq;
@@ -34,6 +35,7 @@ typedef struct {
 
 int32_t image_save(char* path,  void* data, const image_tail_t* tail, const int16_t* temps);
 int32_t image_load_rgb565(const char *path, uint16_t *dst, uint16_t dst_w, uint16_t dst_h);
+int32_t image_load_thermal(const char *path, image_tail_t *tail, int16_t *temps);
 
 void image_init();
 char* image_get_next();

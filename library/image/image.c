@@ -394,3 +394,94 @@ int32_t image_load_rgb565(const char *path, uint16_t *dst, uint16_t dst_w, uint1
 
     return ret;
 }
+
+// 读取 BMP 尾部温度载荷与 CTH1 元数据，成功返回 0
+static int32_t image_load_thermal_unlocked(const char *path, image_tail_t *tail, int16_t *temps) {
+    FIL file;
+    FRESULT fr;
+    UINT br;
+    FSIZE_t size;
+    uint8_t trailer[IMAGE_TAIL_SIZE];
+    uint32_t payload_size;
+    uint16_t i;
+
+    if(path == NULL || tail == NULL || temps == NULL) return -1;
+
+    if(path[0] != '\0' && path[1] == ':') path += 2;
+    if(path[0] == '/') path++;
+
+    fr = f_open(&file, path, FA_READ);
+    if(fr != FR_OK) return -1;
+
+    size = f_size(&file);
+    if(size < (FSIZE_t)(IMAGE_TAIL_SIZE + IMAGE_TAIL_PAYLOAD_SIZE)) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_lseek(&file, size - (FSIZE_t)IMAGE_TAIL_SIZE);
+    if(fr != FR_OK) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_read(&file, trailer, sizeof(trailer), &br);
+    if(fr != FR_OK || br != (UINT)sizeof(trailer)) {
+        f_close(&file);
+        return -1;
+    }
+
+    payload_size = bmp_read_u32(trailer + 12);
+    if(bmp_read_u32(trailer) != IMAGE_TAIL_MAGIC ||
+       bmp_read_u16(trailer + 4) != IMAGE_TAIL_VERSION ||
+       bmp_read_u16(trailer + 6) != IMAGE_TAIL_KIND ||
+       bmp_read_u16(trailer + 8) != IMAGE_TAIL_WIDTH ||
+       bmp_read_u16(trailer + 10) != IMAGE_TAIL_HEIGHT ||
+       payload_size != IMAGE_TAIL_PAYLOAD_SIZE) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_lseek(&file, size - (FSIZE_t)(IMAGE_TAIL_SIZE + IMAGE_TAIL_PAYLOAD_SIZE));
+    if(fr != FR_OK) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_read(&file, tail_payload, sizeof(tail_payload), &br);
+    if(fr != FR_OK || br != (UINT)sizeof(tail_payload)) {
+        f_close(&file);
+        return -1;
+    }
+
+    fr = f_close(&file);
+    if(fr != FR_OK) return -1;
+
+    if(tail_crc32(tail_payload, payload_size) != bmp_read_u32(trailer + 16)) return -1;
+
+    tail->seq = bmp_read_u32(trailer + 20);
+    tail->ta_raw = (int16_t)bmp_read_u16(trailer + 24);
+    tail->ta_used = (int16_t)bmp_read_u16(trailer + 26);
+    tail->scale_min = (int16_t)bmp_read_u16(trailer + 28);
+    tail->scale_max = (int16_t)bmp_read_u16(trailer + 30);
+    tail->palette = bmp_read_u16(trailer + 32);
+    tail->flags = bmp_read_u16(trailer + 34);
+    tail->emissivity_x1000 = bmp_read_u16(trailer + 36);
+    tail->reserved = bmp_read_u16(trailer + 38);
+
+    for(i = 0; i < IMAGE_TAIL_POINTS; i++) {
+        temps[i] = (int16_t)bmp_read_u16(&tail_payload[(uint32_t)i * 2U]);
+    }
+
+    return 0;
+}
+
+int32_t image_load_thermal(const char *path, image_tail_t *tail, int16_t *temps) {
+    int32_t ret;
+
+    diskio_fs_lock();
+    ret = image_load_thermal_unlocked(path, tail, temps);
+    diskio_fs_unlock();
+
+    return ret;
+}

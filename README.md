@@ -7,6 +7,8 @@
     <a href="https://github.com/FreeRTOS/FreeRTOS-Kernel"><img src="https://img.shields.io/badge/FreeRTOS-v11.2.0-blue?style=flat-square" alt="FreeRTOS v11.2.0"></a>
     <a href="https://github.com/cherry-embedded/CherryUSB"><img src="https://img.shields.io/badge/CherryUSB-v1.6.0-3066a1?style=flat-square" alt="CherryUSB v1.6.0"></a>
     <a href="http://elm-chan.org/fsw/ff/"><img src="https://img.shields.io/badge/FatFS-R0.16-orange?style=flat-square" alt="FatFS R0.16"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/Software-GPL--3.0-blue?style=flat-square" alt="Software License GPL-3.0"></a>
+    <a href="LICENSE-HARDWARE"><img src="https://img.shields.io/badge/Hardware%20%26%20Docs-CC%20BY--NC--SA%204.0-lightgrey?style=flat-square" alt="Hardware & Docs CC BY-NC-SA 4.0"></a>
 </p>
 
 <p align="center"><strong>基于 AT32F435 与 MLX90640 的手持式红外热成像相机</strong></p>
@@ -15,6 +17,8 @@
     <a href="FIRST_FLASH_DFU.md"><strong>👉 首次烧录教程（USB DFU，免烧录器）</strong></a>
     &nbsp;·&nbsp;
     <a href="bootloader/README.md">UF2 固件升级说明</a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/penC-QuQ/c-thermal-studio">桌面端软件（C-thermal Studio）</a>
 </p>
 
 <p align="center">
@@ -106,7 +110,10 @@ tools\cthermal.exe flash --backend uv4 --project app
 
 进入 UF2 的四种方式：上位机命令、`设置 → 固件升级`、上电长按滚轮中键约 1 秒、异常/看门狗自动进入；拖入 `thermal_camera.uf2` 至 `C-THERMAL` 盘亦可手动升级，详见 [bootloader/README.md](bootloader/README.md)。
 
-## 配套调试工具
+## 配套桌面端与调试工具
+
+- **图形化桌面端**：[**C-thermal Studio**](https://github.com/penC-QuQ/c-thermal-studio) — Windows 桌面工作台，集成屏幕镜像、虚拟遥控、参数配置、实时热成像、测温分析、SD 卡相册、串口日志与 UF2 固件升级。
+- **命令行工具**：`tools\cthermal.exe`（纯 Go 构建），适合开发调试与自动化脚本：
 
 ```powershell
 tools\cthermal.exe monitor --vcp                              # 查看免驱虚拟串口日志
@@ -116,7 +123,7 @@ tools\cthermal.exe config get                                 # 读取参数（�
 tools\cthermal.exe photo IMG_0001.BMP -o temps.csv            # 解析 CTH1 温度并导出 CSV
 ```
 
-> 更多命令（`key` / `run` / `sniff` / `swd`）运行 `tools\cthermal.exe --help` 或查阅 [tools/AGENTS.md](tools/AGENTS.md)；图形化上位机软件规划开发中。
+> 更多 CLI 命令（`key` / `run` / `sniff` / `swd`）运行 `tools\cthermal.exe --help` 或查阅 [tools/AGENTS.md](tools/AGENTS.md)。
 
 ## 相关文档
 
@@ -124,3 +131,18 @@ tools\cthermal.exe photo IMG_0001.BMP -o temps.csv            # 解析 CTH1 温�
 - [bootloader/README.md](bootloader/README.md) — UF2 Bootloader 架构、菜单操作与看门狗机制
 - [tools/AGENTS.md](tools/AGENTS.md) — `cthermal.exe` 联机调试、USB 抓包与 SWD 硬件调试说明
 - [src/UI/AGENTS.md](src/UI/AGENTS.md) — UI 双语词条与裁剪中文字库维护指南
+
+## 开源协议
+
+Copyright © 2025-2026 penC_QuQ
+
+本项目采用**软硬件分离授权**，使用或再分发时请分别遵守对应条款：
+
+| 范围 | 涵盖内容 | 许可证 |
+|---|---|---|
+| **软件代码** | 自研固件（`src/`、`library/thermal_imagery/`、`library/image/image.*`）、Bootloader 自研部分（`bootloader/src/`）及 PC 端工具链（`tools/`） | [GNU GPL v3.0](LICENSE) |
+| **硬件与文档** | 硬件/外观矢量资料（`PCB/`）、引脚定义（`引脚.xlsx`）、教程、说明文档与项目图片（`*.md`、`docs/`、`images/`、`device_pictures1.jpg`） | [CC BY-NC-SA 4.0](LICENSE-HARDWARE) |
+| **第三方组件与原厂资料** | `drivers/`、`freertos/`、`lvgl/`、`library/` 下第三方库、思源黑体字库及 `数据手册/` 等 | 遵循各自原许可证，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
+
+- **个人学习与 DIY**：可按上述协议自由学习、复刻与二次开发。
+- **商业用途说明**：硬件设计与文档遵循 **CC BY-NC-SA 4.0**（署名-非商业性使用-相同方式共享），**未经作者书面授权，禁止用于任何形式的商业量产或成品售卖**；软件代码遵循 **GPL-3.0**，任何修改后的分发版本须同步公开源代码并保留原版权声明。如需商业授权请联系作者。

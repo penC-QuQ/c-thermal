@@ -2,7 +2,7 @@
 
 <p align="center">
     <a href="https://www.arterytek.com/"><img src="https://img.shields.io/badge/MCU-AT32F435RGT7-0052cc?style=flat-square" alt="AT32F435RGT7"></a>
-    <a href="src/version.h"><img src="https://img.shields.io/badge/Firmware-v1.1.6-brightgreen?style=flat-square" alt="Firmware v1.1.6"></a>
+    <a href="src/version.h"><img src="https://img.shields.io/badge/Firmware-v1.1.7-brightgreen?style=flat-square" alt="Firmware v1.1.7"></a>
     <a href="https://github.com/lvgl/lvgl"><img src="https://img.shields.io/badge/LVGL-v9.2.2-green?style=flat-square" alt="LVGL v9.2.2"></a>
     <a href="https://github.com/FreeRTOS/FreeRTOS-Kernel"><img src="https://img.shields.io/badge/FreeRTOS-v11.2.0-blue?style=flat-square" alt="FreeRTOS v11.2.0"></a>
     <a href="https://github.com/cherry-embedded/CherryUSB"><img src="https://img.shields.io/badge/CherryUSB-v1.6.0-3066a1?style=flat-square" alt="CherryUSB v1.6.0"></a>
@@ -53,9 +53,12 @@
 |---|---|---|
 | 热成像界面 | 拨轮左右 / 中键 / 电源短按 | 展开收起温度曲线 / 主菜单 / 拍照 |
 | 相册 / 设置 | 拨轮左右 / 中键短按 | 切图或移动焦点 / 呼出菜单或确认 |
+| 关机 / 待机 | 长按电源键（约 2 秒） | 开机；不足 2 秒松开保持待机 |
 | 任意界面 | 电源键长按（约 2 秒） | 保存设置并关机 |
 | 上电 / 复位时 | 按住滚轮中键（约 1 秒） | 进入 USB UF2 Bootloader 升级模式 |
 | 上电 / 复位时 | 按住主板「烧录」按钮 | 拉高 `BOOT0`，进入芯片内置 USB DFU（见 [FIRST_FLASH_DFU.md](FIRST_FLASH_DFU.md)） |
+
+升级/恢复默认/异常回跳后自动回 App，正常冷启动仍需长按约 2 秒。
 
 ## Flash 分区
 

@@ -9,6 +9,7 @@
 #include "settings.h"
 #include "watchdog.h"
 #include "shutdown_animation.h"
+#include "boot_flag.h"
 
 
 #define get_power_key_status() gpio_input_data_bit_read(GPIOA,GPIO_PINS_0)
@@ -87,6 +88,7 @@ void Power_Peripheral_Disable(){
  * @brief 关机
  */
 void Power_Showdown(){
+    boot_flag_mark_clean_off();
     settings_flush();
 
     if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
@@ -104,9 +106,16 @@ void Power_Showdown(){
         }
 
         log_info("关机动画%s，进入待机\r\n", shutdown_animation_is_done() ? "完成" : "超时");
+        boot_flag_mark_app_version();
         lcd_backlight_set_brightness_silent(0);
     }
 
+    crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
+    pwc_battery_powered_domain_access(TRUE);
+    ertc_alarm_enable(ERTC_ALA, FALSE);
+    ertc_flag_clear(ERTC_ALAF_FLAG);
+
+    Power_Peripheral_Disable();
     pwc_standby_mode_enter();
 }
 
@@ -138,9 +147,20 @@ int8_t Power_Get_Key_Last_State() {
  */
 void Power_Handle(uint16_t time) {
     static uint16_t cnt = 0;
+    static bool ignore_startup_press = true;
     flag_status status;
 
     status = get_power_key_status();
+
+    if (ignore_startup_press) {
+        if (status == SET) {
+            power_pin_last_state = 1;
+            cnt = 0;
+            return;
+        }
+        ignore_startup_press = false;
+    }
+
     if (status == SET) {
         power_pin_last_state = 1;
         cnt++;
@@ -185,7 +205,13 @@ void async_call_cb(void* val) {
     (void)val;
     extern lv_indev_t * indev;
     lv_group_t* group = lv_indev_get_group(indev);
+    if (group == NULL) {
+        return;
+    }
     lv_obj_t* obj =  lv_group_get_focused(group);
+    if (obj == NULL) {
+        return;
+    }
     lv_obj_send_event(obj,  LV_EVENT_POWER_KEY_CLICKED,  NULL);
 }
 

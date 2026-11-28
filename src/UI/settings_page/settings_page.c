@@ -220,7 +220,7 @@ static void about_btn_event_cb(lv_event_t *e) {
 
 static void reset_btn_dialog_confirm_cb() {
     settings_reset();
-    __NVIC_SystemReset();
+    boot_flag_request_app_reset();
 }
 
 static void reset_btn_event_cb(lv_event_t *e) {

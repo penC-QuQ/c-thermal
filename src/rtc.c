@@ -12,6 +12,11 @@ static uint32_t tmr_cnt[2] = {0};
 void rtc_init() {
     if(rtc_is_initialized()) {
         log_info("rtc已初始化\r\n");
+        crm_periph_clock_enable(CRM_PWC_PERIPH_CLOCK, TRUE);
+        pwc_battery_powered_domain_access(TRUE);
+        crm_ertc_clock_enable(TRUE);
+        ertc_alarm_enable(ERTC_ALA, FALSE);
+        ertc_flag_clear(ERTC_ALAF_FLAG);
         return;
     }
     log_info("rtc初始化中...\r\n");
@@ -83,10 +88,10 @@ static void rtc_config() {
     ertc_alarm_set(ERTC_ALA, 1, 12, 0, 10, ERTC_AM);
 
     /* enable ertc alarm a interrupt */
-    ertc_interrupt_enable(ERTC_ALA_INT, TRUE);
+    ertc_interrupt_enable(ERTC_ALA_INT, FALSE);
 
     /* enable the alarm */
-    ertc_alarm_enable(ERTC_ALA, TRUE);
+    ertc_alarm_enable(ERTC_ALA, FALSE);
 
     ertc_flag_clear(ERTC_ALAF_FLAG);
 

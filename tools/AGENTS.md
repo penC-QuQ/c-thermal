@@ -70,7 +70,7 @@ tools\cthermal.exe doctor
 - **USB 烧录 App（首选）**：`tools\cthermal.exe flash --backend usb`（可加 `--uf2 <文件>` 跳过编译）。`--backend` 默认值是 `uv4`，走 USB 必须显式传参。流程：编译 App → `fromelf` 生成 `mdk_v5/objects/thermal_camera.bin` → 生成 `.uf2` → 按卷标找 `C-THERMAL` 盘（没有就发 `AA 55 06` 让 App 重启进 Bootloader，约 20s）→ 拷贝并 `Sync` → 等盘消失 → 轮询 `ping`（约 30s）。
 - **手动生成 UF2**：`tools\cthermal.exe uf2 [-o <out.uf2>] <in.bin>`。
 - **烧录器（SWD）兜底**：USB 烧录失败（找不到 `C-THERMAL` 盘、拷贝失败或烧录后 `ping` 不通）时执行 `tools\cthermal.exe flash --backend uv4 --project {app,bootloader}`；DAPLink 等可在 Keil 中使用的 SWD 烧录器只擦除 hex 覆盖的扇区，先烧 Bootloader 再烧 App 不会互相覆盖。
-- 拷贝末尾设备可能已复位，`cthermal.exe` 会容忍写入末端错误，最终以 `ping` 成功为准。找不到盘时会打印手动按键步骤（长按电源关机 → 按住滚轮中键 → 短按电源开机）；仍不成功再走烧录器。
+- 拷贝末尾设备可能已复位，`cthermal.exe` 会容忍写入末端错误，最终以 `ping` 成功为准。找不到盘时会打印手动按键步骤（长按电源关机 → 按住滚轮中键 → 长按电源键约 2 秒开机）；仍不成功再走烧录器。
 
 ## USB 虚拟串口与会话
 

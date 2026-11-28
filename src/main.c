@@ -53,7 +53,13 @@ static void system_init() {
     nvic_priority_group_config(NVIC_PRIORITY_GROUP_4);
     delay_init();
     Power_Init();
-    // Power_StartingUp(); //开机检测（长按开机键
+    if (boot_flag_should_stay_off()) {
+        Power_Showdown();
+        return;
+    }
+    if (!boot_flag_skip_power_on()) {
+        Power_StartingUp(); //开机检测（长按开机键
+    }
     Power_Peripheral_Enable(); //打开外围电路电源
     
     delay_ms(500);

@@ -169,6 +169,6 @@ func printManualUF2Steps(out io.Writer) {
 	fmt.Fprintln(out, "[提示] 未检测到 C-THERMAL 盘，请手动进入 UF2 模式：")
 	fmt.Fprintln(out, "  1. 长按电源键关机")
 	fmt.Fprintln(out, "  2. 按住滚轮中键不松")
-	fmt.Fprintln(out, "  3. 短按电源键开机")
+	fmt.Fprintln(out, "  3. 长按电源键约 2 秒开机")
 	fmt.Fprintln(out, "  4. 出现 C-THERMAL 盘后松开中键")
 }
